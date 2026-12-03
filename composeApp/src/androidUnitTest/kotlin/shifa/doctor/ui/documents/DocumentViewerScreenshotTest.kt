@@ -21,6 +21,9 @@ class DocumentViewerScreenshotTest {
     fun cantPreview() = captureRoboImage("screenshots/DocumentViewer_cantPreview.png") { ViewerCantPreviewPreview() }
 
     @Test
+    fun viewerMenu() = captureRoboImage("screenshots/DocumentViewer_menu.png") { ViewerMenuPreview() }
+
+    @Test
     @Config(qualifiers = "w402dp-h1500dp-xhdpi")
     fun uploadDetails() = captureRoboImage("screenshots/Upload_details.png") { UploadDetailsPreview() }
 

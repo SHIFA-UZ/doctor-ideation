@@ -270,8 +270,9 @@ opened from the Documents tab (DOCS-04).
 - **States:** 403 "You don't have access to this document." with Request access (then back with "Request sent");
   404 "This document is no longer available." with Back (dev answers 404 for a locked document too, see DOCS-01);
   any other failure, or an empty answer, "Could not load document" with Retry and the request id.
-- **Save to device** (`FileSaver`, Downloads on Android): the server's file name, else the title with the type's
-  extension; "Saved to your device" or "Couldn't save the file.". The file stays in memory otherwise; nothing about
+- **Save to device** (`FileSaver`, Downloads on Android): from the header's ⋮ tray once the file is here (a preview
+  too, the appointment summary PDF included: UIT B67), and on the can't-preview state; the server's file name, else
+  the title with the type's extension; "Saved to your device" or "Couldn't save the file.". The file stays in memory otherwise; nothing about
   it is logged.
 - **Zoom** (`ui/widgets/Zoomable.kt`): two fingers zoom, one finger is left to the content at 1× (so PDF pages still
   scroll) and pans once zoomed.

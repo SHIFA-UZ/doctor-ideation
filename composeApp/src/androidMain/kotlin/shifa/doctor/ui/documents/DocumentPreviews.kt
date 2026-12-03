@@ -27,6 +27,10 @@ internal fun ViewerCantPreviewPreview() =
         )
     }
 
+// DOCS-05: the viewer's ⋮ tray with Save to device (UIT B67).
+@Composable
+internal fun ViewerMenuPreview() = PreviewTheme { ViewerMenu("Appointment documentation 03.12.2026", {}, {}) }
+
 // DOCS-03: the title & type sheet after a scan, Add tried without a type.
 @Composable
 internal fun UploadDetailsPreview() =

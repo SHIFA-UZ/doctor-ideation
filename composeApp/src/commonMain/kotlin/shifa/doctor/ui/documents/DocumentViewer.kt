@@ -49,6 +49,7 @@ import shifa.doctor.generated.resources.documentGone
 import shifa.doctor.generated.resources.documentNoAccess
 import shifa.doctor.generated.resources.documentSaveFailed
 import shifa.doctor.generated.resources.documentSaved
+import shifa.doctor.generated.resources.ic_download_18
 import shifa.doctor.generated.resources.ic_file_22
 import shifa.doctor.generated.resources.requestAccess
 import shifa.doctor.generated.resources.requestAccessSent
@@ -65,8 +66,11 @@ import shifa.doctor.ui.widgets.EmptyState
 import shifa.doctor.ui.widgets.ShifaLoadError
 import shifa.doctor.ui.widgets.ShifaPrimaryButton
 import shifa.doctor.ui.widgets.ShifaSecondaryButton
+import shifa.doctor.ui.widgets.ShifaSettingsItem
+import shifa.doctor.ui.widgets.ShifaSheetHost
 import shifa.doctor.ui.widgets.ShifaSkeleton
 import shifa.doctor.ui.widgets.ShifaSubHeader
+import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.ui.widgets.ZoomState
 import shifa.doctor.ui.widgets.decodedImage
 import shifa.doctor.ui.widgets.zoomable
@@ -100,6 +104,8 @@ data class DocumentViewerUiState(
     val requesting: Boolean = false,
     // Request access went through: the screen goes back with "Request sent" (flow 06/08 §10).
     val requested: Boolean = false,
+    // The header's ⋮ sheet: Save to device (flow 06/08 §3, 05/13 §3 overflow Download).
+    val menu: Boolean = false,
 )
 
 /**
@@ -291,7 +297,17 @@ fun DocumentViewerContent(
     state: DocumentViewerUiState,
     actions: DocumentViewerActions,
 ) = Column(Modifier.fillMaxSize().background(ShifaColors.Bg.Canvas)) {
-    ShifaSubHeader(title.ifBlank { tr(Res.string.document) }, Modifier.statusBarsPadding(), onBack = actions.back)
+    // ⋮ once the file is here: Save to device for a document that previews too, not only for one that can't (UIT B67).
+    ShifaSubHeader(
+        title.ifBlank { tr(Res.string.document) },
+        Modifier.statusBarsPadding(),
+        onBack = actions.back,
+        onMore = if (state.viewed is Viewed.Ready) ({ actions.ui { it.copy(menu = true) } }) else null,
+    )
+    if (state.menu) {
+        val close = { actions.ui { it.copy(menu = false) } }
+        ShifaSheetHost(close) { ViewerMenu(title.ifBlank { tr(Res.string.document) }, close, actions.save) }
+    }
     codeBanner(state.banner) { actions.ui { it.copy(banner = null) } }?.let {
         Box(Modifier.padding(horizontal = ShifaSpacing.Inset.Md)) { it() }
     }
@@ -354,6 +370,19 @@ private fun Shown(
         }
         else -> cantShow(tr(Res.string.cantPreview), false)
     }
+}
+
+/** The viewer's ⋮ tray: Save to device (Share and Print wait for a product call, flow 06/08 §13). */
+@Composable
+internal fun ViewerMenu(
+    title: String,
+    onClose: () -> Unit,
+    onSave: () -> Unit,
+) = ShifaTray(title, onClose) {
+    ShifaSettingsItem(tr(Res.string.saveToDevice), {
+        onClose()
+        onSave()
+    }, icon = Res.drawable.ic_download_18, divider = false)
 }
 
 private const val A4 = 595f / 842f
