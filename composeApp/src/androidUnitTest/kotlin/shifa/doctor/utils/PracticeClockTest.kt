@@ -95,6 +95,7 @@ class PracticeClockTest {
     fun `dates and times are numeric and two-digit`() {
         assertThat(displayDate(LocalDate(2026, 3, 5))).isEqualTo("05.03.2026")
         assertThat(displayTime(LocalTime(9, 5))).isEqualTo("09:05")
+        assertThat(displayTimeRange(LocalTime(9, 0), LocalTime(9, 30))).isEqualTo("09:00–09:30") // one dash, tight
         assertThat(displayMinutes(25 * 60 + 30)).isEqualTo("01:30")
         assertThat(displayMinutes(-30)).isEqualTo("23:30")
     }

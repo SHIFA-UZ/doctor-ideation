@@ -12,6 +12,12 @@ fun displayDate(date: LocalDate) = "${two(date.dayOfMonth)}.${two(date.monthNumb
 /** "09:05", 24-hour. */
 fun displayTime(time: LocalTime) = "${two(time.hour)}:${two(time.minute)}"
 
+/** "09:00–09:30": a time range, tight en dash (the flows' form), the same on every screen. */
+fun displayTimeRange(
+    start: LocalTime,
+    end: LocalTime,
+) = "${displayTime(start)}–${displayTime(end)}"
+
 /** [minutes] after midnight as "HH:mm" (wraps past a day), for slot and shift labels. */
 fun displayMinutes(minutes: Int): String {
     val m = minutes.mod(24 * 60)

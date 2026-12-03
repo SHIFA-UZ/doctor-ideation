@@ -146,7 +146,7 @@ import shifa.doctor.ui.widgets.rememberRootScrollState
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.TimeZones
 import shifa.doctor.utils.currentInstant
-import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.tr
 
 /**
@@ -655,7 +655,7 @@ internal fun AgendaRow(
     val start = clock.local(entry.start)
     val end = clock.local(entry.end)
     val allDay = entry is CalendarEntry.Blocked && start.time == LocalTime(0, 0) && end.date > start.date
-    val time = if (allDay) tr(Res.string.allDay) else "${displayTime(start.time)} – ${displayTime(end.time)}"
+    val time = if (allDay) tr(Res.string.allDay) else displayTimeRange(start.time, end.time)
     val blocked = entry is CalendarEntry.Blocked
     val cancelled = (entry as? CalendarEntry.Appointment)?.cancelled == true
     Row(

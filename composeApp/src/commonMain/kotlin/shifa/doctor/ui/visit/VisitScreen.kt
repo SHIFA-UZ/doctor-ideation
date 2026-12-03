@@ -265,7 +265,7 @@ import shifa.doctor.utils.KeepScreenOn
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.currentInstant
 import shifa.doctor.utils.displayDate
-import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.rememberCallPermissions
 import shifa.doctor.utils.rememberCameraLauncher
 import shifa.doctor.utils.rememberImagePickerLauncher
@@ -933,7 +933,7 @@ private fun Header(
                 if (start != null && end != null) {
                     Text(
                         listOfNotNull(
-                            "${displayTime(clock.local(start).time)} – ${displayTime(clock.local(end).time)}",
+                            displayTimeRange(clock.local(start).time, clock.local(end).time),
                             state.reason,
                             if (state.kind == VisitKind.Video) tr(Res.string.videoCall) else visit.location,
                         ).joinToString(" · "),
@@ -1831,5 +1831,5 @@ private fun scheduleOf(
 ): String {
     val start = state.visit?.start ?: return ""
     val end = state.visit.end ?: return ""
-    return "${displayTime(clock.local(start).time)}–${displayTime(clock.local(end).time)}"
+    return displayTimeRange(clock.local(start).time, clock.local(end).time)
 }

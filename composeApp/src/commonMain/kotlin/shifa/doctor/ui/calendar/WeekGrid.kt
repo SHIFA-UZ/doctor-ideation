@@ -78,6 +78,7 @@ import shifa.doctor.ui.widgets.ShifaSkeleton
 import shifa.doctor.ui.widgets.TabItem
 import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.tr
 import shifa.doctor.utils.trPlural
 
@@ -467,7 +468,7 @@ private fun DayColumn(
                 is CalendarEntry.FreeSlot -> "+ ${displayTime(clockTime(s))}"
                 is CalendarEntry.Blocked -> e.reason?.takeIf { it.isNotBlank() } ?: tr(Res.string.blocked)
             }
-        val time = "${displayTime(clockTime(s))}–${displayTime(clockTime(end))}"
+        val time = displayTimeRange(clockTime(s), clockTime(end))
         Column(
             Modifier
                 // Rows at the same time (two locations' slots) sit side by side, each one reachable.

@@ -161,6 +161,7 @@ import shifa.doctor.ui.widgets.ShifaTertiaryButton
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.tr
 import shifa.doctor.utils.trPlural
 import kotlin.time.Duration.Companion.minutes
@@ -660,7 +661,7 @@ fun AppointmentPanel(
                                 Text(name, style = ShifaTextStyles.panelTitle(), color = ShifaColors.Text.Primary)
                             }
                             Text(
-                                "${longDate(start.date)} · ${displayTime(start.time)} – ${displayTime(end.time)}",
+                                "${longDate(start.date)} · ${displayTimeRange(start.time, end.time)}",
                                 style = ShifaTextStyles.metaSmall(),
                                 color = ShifaColors.Text.Secondary,
                             )

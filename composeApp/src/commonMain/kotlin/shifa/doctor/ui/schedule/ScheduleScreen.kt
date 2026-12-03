@@ -152,6 +152,7 @@ import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.tr
 
 /** A range being typed in a sheet: minutes of the day and the slot size. */
@@ -689,11 +690,11 @@ internal fun dayName(weekday: Int) = tr(WEEKDAYS[weekday - 1])
 
 private fun label(minute: Int) = displayTime(LocalTime(minute / 60, minute % 60))
 
-/** "09:00 – 13:00, 14:00 – 18:00 · 30 min" (one slot size when all ranges share it). */
+/** "09:00–13:00, 14:00–18:00 · 30 min" (one slot size when all ranges share it). */
 @Composable
 private fun summary(ranges: List<TimeRange>): String {
     if (ranges.isEmpty()) return tr(Res.string.off)
-    val times = ranges.joinToString(", ") { "${displayTime(it.start)} – ${displayTime(it.end)}" }
+    val times = ranges.joinToString(", ") { displayTimeRange(it.start, it.end) }
     val slots = ranges.map { it.slotMinutes }.distinct()
     return if (slots.size == 1) "$times · ${shifa.doctor.ui.calendar.duration(slots[0])}" else times
 }
@@ -933,7 +934,7 @@ private fun dateSpan(r: DateSpecificRuleDto): String {
     return if (to == null || from == to) longDate(from) else "${longDate(from)} – ${longDate(to)}"
 }
 
-private fun hours(r: DateSpecificRuleDto) = "${r.startTime.take(5)} – ${r.endTime.take(5)}"
+private fun hours(r: DateSpecificRuleDto) = "${r.startTime.take(5)}–${r.endTime.take(5)}"
 
 @Composable
 private fun problemText(problem: RangeProblem): StringResource =
@@ -969,7 +970,7 @@ private fun DaySheet(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "${displayTime(r.start)} – ${displayTime(r.end)}",
+                            displayTimeRange(r.start, r.end),
                             style = ShifaTextStyles.dialogBody(),
                             color = ShifaColors.Text.Primary,
                         )

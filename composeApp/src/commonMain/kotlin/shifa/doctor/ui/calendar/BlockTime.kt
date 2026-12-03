@@ -126,6 +126,7 @@ import shifa.doctor.ui.widgets.ShifaSubHeader
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.tr
 import shifa.doctor.utils.trPlural
 import kotlin.time.Duration.Companion.milliseconds
@@ -665,7 +666,7 @@ fun BlockPanelContent(
                                 Res.string.allDay,
                             )}"
                         } else {
-                            "${longDate(start.date)} · ${displayTime(start.time)} – ${displayTime(end.time)}"
+                            "${longDate(start.date)} · ${displayTimeRange(start.time, end.time)}"
                         },
                         style = ShifaTextStyles.panelTitle(),
                         color = ShifaColors.Text.Primary,

@@ -111,6 +111,7 @@ import shifa.doctor.ui.widgets.ShifaSubHeader
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.tr
 import kotlin.time.Duration.Companion.seconds
 
@@ -542,7 +543,7 @@ private fun Summary(state: BookingUiState) =
             val start = state.clock.local(state.start.start)
             val end = state.clock.local(state.end)
             Text(
-                "${longDate(start.date)} · ${displayTime(start.time)} – ${displayTime(end.time)}",
+                "${longDate(start.date)} · ${displayTimeRange(start.time, end.time)}",
                 style = ShifaTextStyles.panelTitle(),
                 color = ShifaColors.Text.Primary,
             )
