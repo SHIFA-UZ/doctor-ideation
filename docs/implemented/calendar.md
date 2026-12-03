@@ -320,3 +320,18 @@ Built 2026-11-07 (backend branch `feature/doctor-app-second-round`). Board DaVis
   visit can't be marked as missed now."
 - **Tests:** `AppointmentPanelViewModelTest` (reason body, plain delete, no-show body), `AppointmentRulesTest` (window,
   video flag); screenshot `Calendar_appointmentPanelLate`.
+
+## UI test fixes (2026-12-03, branch `fix/uit-web-calendar-schedule-strings`)
+
+- **Status chips (B90):** `status()` follows the board DaApp tones (requested info, confirmed brand, in progress solid,
+  completed muted, cancelled error, no-show warning); flow 04/02 §3's colour table is marked superseded. Payment chips
+  say "No payment needed" / "Payment pending" / "Payment failed" (B158).
+- **Block time (B24, B142):** Day and Hours both name the blocked day; the notify hint shows only with "Cancel
+  overlapping"; the button turns red with "Block {n} appointments and time" when it will cancel (flow 04/09 target).
+- **Adjust duration (B65):** a visit without a location (video) chains the free slots of the location that starts at
+  its end. Ceiling: a different location after it still gets the backend's 400.
+- **Formats (B97, B98):** `displayTimeRange` ("09:00–09:30", tight en dash) for every time range; chart axes day first
+  (`displayDayMonth`). Date styles are unchanged (design decision).
+- **Strings (B141–B161):** sentence case for clashing labels, real plurals instead of "(s)", the short timezone notice
+  (screenshot `Calendar_mismatch`), Russian short months in genitive, no emoji in strings (StringsTest).
+
