@@ -89,7 +89,8 @@ class PatientDetailViewModelTest {
                     path.endsWith("/appointments") && visitsFail -> error(HttpStatusCode.InternalServerError)
                     path.endsWith("/appointments") ->
                         json(
-                            // Completed 20 Oct 20:00 UTC (21 Oct in Tashkent); a later cancelled one and a future one don't count.
+                            // Completed 20 Oct 20:00 UTC (21 Oct in Tashkent); a later cancelled one doesn't count, and one
+                            // completed before its (future) slot counts as today, never as a later date.
                             """[{"id":1,"startAt":"2026-10-20T20:00:00Z","endAt":"2026-10-20T20:30:00Z","status":"COMPLETED"},
                                {"id":2,"startAt":"2026-10-30T09:00:00Z","endAt":"2026-10-30T09:30:00Z","status":"CANCELLED"},
                                {"id":3,"startAt":"2026-12-01T09:00:00Z","endAt":"2026-12-01T09:30:00Z","status":"COMPLETED"},
@@ -157,7 +158,8 @@ class PatientDetailViewModelTest {
         val s = classToTest.state.value
         assertThat(s.patient?.name).isEqualTo("Dilnoza Karimova")
         assertThat(s.patient?.chronic).isEqualTo("Diabetes")
-        assertThat(s.lastVisit).isEqualTo(LocalDate(2026, 10, 21))
+        // Visit 3 was completed ahead of its slot: the header says today, not "No recent visit" (UIT B62).
+        assertThat(s.lastVisit).isEqualTo(LocalDate(2026, 11, 4))
         // Every visit on the practice clock, newest first (Flutter showed the phone's time).
         assertThat(s.visits!!.map { it.id }).containsExactly(3L, 4L, 5L, 2L, 1L).inOrder()
         assertThat(s.visits!!.last().date).isEqualTo(LocalDate(2026, 10, 21))
@@ -373,7 +375,7 @@ class PatientDetailViewModelTest {
         classToTest.retryVisits()
         settle { classToTest.state.value.visits != null }
         assertThat(classToTest.state.value.visitsError).isNull()
-        assertThat(classToTest.state.value.lastVisit).isEqualTo(LocalDate(2026, 10, 21))
+        assertThat(classToTest.state.value.lastVisit).isEqualTo(LocalDate(2026, 11, 4))
     }
 
     @Test

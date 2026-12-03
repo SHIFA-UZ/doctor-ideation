@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -443,7 +444,10 @@ class PatientDetailViewModel(
         )
     }
 
-    /** Times on the practice clock (Flutter used the phone's); "Last visit" is the last completed one up to now. */
+    /**
+     * Times on the practice clock (Flutter used the phone's); "Last visit" is the last completed one, even one ended
+     * before its slot's start (never a date after today).
+     */
     private fun showVisits() {
         val list = appointments ?: return
         val now = clock.nowInstant()
@@ -466,8 +470,8 @@ class PatientDetailViewModel(
                         upcoming = at > now && a.status?.uppercase() in BOOKED,
                     )
                 }.sortedByDescending { it.at }
-        val last = visits.firstOrNull { it.at <= now && it.status.equals("COMPLETED", ignoreCase = true) }
-        _state.update { it.copy(visits = visits, lastVisit = last?.date) }
+        val last = visits.firstOrNull { it.status.equals("COMPLETED", ignoreCase = true) }
+        _state.update { it.copy(visits = visits, lastVisit = last?.date?.coerceAtMost(clock.today())) }
     }
 
     fun openBooking() = _state.update { it.copy(booking = currentInstant().toEpochMilliseconds()) }
@@ -974,7 +978,7 @@ fun PatientDetailContent(
     prophylaxis: (@Composable () -> Unit)? = null,
     // Clinic staff get no Forms tab (the backend keeps patient forms to doctors).
     tabs: List<RecordTab> = RecordTab.entries,
-) = Column(Modifier.fillMaxSize().background(ShifaColors.Bg.Canvas)) {
+) = Column(Modifier.fillMaxSize().background(ShifaColors.Bg.Canvas).imePadding()) {
     // No title: the header below names the patient (flow 06/03 §3.1). ⋮ once the patient is read (CARE-02/03).
     val more = state.patient?.takeIf { actions.findPartner != null || actions.partnerships != null }
     ShifaSubHeader(
@@ -991,17 +995,21 @@ fun PatientDetailContent(
             EmptyState(tr(Res.string.patientNotFound), Res.drawable.ic_users_22, Modifier.weight(1f)) {
                 ShifaSecondaryButton(tr(Res.string.back), actions.back)
             }
-        patient != null ->
+        patient != null -> {
+            val gap = Modifier.padding(horizontal = ShifaSpacing.Inset.Md)
+            // Pinned above the record, not its first row: a save far down the list is confirmed in view, and the
+            // list doesn't shift when the banner comes and goes.
+            state.banner?.let { b ->
+                Box(gap.padding(top = ShifaSpacing.Inset.Md)) {
+                    codeBanner(b) { actions.ui { it.copy(banner = null) } }?.invoke()
+                }
+            }
             PullToRefreshBox(state.refreshing, actions.refresh, Modifier.weight(1f)) {
-                val gap = Modifier.padding(horizontal = ShifaSpacing.Inset.Md)
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(vertical = ShifaSpacing.Inset.Md),
                     verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Stack.Md),
                 ) {
-                    state.banner?.let { b ->
-                        item { Box(gap) { codeBanner(b) { actions.ui { it.copy(banner = null) } }?.invoke() } }
-                    }
                     item { Box(gap) { Header(patient, state, actions) } }
                     item { Box(gap) { Stats(patient, state.today) } }
                     // The tabs pin under the app bar while the record scrolls (flow 06/03 §3.5).
@@ -1043,6 +1051,7 @@ fun PatientDetailContent(
                     }
                 }
             }
+        }
         error != null && !state.loading ->
             ShifaLoadError(tr(error.text), actions.refresh, Modifier.weight(1f), requestId = error.requestId)
         else -> Skeleton()

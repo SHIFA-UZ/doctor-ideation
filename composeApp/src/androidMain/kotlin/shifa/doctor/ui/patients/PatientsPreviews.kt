@@ -7,6 +7,8 @@ import kotlinx.datetime.LocalDate
 import shifa.doctor.data.model.Patient
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.aiRateLimit
+import shifa.doctor.generated.resources.patientDetailsSaved
+import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.forms.FormTemplateTray
 import shifa.doctor.ui.forms.PatientFormsUiState
 import shifa.doctor.ui.theme.PreviewTheme
@@ -129,7 +131,8 @@ internal fun PatientDetailSparsePreview() =
 internal fun PatientDetailNotFoundPreview() =
     PreviewTheme { PatientDetailContent(PatientDetailUiState(notFound = true), PatientDetailActions()) }
 
-// PAT-06: Medical info with a second phone typed (Save shown) and allergies changed.
+// PAT-06: Medical info with a second phone typed (Save shown) and allergies changed; a save's banner pinned above the
+// record (UIT B52).
 @Composable
 internal fun PatientMedicalPreview() =
     PreviewTheme {
@@ -140,6 +143,7 @@ internal fun PatientMedicalPreview() =
                 tab = RecordTab.Medical,
                 phones = listOf("+998 93 555 12 34", "+998 90"),
                 allergies = "Lidocaine, latex",
+                banner = CodeBanner(Res.string.patientDetailsSaved, error = false),
             ),
             PatientDetailActions(),
         )
