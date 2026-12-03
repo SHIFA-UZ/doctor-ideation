@@ -328,6 +328,10 @@ internal fun ShellActions.openOverHome(
         is NotificationGo.Partnership -> push(ShellRoute.Partnership(go.id, opened))
         is NotificationGo.Task -> push(ShellRoute.Task(go.id, opened))
         NotificationGo.Inbox -> select(ShellTab.Notifications)
+        is NotificationGo.CalendarDay -> {
+            CalendarFocus.day.value = go.date
+            openCalendar()
+        }
     }
 }
 
@@ -651,6 +655,10 @@ private fun RouteContent(
                             is NotificationGo.Task -> actions.openTask(go.id, opened)
                             // Never from the inbox itself.
                             NotificationGo.Inbox -> Unit
+                            is NotificationGo.CalendarDay -> {
+                                CalendarFocus.day.value = go.date
+                                actions.openCalendar()
+                            }
                         }
                     },
                     onSettings = { actions.push(ShellRoute.Profile(ProfileSection.Settings)) },

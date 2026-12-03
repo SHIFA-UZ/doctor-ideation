@@ -69,6 +69,11 @@ sealed interface NotificationGo {
 
     /** Home only: nothing else to open, so the inbox (flow 02/03 §5). */
     data object Inbox : NotificationGo
+
+    /** A cancelled appointment: the Calendar on its practice day (the day lists no cancelled visits; UIT B75). */
+    data class CalendarDay(
+        val date: kotlinx.datetime.LocalDate,
+    ) : NotificationGo
 }
 
 data class NotificationsUiState(

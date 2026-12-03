@@ -9,6 +9,7 @@ import shifa.doctor.data.calendar.calendarRepository
 import shifa.doctor.data.model.ApiException
 import shifa.doctor.data.model.AppNotification
 import shifa.doctor.data.model.CalendarEntry
+import shifa.doctor.data.notifications.NotificationKind
 import shifa.doctor.data.notifications.NotificationTarget
 import shifa.doctor.data.notifications.target
 import shifa.doctor.generated.resources.Res
@@ -40,7 +41,7 @@ class NotificationOpener(
         clock: PracticeClock,
     ): NotificationGo? =
         when (val target = n.target(staff)) {
-            is NotificationTarget.Appointment -> appointment(target, clock)
+            is NotificationTarget.Appointment -> appointment(target, clock, n.kind == NotificationKind.Cancelled)
             is NotificationTarget.Patient ->
                 if (target.openDocument && target.documentId != null) {
                     NotificationGo.Document(target.id, target.documentId, n.documentTitle)
@@ -59,6 +60,7 @@ class NotificationOpener(
     private suspend fun appointment(
         target: NotificationTarget.Appointment,
         clock: PracticeClock,
+        cancelled: Boolean,
     ): NotificationGo? {
         val found =
             runCatching {
@@ -67,6 +69,8 @@ class NotificationOpener(
                         ?: appointments.detail(target.id).getOrThrow().startAt.let(PracticeClock::parseInstant)
                 start?.let { at ->
                     val key = DayKey(clock.local(at).date)
+                    // The calendar day never lists a cancelled visit: its day is where it was (flow 07/08 §3).
+                    if (cancelled) return NotificationGo.CalendarDay(key.date)
 
                     suspend fun find(force: Boolean) =
                         calendar
@@ -110,4 +114,5 @@ val NotificationGo.trackTarget: String
             NotificationGo.Partnerships, is NotificationGo.Partnership -> "partnership"
             is NotificationGo.Task -> "task"
             NotificationGo.Inbox -> "inbox"
+            is NotificationGo.CalendarDay -> "calendar"
         }
