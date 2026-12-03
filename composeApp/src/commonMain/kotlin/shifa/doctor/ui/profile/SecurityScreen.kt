@@ -2,11 +2,9 @@ package shifa.doctor.ui.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,7 +46,6 @@ import shifa.doctor.ui.auth.newPasswordErrors
 import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.emailcode.codeBanner
 import shifa.doctor.ui.theme.ShifaSpacing
-import shifa.doctor.ui.widgets.ShifaPrimaryButton
 import shifa.doctor.ui.widgets.ShifaSection
 import shifa.doctor.utils.tr
 
@@ -199,13 +196,17 @@ fun SecurityContent(
     appLock: @Composable () -> Unit = {},
 ) {
     val enabled = !state.saving
+    // Change password is the form's bar (UIT B23: one action, not a second button in the card).
     ProfileForm(
         tr(Res.string.security),
         actions.back,
-        onSave = null,
+        onSave = if (state.canChange && enabled) actions.change else null,
         askDiscard = state.askDiscard,
         onDiscard = actions.discard,
         onKeep = { actions.ui { it.copy(askDiscard = false) } },
+        saveLabel = tr(Res.string.changePassword),
+        saving = state.saving,
+        changed = state.dirty,
     ) {
         codeBanner(state.banner) { actions.ui { it.copy(banner = null) } }?.invoke()
         appLock()
@@ -245,13 +246,6 @@ fun SecurityContent(
                     KeyboardActions(onDone = { if (state.canChange) actions.change() }),
                     ImeAction.Done,
                     enabled = enabled,
-                )
-                ShifaPrimaryButton(
-                    tr(Res.string.changePassword),
-                    actions.change,
-                    Modifier.fillMaxWidth(),
-                    enabled = state.canChange,
-                    loading = state.saving,
                 )
             }
         }

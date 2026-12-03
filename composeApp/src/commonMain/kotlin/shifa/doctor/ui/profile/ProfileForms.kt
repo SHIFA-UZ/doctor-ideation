@@ -94,7 +94,9 @@ internal fun FormExitEffects(
 /**
  * A pushed edit form (board `DaProfile`): the header with Back, a scrolling column, and the design's `ActionBar` at the
  * bottom: "Unsaved changes" / "No changes yet" and Save, always in view. [onSave] is null while there is nothing to
- * save or a save is running (the button is off). On wide screens the form and the bar keep to `layout-form-wide`.
+ * save or a save is running (the button is off). The form's only action is the bar's ([saveLabel], e.g. "Change
+ * password"; [saving] spins it), never a second Save in the content. On wide screens the form and the bar keep to
+ * `layout-form-wide`.
  */
 @Composable
 internal fun ProfileForm(
@@ -104,6 +106,10 @@ internal fun ProfileForm(
     askDiscard: Boolean,
     onDiscard: () -> Unit,
     onKeep: () -> Unit,
+    saveLabel: String = tr(Res.string.save),
+    saving: Boolean = false,
+    // Something was typed (the bar says "Unsaved changes" even while Save waits for the form to be complete).
+    changed: Boolean = onSave != null || saving,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(ShifaColors.Bg.Canvas).imePadding()) {
@@ -115,8 +121,8 @@ internal fun ProfileForm(
                 content = content,
             )
         }
-        ActionBar(state = tr(if (onSave != null) Res.string.unsavedChanges else Res.string.noChangesYet)) { m ->
-            ShifaPrimaryButton(tr(Res.string.save), { onSave?.invoke() }, m, enabled = onSave != null)
+        ActionBar(state = tr(if (changed) Res.string.unsavedChanges else Res.string.noChangesYet)) { m ->
+            ShifaPrimaryButton(saveLabel, { onSave?.invoke() }, m, enabled = onSave != null, loading = saving)
         }
     }
     if (askDiscard) DiscardChangesSheet(onDiscard, onKeep)
