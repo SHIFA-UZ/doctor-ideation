@@ -1941,8 +1941,10 @@
     <string name="notificationMessagePatientBookedAppointment">Пациент %1$s записался на приём на %2$s в %3$s.</string>
     <string name="notificationMessagePatientBookedAppointmentNoTime">Пациент %1$s записался на приём.</string>
     <string name="notificationMessagePatientCancelled">Пациент %1$s отменил запись.</string>
+    <string name="notificationMessagePatientCancelledAt">Пациент %1$s отменил запись на %2$s в %3$s.</string>
     <string name="notificationMessagePatientPaid">Пациент %1$s оплатил приём.</string>
     <string name="notificationMessagePatientRescheduled">Пациент %1$s перенёс запись.</string>
+    <string name="notificationMessagePatientRescheduledTo">Пациент %1$s перенёс запись на %2$s в %3$s.</string>
     <string name="notificationOpenCalendar">Открыть календарь</string>
     <string name="notificationReschedule">Перенести</string>
     <string name="notificationSettings">Настройки</string>

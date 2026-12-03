@@ -1941,8 +1941,10 @@
     <string name="notificationMessagePatientBookedAppointment">Patient %1$s booked an appointment for %2$s at %3$s.</string>
     <string name="notificationMessagePatientBookedAppointmentNoTime">Patient %1$s booked an appointment.</string>
     <string name="notificationMessagePatientCancelled">Patient %1$s cancelled their appointment.</string>
+    <string name="notificationMessagePatientCancelledAt">Patient %1$s cancelled their appointment on %2$s at %3$s.</string>
     <string name="notificationMessagePatientPaid">Patient %1$s paid for their appointment.</string>
     <string name="notificationMessagePatientRescheduled">Patient %1$s rescheduled their appointment.</string>
+    <string name="notificationMessagePatientRescheduledTo">Patient %1$s rescheduled their appointment to %2$s at %3$s.</string>
     <string name="notificationOpenCalendar">Open Calendar</string>
     <string name="notificationReschedule">Reschedule</string>
     <string name="notificationSettings">Settings</string>

@@ -10,6 +10,9 @@ import shifa.doctor.generated.resources.documentAccessRequestDetail
 import shifa.doctor.generated.resources.notificationMessagePatientBookedAppointment
 import shifa.doctor.generated.resources.notificationMessagePatientBookedAppointmentNoTime
 import shifa.doctor.generated.resources.notificationMessagePatientCancelled
+import shifa.doctor.generated.resources.notificationMessagePatientCancelledAt
+import shifa.doctor.generated.resources.notificationMessagePatientRescheduled
+import shifa.doctor.generated.resources.notificationMessagePatientRescheduledTo
 import shifa.doctor.generated.resources.notificationTypeAppointmentReminder
 
 class NotificationLookTest {
@@ -46,6 +49,16 @@ class NotificationLookTest {
         )
         assertThat(n("APPOINTMENT_CANCELLED", "Jasur").body("Patient")).isEqualTo(
             NotificationBody.Template(Res.string.notificationMessagePatientCancelled, listOf("Jasur")),
+        )
+        // UIT B84: with the start, which visit was cancelled or where it moved.
+        assertThat(n("APPOINTMENT_CANCELLED", "Jasur", at).body("Patient")).isEqualTo(
+            NotificationBody.Template(Res.string.notificationMessagePatientCancelledAt, listOf("Jasur"), at),
+        )
+        assertThat(n("APPOINTMENT_RESCHEDULED_BY_PATIENT", "Jasur", at).body("Patient")).isEqualTo(
+            NotificationBody.Template(Res.string.notificationMessagePatientRescheduledTo, listOf("Jasur"), at),
+        )
+        assertThat(n("APPOINTMENT_RESCHEDULED_BY_PATIENT", "Jasur").body("Patient")).isEqualTo(
+            NotificationBody.Template(Res.string.notificationMessagePatientRescheduled, listOf("Jasur")),
         )
         assertThat(n("DOCUMENT_ACCESS_REQUEST", "Dilnoza", document = "Blood test", doctor = "Dr. N").body("Patient"))
             .isEqualTo(

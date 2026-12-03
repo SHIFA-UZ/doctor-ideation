@@ -28,8 +28,10 @@ import shifa.doctor.generated.resources.notificationMessagePartnershipProgress
 import shifa.doctor.generated.resources.notificationMessagePatientBookedAppointment
 import shifa.doctor.generated.resources.notificationMessagePatientBookedAppointmentNoTime
 import shifa.doctor.generated.resources.notificationMessagePatientCancelled
+import shifa.doctor.generated.resources.notificationMessagePatientCancelledAt
 import shifa.doctor.generated.resources.notificationMessagePatientPaid
 import shifa.doctor.generated.resources.notificationMessagePatientRescheduled
+import shifa.doctor.generated.resources.notificationMessagePatientRescheduledTo
 import shifa.doctor.generated.resources.notificationTypeAiBriefingReady
 import shifa.doctor.generated.resources.notificationTypeAiScribeReady
 import shifa.doctor.generated.resources.notificationTypeAiVisitSummaryReady
@@ -195,14 +197,16 @@ fun AppNotification.body(patient: String): NotificationBody {
                 NotificationBody.Template(Res.string.notificationMessagePatientBookedAppointment, listOf(name), it)
             } ?: NotificationBody.Template(Res.string.notificationMessagePatientBookedAppointmentNoTime, listOf(name))
         NotificationKind.Reminder -> NotificationBody.Template(Res.string.notificationMessageAppointmentReminder)
+        // UIT B84: which visit moved or was cancelled, when the row knows its start (for a reschedule the new one).
         NotificationKind.Rescheduled ->
-            NotificationBody.Template(Res.string.notificationMessagePatientRescheduled, listOf(name))
+            appointmentStartAt?.let {
+                NotificationBody.Template(Res.string.notificationMessagePatientRescheduledTo, listOf(name), it)
+            } ?: NotificationBody.Template(Res.string.notificationMessagePatientRescheduled, listOf(name))
         NotificationKind.Paid -> NotificationBody.Template(Res.string.notificationMessagePatientPaid, listOf(name))
         NotificationKind.Cancelled ->
-            NotificationBody.Template(
-                Res.string.notificationMessagePatientCancelled,
-                listOf(name),
-            )
+            appointmentStartAt?.let {
+                NotificationBody.Template(Res.string.notificationMessagePatientCancelledAt, listOf(name), it)
+            } ?: NotificationBody.Template(Res.string.notificationMessagePatientCancelled, listOf(name))
         NotificationKind.Chat -> NotificationBody.Template(Res.string.notificationMessageChat)
         NotificationKind.PartnershipInvite -> NotificationBody.Template(Res.string.notificationMessagePartnershipInvite)
         NotificationKind.PartnershipAccepted ->

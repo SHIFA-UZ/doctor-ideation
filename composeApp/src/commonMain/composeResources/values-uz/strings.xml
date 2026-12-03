@@ -1941,8 +1941,10 @@
     <string name="notificationMessagePatientBookedAppointment">Bemor %1$s %2$s kuni soat %3$s ga uchrashuvni band qildi.</string>
     <string name="notificationMessagePatientBookedAppointmentNoTime">Bemor %1$s uchrashuvni band qildi.</string>
     <string name="notificationMessagePatientCancelled">Bemor %1$s uchrashuvni bekor qildi.</string>
+    <string name="notificationMessagePatientCancelledAt">Bemor %1$s %2$s kuni soat %3$s dagi uchrashuvni bekor qildi.</string>
     <string name="notificationMessagePatientPaid">Bemor %1$s uchrashuv uchun to'lov qildi.</string>
     <string name="notificationMessagePatientRescheduled">Bemor %1$s uchrashuv vaqtini o'zgartirdi.</string>
+    <string name="notificationMessagePatientRescheduledTo">Bemor %1$s uchrashuv vaqtini %2$s kuni soat %3$s ga o'zgartirdi.</string>
     <string name="notificationOpenCalendar">Taqvimni ochish</string>
     <string name="notificationReschedule">Qayta rejalashtirish</string>
     <string name="notificationSettings">Sozlamalar</string>
