@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +36,7 @@ import shifa.doctor.data.tracking.Tracking
 import shifa.doctor.data.tracking.events.ProfileEvents
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.about
+import shifa.doctor.generated.resources.aboutContactSupport
 import shifa.doctor.generated.resources.aboutContractFrom
 import shifa.doctor.generated.resources.aboutCopyDiagnostics
 import shifa.doctor.generated.resources.aboutCopyDiagnosticsHint
@@ -45,6 +47,7 @@ import shifa.doctor.generated.resources.aboutMyContract
 import shifa.doctor.generated.resources.aboutOpenFailed
 import shifa.doctor.generated.resources.aboutOpensSite
 import shifa.doctor.generated.resources.aboutPrivacyPolicy
+import shifa.doctor.generated.resources.aboutSupport
 import shifa.doctor.generated.resources.aboutTermsOfService
 import shifa.doctor.generated.resources.aboutVersion
 import shifa.doctor.generated.resources.appName
@@ -77,6 +80,9 @@ import shifa.doctor.utils.tr
 /** The public privacy notice (the one legal page Shifa publishes today; the patient app links the same). */
 const val PRIVACY_URL = "https://shifa.uz/#privacy"
 
+/** Shifa's support address, the one both store listings give (UIT B38, the owner's call 2026-12-03). */
+const val SUPPORT_EMAIL = "contact@shifa.uz"
+
 /**
  * A shifa.uz legal page in the app's language [lang] (en, uz, ru): the site otherwise picks one from the visitor's IP
  * (UIT B36). `lang` goes before the `#fragment`; a URL that already names a language, or is on another host (an
@@ -98,7 +104,8 @@ fun legalUrl(
  * About (LEGAL-01/02, flow 08/13, board `DaProfile` legalAbout): the app and its version (seven taps, or the row, copy
  * diagnostics for support: version, platform, language, practice zone; no names, no patient data), Legal (terms,
  * privacy and licences as the backend lists them, BE-16; the public privacy page when it doesn't) and "My partnership
- * contract" when the doctor has one, its PDF opened here. Support contacts are still left out (none published).
+ * contract" when the doctor has one, its PDF opened here. Support (UIT B38): "Contact support" writes to [SUPPORT_EMAIL]
+ * in the mail app (`mailto:`, as the patient app opens a doctor's e-mail), above Copy diagnostics.
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -109,6 +116,7 @@ fun AboutScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val browser = rememberInAppBrowser()
+    val uri = LocalUriHandler.current
     val clipboard = LocalClipboardManager.current
     val me by profileRepository.me.collectAsStateWithLifecycle()
     val backend by BackendChoice.current.collectAsStateWithLifecycle()
@@ -157,6 +165,13 @@ fun AboutScreen(
         openUrl = open,
         openContract = viewModel::openContract,
         copyDiagnostics = copy,
+        contactSupport = {
+            if (runCatching { uri.openUri("mailto:$SUPPORT_EMAIL") }.isSuccess) {
+                Tracking.track(ProfileEvents.SupportContacted)
+            } else {
+                ShellNotice.pending.value = Notice(Res.string.aboutOpenFailed)
+            }
+        },
         // Seven taps on the version (the board's hidden gesture); the row is the accessible way.
         versionTap = {
             taps = (taps + 1) % DIAGNOSTIC_TAPS
@@ -182,6 +197,7 @@ fun AboutContent(
     openContract: () -> Unit,
     copyDiagnostics: () -> Unit,
     versionTap: () -> Unit,
+    contactSupport: () -> Unit = {},
 ) = Column(Modifier.fillMaxSize().background(ShifaColors.Bg.Canvas)) {
     ShifaSubHeader(tr(Res.string.about), Modifier.statusBarsPadding(), onBack = onBack)
     Column(
@@ -231,13 +247,17 @@ fun AboutContent(
                 )
             }
         }
-        ShifaSection(null) {
-            ShifaSettingsItem(
-                tr(Res.string.aboutCopyDiagnostics),
-                copyDiagnostics,
-                subtitle = tr(Res.string.aboutCopyDiagnosticsHint),
-                divider = false,
-            )
+        // Board `DaProfile` legalAbout "Support": e-mail is the one channel Shifa publishes, so the row opens it directly.
+        ShifaSection(tr(Res.string.aboutSupport)) {
+            Column {
+                ShifaSettingsItem(tr(Res.string.aboutContactSupport), contactSupport, subtitle = SUPPORT_EMAIL)
+                ShifaSettingsItem(
+                    tr(Res.string.aboutCopyDiagnostics),
+                    copyDiagnostics,
+                    subtitle = tr(Res.string.aboutCopyDiagnosticsHint),
+                    divider = false,
+                )
+            }
         }
     }
 }

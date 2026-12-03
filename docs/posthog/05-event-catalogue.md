@@ -292,6 +292,7 @@ Group B9: profile, settings, subscription and billing, security, legal, privacy 
 | `contract_opened` | — | `AboutViewModel` |  |
 | `contract_pdf_failed` | `reason`: String | `AboutViewModel` |  |
 | `diagnostics_copied` | — | `AboutScreen` |  |
+| `support_contacted` | — | `AboutScreen` | Contact support opened the mail app (UIT B38). |
 | `data_export_saved` | — | `PrivacyViewModel` |  |
 | `data_export_failed` | `reason`: String | `PrivacyViewModel` | [reason]: `daily_limit` / `save_failed` (the file could not be written) / a `toFailureReason()` word. |
 | `account_deletion_code_sent` | — | `PrivacyViewModel` | The deletion code e-mailed (Continue on the question). |

@@ -2978,5 +2978,7 @@
   "servicePaymentOnlineHint": "Bemorlar yozilayotganda onlayn to'laydi — yuzma-yuz yoki video orqali.",
   "servicePaymentInClinicHint": "Bemorlar qabulda to'laydi. Bu xizmatga faqat yuzma-yuz yozilish mumkin, video orqali emas.",
   "locationUnavailable": "Joylashuvingizni aniqlab bo'lmadi. Sozlamalarda Shifa uchun joylashuvga ruxsat bering yoki xaritaga bosing.",
-  "startOpensHint": "Qabulni 30 daqiqa oldin boshlash mumkin."
+  "startOpensHint": "Qabulni 30 daqiqa oldin boshlash mumkin.",
+  "aboutSupport": "Yordam",
+  "aboutContactSupport": "Yordam xizmatiga yozish"
 }

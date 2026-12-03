@@ -190,6 +190,9 @@ object ProfileEvents {
 
     data object DiagnosticsCopied : TrackEvent("diagnostics_copied")
 
+    /** Contact support opened the mail app (UIT B38). */
+    data object SupportContacted : TrackEvent("support_contacted")
+
     data object DataExportSaved : TrackEvent("data_export_saved")
 
     /** [reason]: `daily_limit` / `save_failed` (the file could not be written) / a `toFailureReason()` word. */

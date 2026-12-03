@@ -457,9 +457,14 @@ Built 2026-11-06. Spec 08 §8, flow 08/13, tickets LEGAL-01, LEGAL-02; BE-16. Bo
   board's gesture): "Shifa Doctor 1.0.1 (12) · android release · production · uz-Cyrl · Asia/Tashkent" (version and
   build, platform and build type, backend or demo, the app's language, practice zone; no names, ids or patient data) →
   "Diagnostics copied".
-- **Left out, not invented:** terms of service, open-source licences, support contacts, Report a problem and Rate the
-  app (no published URLs or contacts; BE-16 asks for the legal URLs, support contacts need product). The version line shows
-  the version name (the build number is in the diagnostics).
+- **Support (UIT B38, the owner's call 2026-12-03):** a "Support" card (board `DaProfile` legalAbout) with "Contact
+  support" (subtitle `contact@shifa.uz`, the address both store listings give) opening the mail app with `mailto:`, the
+  way the patient app opens a doctor's e-mail, then Copy diagnostics. Only e-mail: the board's Telegram and phone have
+  no published values, so the row opens the mail app directly instead of the board's channel sheet. "Couldn't open the
+  page" when no mail app takes it. Tracked as `support_contacted`.
+- **Left out, not invented:** terms of service, open-source licences, Report a problem and Rate the app (no published
+  URLs; BE-16 asks for the legal URLs). The version line shows the version name (the build number is in the
+  diagnostics).
 - **Codex review:** build number and environment in the diagnostics, the app's language tag, the tap counter in the
   screen (answers in `codex/LEGAL-01.md`).
 - **Checked:** emulator: Profile → About, Copy diagnostics ("Diagnostics copied"), Privacy policy opened shifa.uz in a

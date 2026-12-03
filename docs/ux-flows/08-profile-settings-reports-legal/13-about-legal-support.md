@@ -33,7 +33,7 @@ The place for everything a doctor needs to read rather than do: app version for 
 | Version | platform package info | "Version {name} ({build})" e.g. "Version 1.0.0 (3)"; CI continues the Flutter numbering (versionCode/TestFlight build = 1 + run number, area 00 open decision 4) |
 | Document URLs | remote config (UNVERIFIED) with bundled fallback HTML per language | language-specific documents in en/uz/ru; uz-Cyrl falls back to uz |
 | Contract | `GET /api/doctors/me/early-partner-contract.pdf` (UNVERIFIED) + metadata `{contractNumber, effectiveDate, termMonths}` | number as issued ("SHIFA-0461"), date `dd.MM.yyyy`; the PDF content is Uzbek Latin today, rendered server-side |
-| Support contacts | remote config (UNVERIFIED) | phone tappable (tel:), email (mailto:), Telegram (t.me link) |
+| Support contacts | remote config (UNVERIFIED) | phone tappable (tel:), email (mailto:), Telegram (t.me link). **Built (UIT B38, the owner's call 2026-12-03):** e-mail only, `contact@shifa.uz` bundled in the app; "Contact support" opens the mail app directly (one channel, no sheet). |
 | Diagnostics | local | version, OS, device model, locale, practice timezone, doctor id — no names, no patient data |
 
 ## 5. Primary flow (happy path)

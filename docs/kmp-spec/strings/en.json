@@ -2978,5 +2978,7 @@
   "servicePaymentOnlineHint": "Patients pay online when they book, in person or by video.",
   "servicePaymentInClinicHint": "Patients pay at the visit. They can book this service only in person, not by video.",
   "locationUnavailable": "Couldn't get your location. Allow location access for Shifa in Settings, or tap the map.",
-  "startOpensHint": "You can start 30 minutes before the appointment."
+  "startOpensHint": "You can start 30 minutes before the appointment.",
+  "aboutSupport": "Support",
+  "aboutContactSupport": "Contact support"
 }

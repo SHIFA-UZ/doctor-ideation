@@ -36,6 +36,7 @@ that as a trailing lambda).
 | `legal_link_opened` | `link` (`terms` / `privacy` / `licences`) | `AboutScreen` callback (no ViewModel) |
 | `contract_opened` / `contract_pdf_failed` | — / `reason` | `AboutViewModel.openContract` / `loadPdf` |
 | `diagnostics_copied` | — | `AboutScreen` callback |
+| `support_contacted` | — | `AboutScreen` callback (Contact support opened the mail app, UIT B38) |
 | `data_export_saved` / `data_export_failed` | — / `reason` (`daily_limit` / `save_failed` / a failure word) | `PrivacyViewModel.export` |
 | `account_deletion_code_sent` | — | `PrivacyViewModel.continueDelete` |
 | `account_deletion_blocked` | `obligations` (`upcoming_appointments` / `active_subscription`; unknown codes left out) | `PrivacyViewModel.refused` |
