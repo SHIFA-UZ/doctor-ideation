@@ -106,7 +106,7 @@ private val thread =
         msg(
             3,
             "2026-11-05T03:31:00Z",
-            "",
+            "My latest blood test results",
             false,
             type = shifa.doctor.data.model.MessageType.Document,
             file = "blood_test_results.pdf",
@@ -116,7 +116,7 @@ private val thread =
         msg(4, "2026-11-05T03:40:00Z", "Great. Please read this before Friday: https://shifa.uz/guide", true),
     )
 
-// CHAT-03: yesterday and today, theirs and mine with ticks, a link, a document (its bubble comes with CHAT-05), a text on its way and one that failed.
+// CHAT-03: yesterday and today, theirs and mine with ticks, a link, a document with its caption, a text on its way and one that failed.
 @Composable
 internal fun ThreadPreview() =
     PreviewTheme {
@@ -149,7 +149,7 @@ internal fun ThreadLoadingPreview() =
         ThreadContent(ThreadUiState(conversations[2]), ThreadActions(), clock)
     }
 
-// CHAT-04: a photo the patient sent (no URL here: "Image not available"; on the phone the picture), a photo of mine
+// CHAT-04: a photo the patient sent with a caption (no URL here: "Image not available"; on the phone the picture), a photo of mine
 // on its way with the uploading strip.
 @Composable
 internal fun ThreadImagesPreview() =
@@ -159,7 +159,13 @@ internal fun ThreadImagesPreview() =
                 conversations[0],
                 listOf(
                     msg(10, "2026-11-05T03:30:00Z", "Here is the rash", false),
-                    msg(11, "2026-11-05T03:31:00Z", "", false, type = shifa.doctor.data.model.MessageType.Image),
+                    msg(
+                        11,
+                        "2026-11-05T03:31:00Z",
+                        "Evening readings were higher this week",
+                        false,
+                        type = shifa.doctor.data.model.MessageType.Image,
+                    ),
                 ),
                 listOf(
                     PendingMessage(

@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -312,12 +313,13 @@ internal fun ThreadContent(
     overlays: ThreadOverlays = ThreadOverlays(),
 ) = Column(Modifier.fillMaxSize().background(ShifaColors.Bg.Surface).statusBarsPadding().imePadding()) {
     Header(state.conversation, actions)
-    // The board's message area is white, set off from the header and composer by hairlines.
+    // The board's message area is white, set off from the header and composer by hairlines (top and bottom only: side
+    // strokes framed the phone's edges, UIT B162).
+    HorizontalDivider(thickness = ShifaSize.S1, color = ShifaColors.Border.Default)
     Box(
         Modifier
             .weight(1f)
             .fillMaxWidth()
-            .border(ShifaSize.S1, ShifaColors.Border.Default)
             .background(ShifaColors.Bg.Surface),
     ) {
         val messages = state.messages
@@ -338,6 +340,7 @@ internal fun ThreadContent(
             }
         }
     }
+    HorizontalDivider(thickness = ShifaSize.S1, color = ShifaColors.Border.Default)
     // An attachment on its way (flow 07/03 §3: a strip above the composer, Flutter's SnackBars).
     if (state.uploading) {
         Text(
@@ -608,22 +611,15 @@ private fun MessageRow(
         }
     }
     val role = tr(if (m.fromPatient) Res.string.patient else Res.string.doctor)
+    val caption = m.text?.takeIf { m.type != MessageType.Text && it.isNotBlank() }
     // Read out as words: the type, then its name ("Document, blood_test_results.pdf"), never the icon.
     val spoken =
         when (m.type) {
             MessageType.Text -> m.text.orEmpty()
-            MessageType.Image -> listOfNotNull(tr(Res.string.chatPhoto), m.text).joinToString(", ")
-            MessageType.Voice -> tr(Res.string.voiceMessage)
-            MessageType.Document -> listOfNotNull(tr(Res.string.document), m.fileName).joinToString(", ")
+            MessageType.Image -> listOfNotNull(tr(Res.string.chatPhoto), caption).joinToString(", ")
+            MessageType.Voice -> listOfNotNull(tr(Res.string.voiceMessage), caption).joinToString(", ")
+            MessageType.Document -> listOfNotNull(tr(Res.string.document), m.fileName, caption).joinToString(", ")
             MessageType.System -> ""
-        }
-    // No emoji in front: the web has no emoji font and drew them as nothing; the words say what it is.
-    val body =
-        when (m.type) {
-            MessageType.Image -> m.text ?: tr(Res.string.chatPhoto)
-            MessageType.Voice -> tr(Res.string.voiceMessage)
-            MessageType.Document -> m.fileName ?: tr(Res.string.document)
-            else -> spoken
         }
     val status = if (m.isMine) statusLabel(m.status) else null
     // Read out as "Patient, 08:37, …, Read": the bubble says who, when and how it went; a text is its own node after
@@ -647,14 +643,14 @@ private fun MessageRow(
             )
         }
         if (m.type == MessageType.Image) {
-            return@Column ImageTile(m.fileUrl, null, m.isMine, time, if (m.isMine) tick(m.status) else null) {
+            ImageTile(m.fileUrl, null, m.isMine, time, if (m.isMine) tick(m.status) else null) {
                 m.fileUrl?.let(onView)
             }
         }
         if (m.type == MessageType.Voice) {
             // One voice note plays at a time (the shared player); the length from the message until the player knows it.
             val mine = playback?.takeIf { it.url == m.fileUrl }
-            return@Column ShifaChatVoiceBubble(
+            ShifaChatVoiceBubble(
                 playing = mine?.playing == true,
                 position = mine?.position ?: 0,
                 duration = mine?.duration?.takeIf { it > 0 } ?: (m.durationSeconds ?: 0),
@@ -664,7 +660,7 @@ private fun MessageRow(
             )
         }
         if (m.type == MessageType.Document) {
-            return@Column DocumentTile(
+            DocumentTile(
                 m.fileName,
                 m.fileSize,
                 m.isMine,
@@ -677,17 +673,19 @@ private fun MessageRow(
                 },
             )
         }
+        // A text is its own bubble; the text sent with an attachment goes under the tile, which already shows time and
+        // tick (UIT B09). Long-press selects and copies (flow 07/02 §7).
+        val text = if (m.type == MessageType.Text) m.text.orEmpty() else caption ?: return@Column
         Bubble(m.isMine, max) {
-            // Long-press selects and copies (flow 07/02 §7).
             SelectionContainer {
                 Text(
-                    linkified(body),
+                    linkified(text),
                     if (m.type == MessageType.Text) Modifier else Modifier.clearAndSetSemantics {},
                     style = ShifaTextStyles.chatBubble(),
                     color = ShifaColors.Text.Primary,
                 )
             }
-            Footer(time, if (m.isMine) tick(m.status) else null)
+            if (m.type == MessageType.Text) Footer(time, if (m.isMine) tick(m.status) else null)
         }
     }
 }
