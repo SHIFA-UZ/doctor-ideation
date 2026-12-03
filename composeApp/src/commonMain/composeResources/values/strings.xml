@@ -285,7 +285,6 @@
     <string name="blockModeHours">Hours</string>
     <string name="blockOverlapInfo">Patients cannot book new appointments during this blocked period.</string>
     <string name="blockOverlapWarning">Some existing appointments fall within this period.</string>
-    <string name="blockOverlapWillCancel">%1$s appointment(s) will be cancelled.</string>
     <string name="blockReason">Reason (optional)</string>
     <string name="blockReasonBreak">Break</string>
     <string name="blockReasonHint">Emergency, personal, etc.</string>
@@ -295,7 +294,7 @@
     <string name="blockTimeConfirm">Block</string>
     <string name="blockTimeRange">Block time range</string>
     <string name="blockTimeSuccess">Time blocked successfully</string>
-    <string name="blockTimeSuccessWithCancel">Time blocked. %1$s appointment(s) cancelled.</string>
+    <string name="blockTimeSuccessWithCancel">Time blocked. Appointments cancelled: %1$s.</string>
     <string name="blockTimeTitle">Block time</string>
     <string name="blocked">Blocked</string>
     <string name="blockedTime">Blocked</string>
@@ -1005,7 +1004,6 @@
     <string name="dateHoursRemoved">Extra hours removed.</string>
     <string name="dateOfBirth">Date of Birth</string>
     <string name="dateSpecificHours">Extra hours on dates</string>
-    <string name="dayAppointments">%1$s appointments</string>
     <string name="dayBlocked">Day blocked</string>
     <string name="dayHasNoHours">%1$s has no hours yet.</string>
     <string name="daySlots">slots</string>
@@ -2073,9 +2071,8 @@
     <string name="patientBriefingError">Could not generate briefing.</string>
     <string name="patientBriefingGenerating">Reading documents and generating briefing...</string>
     <string name="patientBriefingRegenerate">Regenerate</string>
-    <string name="patientBriefingSources">Based on %1$s document(s).</string>
-    <string name="patientBriefingSourcesAppointmentsOnly">Based on %1$s appointment(s).</string>
-    <string name="patientBriefingSourcesWithAppointments">Based on %1$s document(s) and %2$s appointment(s).</string>
+    <string name="patientBriefingSources">Based on %1$s.</string>
+    <string name="patientBriefingSourcesWithAppointments">Based on %1$s and %2$s.</string>
     <string name="patientBriefingTitle">Patient briefing</string>
     <string name="patientCameraOff">Camera off</string>
     <string name="patientCreated">Patient created</string>
@@ -2496,7 +2493,6 @@
     <string name="slotJustBooked">That slot was just booked. Pick another.</string>
     <string name="slotTimeframe">Slot timeframe</string>
     <string name="slotTooShortError">Slots must be at least 5 minutes.</string>
-    <string name="slotsPreviewClipped">%1$d slot(s) won't fit before midnight. Pick a smaller interval or earlier start time.</string>
     <string name="slotsPreviewLabel">Daily slots</string>
     <string name="smsReminderDescription">Patient receives an SMS before each future appointment at the time you choose below.</string>
     <string name="smsReminderEnabled">Send SMS reminders</string>

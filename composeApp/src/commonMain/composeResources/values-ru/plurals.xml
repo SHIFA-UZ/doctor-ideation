@@ -13,6 +13,30 @@
         <item quantity="one">Осталась %1$s попытка</item>
         <item quantity="other">Осталось %1$s попытки</item>
     </plurals>
+    <plurals name="blockOverlapWillCancel">
+        <item quantity="few">Будут отменены %1$s записи.</item>
+        <item quantity="many">Будут отменены %1$s записей.</item>
+        <item quantity="one">Будет отменена %1$s запись.</item>
+        <item quantity="other">Будут отменены %1$s записи.</item>
+    </plurals>
+    <plurals name="blockWithAppointments">
+        <item quantity="few">Заблокировать время и %1$s записи</item>
+        <item quantity="many">Заблокировать время и %1$s записей</item>
+        <item quantity="one">Заблокировать время и %1$s запись</item>
+        <item quantity="other">Заблокировать время и %1$s записи</item>
+    </plurals>
+    <plurals name="briefingAppointments">
+        <item quantity="few">%1$s приёмов</item>
+        <item quantity="many">%1$s приёмов</item>
+        <item quantity="one">%1$s приёма</item>
+        <item quantity="other">%1$s приёма</item>
+    </plurals>
+    <plurals name="briefingDocuments">
+        <item quantity="few">%1$s документов</item>
+        <item quantity="many">%1$s документов</item>
+        <item quantity="one">%1$s документа</item>
+        <item quantity="other">%1$s документа</item>
+    </plurals>
     <plurals name="consultationUploadSuccess">
         <item quantity="few">Загружено %1$s файла.</item>
         <item quantity="many">Загружено %1$s файлов.</item>
@@ -24,6 +48,12 @@
         <item quantity="many">%1$s слотов в день</item>
         <item quantity="one">%1$s слот в день</item>
         <item quantity="other">%1$s слота в день</item>
+    </plurals>
+    <plurals name="dayAppointments">
+        <item quantity="few">%1$s приёма</item>
+        <item quantity="many">%1$s приёмов</item>
+        <item quantity="one">%1$s приём</item>
+        <item quantity="other">%1$s приёма</item>
     </plurals>
     <plurals name="dentalHiddenLines">
         <item quantity="other">Скрыто строк по молочным зубам: %1$s</item>
@@ -99,6 +129,12 @@
         <item quantity="many">Показать %1$s прошедших</item>
         <item quantity="one">Показать %1$s прошедший</item>
         <item quantity="other">Показать %1$s прошедших</item>
+    </plurals>
+    <plurals name="slotsPreviewClipped">
+        <item quantity="few">%1$s слота не поместятся до полуночи. Выберите меньший интервал или более раннее время начала.</item>
+        <item quantity="many">%1$s слотов не поместятся до полуночи. Выберите меньший интервал или более раннее время начала.</item>
+        <item quantity="one">%1$s слот не поместится до полуночи. Выберите меньший интервал или более раннее время начала.</item>
+        <item quantity="other">%1$s слота не поместятся до полуночи. Выберите меньший интервал или более раннее время начала.</item>
     </plurals>
     <plurals name="taskDaysCount">
         <item quantity="one">%1$s день</item>

@@ -395,5 +395,104 @@
     "uz": {
       "other": "{count} kun"
     }
+  },
+  "blockOverlapWillCancel": {
+    "en": {
+      "one": "{count} appointment will be cancelled.",
+      "other": "{count} appointments will be cancelled."
+    },
+    "replaces": [
+      "blockOverlapWillCancel"
+    ],
+    "ru": {
+      "few": "Будут отменены {count} записи.",
+      "many": "Будут отменены {count} записей.",
+      "one": "Будет отменена {count} запись.",
+      "other": "Будут отменены {count} записи."
+    },
+    "uz": {
+      "other": "{count} ta uchrashuv bekor qilinadi."
+    }
+  },
+  "dayAppointments": {
+    "en": {
+      "one": "{count} appointment",
+      "other": "{count} appointments"
+    },
+    "replaces": [
+      "dayAppointments"
+    ],
+    "ru": {
+      "few": "{count} приёма",
+      "many": "{count} приёмов",
+      "one": "{count} приём",
+      "other": "{count} приёма"
+    },
+    "uz": {
+      "other": "{count} ta qabul"
+    }
+  },
+  "slotsPreviewClipped": {
+    "en": {
+      "one": "{count} slot won't fit before midnight. Pick a smaller interval or earlier start time.",
+      "other": "{count} slots won't fit before midnight. Pick a smaller interval or earlier start time."
+    },
+    "replaces": [
+      "slotsPreviewClipped"
+    ],
+    "ru": {
+      "few": "{count} слота не поместятся до полуночи. Выберите меньший интервал или более раннее время начала.",
+      "many": "{count} слотов не поместятся до полуночи. Выберите меньший интервал или более раннее время начала.",
+      "one": "{count} слот не поместится до полуночи. Выберите меньший интервал или более раннее время начала.",
+      "other": "{count} слота не поместятся до полуночи. Выберите меньший интервал или более раннее время начала."
+    },
+    "uz": {
+      "other": "{count} ta vaqt yarim tungacha sig'maydi. Kichikroq interval yoki ertaroq boshlanish vaqtini tanlang."
+    }
+  },
+  "briefingDocuments": {
+    "en": {
+      "one": "{count} document",
+      "other": "{count} documents"
+    },
+    "ru": {
+      "few": "{count} документов",
+      "many": "{count} документов",
+      "one": "{count} документа",
+      "other": "{count} документа"
+    },
+    "uz": {
+      "other": "{count} ta hujjat"
+    }
+  },
+  "briefingAppointments": {
+    "en": {
+      "one": "{count} appointment",
+      "other": "{count} appointments"
+    },
+    "ru": {
+      "few": "{count} приёмов",
+      "many": "{count} приёмов",
+      "one": "{count} приёма",
+      "other": "{count} приёма"
+    },
+    "uz": {
+      "other": "{count} ta uchrashuv"
+    }
+  },
+  "blockWithAppointments": {
+    "en": {
+      "one": "Block {count} appointment and time",
+      "other": "Block {count} appointments and time"
+    },
+    "ru": {
+      "few": "Заблокировать время и {count} записи",
+      "many": "Заблокировать время и {count} записей",
+      "one": "Заблокировать время и {count} запись",
+      "other": "Заблокировать время и {count} записи"
+    },
+    "uz": {
+      "other": "Vaqtni va {count} ta uchrashuvni bloklash"
+    }
   }
 }

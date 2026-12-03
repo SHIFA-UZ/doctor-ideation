@@ -48,6 +48,9 @@ class CalendarScreenshotTest {
     fun blockTime() = captureRoboImage("screenshots/Calendar_blockTime.png") { BlockTimePreview() }
 
     @Test
+    fun blockTimeOne() = captureRoboImage("screenshots/Calendar_blockTimeOne.png") { BlockTimeOnePreview() }
+
+    @Test
     fun blockPanel() = captureRoboImage("screenshots/Calendar_blockPanel.png") { BlockPanelPreview() }
 
     @Test

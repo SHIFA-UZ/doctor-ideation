@@ -285,7 +285,6 @@
     <string name="blockModeHours">Часы</string>
     <string name="blockOverlapInfo">В заблокированный период пациенты не смогут записаться.</string>
     <string name="blockOverlapWarning">В этот период есть записи.</string>
-    <string name="blockOverlapWillCancel">Будет отменено записей: %1$s.</string>
     <string name="blockReason">Причина (необязательно)</string>
     <string name="blockReasonBreak">Перерыв</string>
     <string name="blockReasonHint">Чрезвычайная ситуация, личные дела и т.д.</string>
@@ -1005,7 +1004,6 @@
     <string name="dateHoursRemoved">Дополнительные часы удалены.</string>
     <string name="dateOfBirth">Дата рождения</string>
     <string name="dateSpecificHours">Дополнительные часы по датам</string>
-    <string name="dayAppointments">Приёмов: %1$s</string>
     <string name="dayBlocked">День заблокирован</string>
     <string name="dayHasNoHours">У дня «%1$s» ещё нет часов.</string>
     <string name="daySlots">слоты</string>
@@ -2073,9 +2071,8 @@
     <string name="patientBriefingError">Не удалось создать брифинг.</string>
     <string name="patientBriefingGenerating">Читаем документы и создаём брифинг...</string>
     <string name="patientBriefingRegenerate">Создать заново</string>
-    <string name="patientBriefingSources">На основе %1$s документ(ов).</string>
-    <string name="patientBriefingSourcesAppointmentsOnly">На основе %1$s приём(ов).</string>
-    <string name="patientBriefingSourcesWithAppointments">На основе %1$s документ(ов) и %2$s приём(ов).</string>
+    <string name="patientBriefingSources">На основе %1$s.</string>
+    <string name="patientBriefingSourcesWithAppointments">На основе %1$s и %2$s.</string>
     <string name="patientBriefingTitle">Брифинг пациента</string>
     <string name="patientCameraOff">Камера выключена</string>
     <string name="patientCreated">Пациент создан</string>
@@ -2496,7 +2493,6 @@
     <string name="slotJustBooked">Это время только что заняли. Выберите другое.</string>
     <string name="slotTimeframe">Временной интервал слота</string>
     <string name="slotTooShortError">Слот должен быть не короче 5 минут.</string>
-    <string name="slotsPreviewClipped">%1$d слот(ов) не поместятся до полуночи. Выберите меньший интервал или более раннее время начала.</string>
     <string name="slotsPreviewLabel">Времена в день</string>
     <string name="smsReminderDescription">Пациент получает SMS перед каждым будущим приёмом в выбранное ниже время.</string>
     <string name="smsReminderEnabled">Отправлять SMS-напоминания</string>

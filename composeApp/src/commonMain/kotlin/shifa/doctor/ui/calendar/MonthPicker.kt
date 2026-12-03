@@ -67,6 +67,7 @@ import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
 import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.tr
+import shifa.doctor.utils.trPlural
 
 /** How a day cell is drawn (DaCalendar month grid, CAL-3). */
 enum class DayShade { None, Light, Busy, Blocked }
@@ -219,7 +220,13 @@ private fun DayCell(
     val label =
         listOfNotNull(
             displayDate(date),
-            occupancy?.appointments?.takeIf { it > 0 }?.let { tr(Res.string.dayAppointments, it) },
+            occupancy?.appointments?.takeIf { it > 0 }?.let {
+                trPlural(
+                    Res.plurals.dayAppointments,
+                    it,
+                    it.toString(),
+                )
+            },
             tr(Res.string.dayBlocked).takeIf { shade == DayShade.Blocked },
         ).joinToString(", ")
     val fill =

@@ -7,11 +7,26 @@
     <plurals name="attemptsLeft">
         <item quantity="other">%1$s ta urinish qoldi</item>
     </plurals>
+    <plurals name="blockOverlapWillCancel">
+        <item quantity="other">%1$s ta uchrashuv bekor qilinadi.</item>
+    </plurals>
+    <plurals name="blockWithAppointments">
+        <item quantity="other">Vaqtni va %1$s ta uchrashuvni bloklash</item>
+    </plurals>
+    <plurals name="briefingAppointments">
+        <item quantity="other">%1$s ta uchrashuv</item>
+    </plurals>
+    <plurals name="briefingDocuments">
+        <item quantity="other">%1$s ta hujjat</item>
+    </plurals>
     <plurals name="consultationUploadSuccess">
         <item quantity="other">%1$s ta fayl muvaffaqiyatli yuklandi.</item>
     </plurals>
     <plurals name="customTimesCount">
         <item quantity="other">Kuniga %1$s ta vaqt</item>
+    </plurals>
+    <plurals name="dayAppointments">
+        <item quantity="other">%1$s ta qabul</item>
     </plurals>
     <plurals name="dentalHiddenLines">
         <item quantity="other">Yashirilgan: sut tishlari bo'yicha %1$s ta qator</item>
@@ -54,6 +69,9 @@
     </plurals>
     <plurals name="showEarlierCount">
         <item quantity="other">Oldingi %1$s tasini ko'rsatish</item>
+    </plurals>
+    <plurals name="slotsPreviewClipped">
+        <item quantity="other">%1$s ta vaqt yarim tungacha sig'maydi. Kichikroq interval yoki ertaroq boshlanish vaqtini tanlang.</item>
     </plurals>
     <plurals name="taskDaysCount">
         <item quantity="other">%1$s kun</item>

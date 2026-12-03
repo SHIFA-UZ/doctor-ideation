@@ -512,7 +512,7 @@ private fun Schedule(
             )
             if (clipped > 0) {
                 Text(
-                    tr(Res.string.slotsPreviewClipped, clipped),
+                    trPlural(Res.plurals.slotsPreviewClipped, clipped, clipped.toString()),
                     style = ShifaTextStyles.metaSmall(),
                     color = ShifaColors.Text.WarningStrong,
                 )

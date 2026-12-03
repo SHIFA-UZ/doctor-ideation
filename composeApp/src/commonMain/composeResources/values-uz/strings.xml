@@ -285,7 +285,6 @@
     <string name="blockModeHours">Soatlar</string>
     <string name="blockOverlapInfo">Bloklangan davrda bemorlar yangi uchrashuv bron qila olmaydi.</string>
     <string name="blockOverlapWarning">Bu davrda mavjud uchrashuvlar bor.</string>
-    <string name="blockOverlapWillCancel">%1$s ta uchrashuv bekor qilinadi.</string>
     <string name="blockReason">Sabab (ixtiyoriy)</string>
     <string name="blockReasonBreak">Tanaffus</string>
     <string name="blockReasonHint">Favqulodda holat, shaxsiy va hokazo</string>
@@ -295,7 +294,7 @@
     <string name="blockTimeConfirm">Bloklash</string>
     <string name="blockTimeRange">Vaqt oralig'ini bloklash</string>
     <string name="blockTimeSuccess">Vaqt muvaffaqiyatli bloklandi</string>
-    <string name="blockTimeSuccessWithCancel">Vaqt bloklandi. %1$s ta uchrashuv bekor qilindi.</string>
+    <string name="blockTimeSuccessWithCancel">Vaqt bloklandi. Bekor qilingan uchrashuvlar: %1$s.</string>
     <string name="blockTimeTitle">Vaqtni bloklash</string>
     <string name="blocked">Band qilingan</string>
     <string name="blockedTime">Bloklangan</string>
@@ -1005,7 +1004,6 @@
     <string name="dateHoursRemoved">Qo'shimcha vaqt o'chirildi.</string>
     <string name="dateOfBirth">Tug'ilgan sana</string>
     <string name="dateSpecificHours">Sanalar uchun qo'shimcha vaqt</string>
-    <string name="dayAppointments">%1$s ta qabul</string>
     <string name="dayBlocked">Kun band qilingan</string>
     <string name="dayHasNoHours">%1$s uchun hali vaqt yo'q.</string>
     <string name="daySlots">vaqtlar</string>
@@ -2073,9 +2071,8 @@
     <string name="patientBriefingError">Brifing yaratib bo'lmadi.</string>
     <string name="patientBriefingGenerating">Hujjatlar o'qilmoqda va brifing yaratilmoqda...</string>
     <string name="patientBriefingRegenerate">Qayta yaratish</string>
-    <string name="patientBriefingSources">%1$s ta hujjat asosida.</string>
-    <string name="patientBriefingSourcesAppointmentsOnly">%1$s ta uchrashuv asosida.</string>
-    <string name="patientBriefingSourcesWithAppointments">%1$s ta hujjat va %2$s ta uchrashuv asosida.</string>
+    <string name="patientBriefingSources">%1$s asosida.</string>
+    <string name="patientBriefingSourcesWithAppointments">%1$s va %2$s asosida.</string>
     <string name="patientBriefingTitle">Bemor brifingi</string>
     <string name="patientCameraOff">Kamera o'chirilgan</string>
     <string name="patientCreated">Bemor yaratildi</string>
@@ -2496,7 +2493,6 @@
     <string name="slotJustBooked">Bu vaqt hozirgina band qilindi. Boshqasini tanlang.</string>
     <string name="slotTimeframe">Vaqt oralig'i</string>
     <string name="slotTooShortError">Slotlar kamida 5 daqiqa bo'lishi kerak.</string>
-    <string name="slotsPreviewClipped">%1$d ta vaqt yarim tungacha sig'maydi. Kichikroq interval yoki ertaroq boshlanish vaqtini tanlang.</string>
     <string name="slotsPreviewLabel">Kunlik vaqtlar</string>
     <string name="smsReminderDescription">Bemor har bir kelajakdagi qabuldan oldin quyida tanlangan vaqtda SMS oladi.</string>
     <string name="smsReminderEnabled">SMS eslatmalarini yuborish</string>

@@ -320,6 +320,13 @@ internal fun BlockTimePreview() =
         )
     }
 
+// UIT B142: one appointment in the way, the singular forms ("1 appointment will be cancelled", the red Block button).
+@Composable
+internal fun BlockTimeOnePreview() =
+    PreviewTheme {
+        BlockTimeTray(BlockUiState(clock, LocalDate(2026, 11, 4), mode = BlockMode.Day, count = 1), BlockActions())
+    }
+
 // The blocked row's panel.
 @Composable
 internal fun BlockPanelPreview() =

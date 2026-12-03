@@ -86,6 +86,7 @@ import shifa.doctor.generated.resources.blockTimeConfirm
 import shifa.doctor.generated.resources.blockTimeSuccess
 import shifa.doctor.generated.resources.blockTimeSuccessWithCancel
 import shifa.doctor.generated.resources.blockTimeTitle
+import shifa.doctor.generated.resources.blockWithAppointments
 import shifa.doctor.generated.resources.blockedTime
 import shifa.doctor.generated.resources.bookingEndTime
 import shifa.doctor.generated.resources.cancel
@@ -126,6 +127,7 @@ import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.displayTime
 import shifa.doctor.utils.tr
+import shifa.doctor.utils.trPlural
 import kotlin.time.Duration.Companion.milliseconds
 
 enum class BlockMode { Day, Hours, Days }
@@ -350,11 +352,15 @@ fun BlockTimeTray(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md),
         ) { BlockForm(state, actions) }
+        // Red and counted when it will cancel appointments (flow 04/09 target); neutral when none or unknown.
+        val cancels = state.count?.takeIf { state.cancelOverlapping && !state.countFailed && it > 0 }
         ShifaPrimaryButton(
-            tr(Res.string.blockTimeConfirm),
+            cancels?.let { trPlural(Res.plurals.blockWithAppointments, it, it.toString()) }
+                ?: tr(Res.string.blockTimeConfirm),
             actions.block,
             Modifier.fillMaxWidth(),
             enabled = state.range != null && !state.saving,
+            destructive = cancels != null,
             loading = state.saving,
         )
     }
@@ -412,11 +418,14 @@ private fun BlockForm(
         ToggleableState(state.cancelOverlapping),
         { actions.edit { it.copy(cancelOverlapping = !it.cancelOverlapping) } },
     )
-    Text(
-        tr(Res.string.blockCancelOverlappingHint),
-        style = ShifaTextStyles.metaSmall(),
-        color = ShifaColors.Text.Secondary,
-    )
+    // Only cancelled patients are notified.
+    if (state.cancelOverlapping) {
+        Text(
+            tr(Res.string.blockCancelOverlappingHint),
+            style = ShifaTextStyles.metaSmall(),
+            color = ShifaColors.Text.Secondary,
+        )
+    }
     OverlapLine(state)
 }
 
@@ -439,7 +448,12 @@ private fun OverlapLine(state: BlockUiState) {
             state.range == null -> return
             state.countFailed -> tr(Res.string.blockCountFailed) to ShifaColors.Text.Secondary
             count == null || count == 0 -> return
-            state.cancelOverlapping -> tr(Res.string.blockOverlapWillCancel, count.toString()) to ShifaColors.Text.Error
+            state.cancelOverlapping ->
+                trPlural(
+                    Res.plurals.blockOverlapWillCancel,
+                    count,
+                    count.toString(),
+                ) to ShifaColors.Text.Error
             else -> tr(Res.string.blockOverlapWarning) to ShifaColors.Text.Warning
         }
     Text(text, style = ShifaTextStyles.dialogBody(), color = color)
