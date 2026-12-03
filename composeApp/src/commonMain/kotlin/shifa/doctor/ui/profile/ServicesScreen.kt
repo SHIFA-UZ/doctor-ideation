@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -789,7 +793,17 @@ private fun PricesSection(
     d: ServiceDraft,
     actions: ServicesActions,
 ) = ShifaSection(tr(Res.string.clinicServicePriceLabel)) {
-    Column(verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md)) {
+    // A price error is brought into view, the fields outlined (UIT B31); a title error (above) keeps its place.
+    // ponytail: keyed on the errors, so Save again with the same error doesn't scroll again; a save counter would.
+    val errors = remember { BringIntoViewRequester() }
+    LaunchedEffect(state.pricesError, state.rowErrors) {
+        if (state.titleError == null && (state.pricesError != null || state.rowErrors.isNotEmpty())) {
+            // After the frame that lays the message out, so the section's full height is brought in.
+            withFrameNanos {}
+            errors.bringIntoView()
+        }
+    }
+    Column(Modifier.bringIntoViewRequester(errors), verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md)) {
         Text(
             tr(Res.string.servicePricesSection),
             style = ShifaTextStyles.metaSmall(),
@@ -809,7 +823,7 @@ private fun PricesSection(
                         tr(Res.string.clinicServicePriceLabel),
                         Modifier.weight(1f),
                         supportingText = state.rowErrors[i]?.let { tr(it) },
-                        isError = state.rowErrors[i] != null,
+                        isError = state.rowErrors[i] != null || state.pricesError == Res.string.servicePricesInvalid,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     )
                     ShifaDropdown(

@@ -16,6 +16,7 @@ import shifa.doctor.generated.resources.nameInvalid
 import shifa.doctor.generated.resources.networkError
 import shifa.doctor.generated.resources.photoUploadFailed
 import shifa.doctor.generated.resources.servicePriceInvalid
+import shifa.doctor.generated.resources.servicePricesInvalid
 import shifa.doctor.generated.resources.serviceTagDuplicate
 import shifa.doctor.generated.resources.wrongOrExpiredCodeBackToCode
 import shifa.doctor.ui.theme.PreviewTheme
@@ -272,6 +273,24 @@ internal fun ServiceEditorPreview() =
                 original = draft,
                 draft = draft.copy(prices = draft.prices + PriceRow("12.5", "UZS")),
                 rowErrors = mapOf(2 to Res.string.servicePriceInvalid),
+            ),
+            ServicesActions(),
+        )
+    }
+
+// A new service saved with a title only: the price is outlined and brought into view with its message (UIT B31).
+@Composable
+internal fun ServiceEditorNoPricePreview() =
+    PreviewTheme {
+        val draft = ServiceDraft(title = "Consultation", prices = listOf(PriceRow("", "UZS")))
+        ServicesContent(
+            ServicesUiState(
+                loading = false,
+                services = previewServices,
+                locations = previewLocations,
+                original = ServiceDraft(),
+                draft = draft,
+                pricesError = Res.string.servicePricesInvalid,
             ),
             ServicesActions(),
         )

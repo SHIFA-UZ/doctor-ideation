@@ -490,3 +490,10 @@ mention "the Save check" describe the header as it was before this change.
   `changed` (Security says "Unsaved changes" as soon as something is typed, while Change password waits for a valid
   form).
 
+## UI test fixes (2026-12-03)
+
+- **Services: a price error is seen (UIT B31).** Save with no valid price outlines the price fields and brings the
+  Price section (with "Add at least one valid price", or a row's or the duplicate error) into view; a missing title
+  keeps the form where it is. Saving again with the same error doesn't scroll again. Screenshot
+  `Services_editorNoPrice` (a short phone).
+
