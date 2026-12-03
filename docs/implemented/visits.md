@@ -709,10 +709,11 @@ Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appo
   dentition switch, general services, services sheet or discount field). The Shifa AI and last 025-2 helpers still
   open but have no "Add to notes" (`addToNotes` does nothing). A Shifa AI draft keeps Save as note and Discard on
   purpose: AI notes that came after End are saved there, outside the filed summary (B68). Retry summary and opening
-  documents still work. The backend still accepts notes on a completed visit (BE-44).
+  documents still work. The visit facts panel (AI-10) is not drawn: "Document everything" would append to the filed
+  note. The backend still accepts notes on a completed visit (BE-44).
 - **Open Summary opens the summary (UIT B59, flow 05/01 §4-5).** Appointment details' Open Summary reads the patient's
-  documents and opens the APPOINTMENT_NOTE filed for this visit (by its `appointmentId`; an older one without an id by
-  the visit's day) in the document viewer, with a spinner meanwhile; none says "No saved appointment documentation
+  documents and opens the APPOINTMENT_NOTE filed for this visit (`summaryOf`: by its `appointmentId`; an older one
+  without an id by the visit's day, only when it is the only one that day) in the document viewer, with a spinner meanwhile; none says "No saved appointment documentation
   found." It no longer opens the workspace (`AppointmentPanelViewModel.openSummary`).
 - **SOAP reads back into its fields (UIT B63).** A saved note's "Subjective / Objective / Assessment / Plan" sections
   (in the app's language) reopen in their fields and the SOAP section opens, so editing one no longer saves a second

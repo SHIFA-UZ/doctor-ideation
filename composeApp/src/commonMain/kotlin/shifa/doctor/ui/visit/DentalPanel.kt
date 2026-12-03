@@ -159,10 +159,13 @@ internal fun ColumnScope.DentalPanel(
 
 /** The clinical notes of a completed visit, as text under their label; nothing when there are none. */
 @Composable
-private fun ReadNotes(notes: String) {
+internal fun ReadNotes(
+    notes: String,
+    label: String? = tr(Res.string.dentalClinicalNotes),
+) {
     if (notes.isBlank()) return
     Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S4)) {
-        Text(tr(Res.string.dentalClinicalNotes), style = ShifaTextStyles.caption(), color = ShifaColors.Text.Secondary)
+        label?.let { Text(it, style = ShifaTextStyles.caption(), color = ShifaColors.Text.Secondary) }
         Text(
             notes,
             Modifier.fillMaxWidth().background(ShifaColors.Bg.Canvas, ShifaRadius.ControlMd).padding(ShifaSize.S12),

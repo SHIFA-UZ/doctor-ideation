@@ -187,6 +187,8 @@ internal fun VisitCompletedPreview() =
             ),
             clock = clock,
             now = { now },
+            // UIT B06: draft facts are not offered on a completed visit (documenting them would change its note).
+            facts = { VisitFactsCard(VisitFactsUiState(visitFacts), VisitFactsActions()) },
         )
     }
 

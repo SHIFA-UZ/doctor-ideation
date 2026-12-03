@@ -66,8 +66,8 @@ import shifa.doctor.data.documents.documentsRepository
 import shifa.doctor.data.model.ApiException
 import shifa.doctor.data.model.CalendarEntry
 import shifa.doctor.data.model.DayOccupancy
-import shifa.doctor.data.model.DocumentCategory
 import shifa.doctor.data.model.PatientDocument
+import shifa.doctor.data.model.summaryOf
 import shifa.doctor.data.profile.profileRepository
 import shifa.doctor.data.tracking.Tracker
 import shifa.doctor.data.tracking.Tracking
@@ -443,8 +443,8 @@ class AppointmentPanelViewModel(
     }
 
     /**
-     * Open Summary (flow 05/01 §4-5): the visit's filed summary (the APPOINTMENT_NOTE with its id; an older one without
-     * an id by the visit's day) for the viewer, or "No saved appointment documentation found."
+     * Open Summary (flow 05/01 §4-5): the visit's filed summary ([summaryOf]) for the viewer, or "No saved appointment
+     * documentation found."
      */
     fun openSummary() {
         val s = _state.value
@@ -459,11 +459,7 @@ class AppointmentPanelViewModel(
             _state.update {
                 result.fold(
                     onSuccess = { docs ->
-                        val notes = docs.filter { d -> d.kind == DocumentCategory.APPOINTMENT_NOTE }
-                        val found =
-                            notes.firstOrNull { d -> d.appointmentId == s.appointment.appointmentId }
-                                // ponytail: an older summary (no id) by day only; two visits that day may open the other's.
-                                ?: notes.firstOrNull { d -> d.appointmentId == null && d.day == day }
+                        val found = docs.summaryOf(s.appointment.appointmentId, day)
                         it.copy(
                             busy = false,
                             summary = found,

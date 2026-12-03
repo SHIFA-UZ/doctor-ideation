@@ -61,6 +61,7 @@ import shifa.doctor.data.model.PatientOption
 import shifa.doctor.data.model.SignatureState
 import shifa.doctor.data.model.VisitKind
 import shifa.doctor.data.model.stripScribeTranscript
+import shifa.doctor.data.model.summaryOf
 import shifa.doctor.data.profile.profileRepository
 import shifa.doctor.data.subscription.DoctorFeature
 import shifa.doctor.generated.resources.Res
@@ -406,13 +407,7 @@ fun VisitScreen(
         }
         if (videoState?.live == true) KeepScreenOn()
     }
-    viewModel.notes.labels =
-        SoapLabels(
-            tr(Res.string.soapSubjective),
-            tr(Res.string.soapObjective),
-            tr(Res.string.soapAssessment),
-            tr(Res.string.soapPlan),
-        )
+    viewModel.notes.labels = soapLabels()
     viewModel.endLabels = rememberEndLabels()
     LaunchedEffect(viewModel) { viewModel.load() }
     LaunchedEffect(state.left) {
@@ -854,7 +849,8 @@ internal fun VisitContent(
                 video?.let { v ->
                     item { Box(gap) { VideoPane(visit.patientName.orEmpty(), v.state, v.call, actions.video, now) } }
                 }
-                facts?.let { panel -> item { Box(gap) { panel() } } }
+                // UIT B06: a completed visit is read only; documenting facts would still append to its filed note.
+                if (!state.readOnly) facts?.let { panel -> item { Box(gap) { panel() } } }
                 item { Box(gap) { NotesCard(state, notes, dental, plan, actions, scribe, scribeAllowed) } }
                 documentRows(
                     documents,
@@ -867,13 +863,20 @@ internal fun VisitContent(
             }
             // The completed visit's filed summary: this session's, or the one listed under the patient.
             val summary =
-                state.end.summary ?: documents.documents?.firstOrNull {
-                    it.appointmentId == visit.id && it.kind == DocumentCategory.APPOINTMENT_NOTE
-                }
+                state.end.summary ?: documents.documents?.summaryOf(visit.id)
             Footer(state, actions, summary)
         }
     }
 }
+
+@Composable
+private fun soapLabels() =
+    SoapLabels(
+        tr(Res.string.soapSubjective),
+        tr(Res.string.soapObjective),
+        tr(Res.string.soapAssessment),
+        tr(Res.string.soapPlan),
+    )
 
 @Composable
 private fun Header(
@@ -1161,23 +1164,7 @@ private fun General(
     val text = notes.text
     // A completed visit's notes are read, not edited (05/04 §8): the saved note as one text.
     if (state.readOnly) {
-        val body =
-            text.body(
-                SoapLabels(
-                    tr(Res.string.soapSubjective),
-                    tr(Res.string.soapObjective),
-                    tr(Res.string.soapAssessment),
-                    tr(Res.string.soapPlan),
-                ),
-            )
-        if (body.isNotBlank()) {
-            Text(
-                body,
-                Modifier.fillMaxWidth().background(ShifaColors.Bg.Canvas, ShifaRadius.ControlMd).padding(ShifaSize.S12),
-                style = ShifaTextStyles.bodyText(),
-                color = ShifaColors.Text.Primary,
-            )
-        }
+        ReadNotes(text.body(soapLabels()), label = null)
         notes.loadError?.let {
             Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
                 codeBanner(it)?.invoke()

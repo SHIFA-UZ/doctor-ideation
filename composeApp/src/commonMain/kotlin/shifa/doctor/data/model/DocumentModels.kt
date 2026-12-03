@@ -40,6 +40,19 @@ data class PatientDocument(
 }
 
 /**
+ * A visit's filed summary (flow 05/01 §4-5): the APPOINTMENT_NOTE with its id; with [day], an older one without an id
+ * filed that day, but only when it is the only one (two would be a guess between two visits).
+ */
+fun List<PatientDocument>.summaryOf(
+    appointmentId: Long,
+    day: LocalDate? = null,
+): PatientDocument? {
+    val notes = filter { it.kind == DocumentCategory.APPOINTMENT_NOTE }
+    return notes.firstOrNull { it.appointmentId == appointmentId }
+        ?: day?.let { d -> notes.singleOrNull { it.appointmentId == null && it.day == d } }
+}
+
+/**
  * The 27 categories (06 §4.1): medical results are shared with every doctor of the patient; private ones only with
  * their creator and whoever is granted access. `FORM_025_2` is set by the form screen only ([pickable] false), so the
  * upload sheet never offers it, but its documents get a chip now (Flutter showed none).
