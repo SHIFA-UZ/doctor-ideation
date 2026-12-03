@@ -322,7 +322,7 @@
     <string name="callErrorOccurred">Произошла ошибка звонка</string>
     <string name="callPaused">Звонок приостановлен</string>
     <string name="cameraAccessNeeded">Чтобы сделать фото, нужен доступ к камере</string>
-    <string name="cameraAccessOff">Доступ к камере выключен. Включите его в настройках, чтобы сканировать документы.</string>
+    <string name="cameraAccessOff">Доступ к камере выключен. Включите его в настройках, чтобы фотографировать и сканировать документы.</string>
     <string name="cameraLabel">Камера</string>
     <string name="cameraOff">Камера выключена</string>
     <string name="cameraOn">Камера включена</string>

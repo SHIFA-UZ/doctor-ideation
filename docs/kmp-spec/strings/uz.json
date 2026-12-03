@@ -2511,7 +2511,7 @@
   "largeFileWarning": "Katta fayl: yuklash biroz vaqt olishi mumkin.",
   "selectDocumentType": "Hujjat turini tanlang",
   "uploadCancelled": "Yuklash bekor qilindi",
-  "cameraAccessOff": "Kamera o'chiq. Hujjatlarni skanerlash uchun uni Sozlamalarda yoqing.",
+  "cameraAccessOff": "Kamera o'chiq. Suratga olish va hujjatlarni skanerlash uchun uni Sozlamalarda yoqing.",
   "documentUploadedNamed": "“{title}” hujjati yuklandi",
   "upload": "Yuklash",
   "discardScannedPages": "Skanerlangan sahifalar o'chirilsinmi?",

@@ -11,6 +11,10 @@ class PickedImage(
     val bytes: ByteArray,
 )
 
+/** A picked photo's name: the source file's name as JPEG (it is re-encoded), "photo.jpg" when it has none (a capture). */
+fun jpegName(source: String? = null): String =
+    source?.substringBeforeLast('.')?.trim()?.takeIf(String::isNotEmpty)?.let { "$it.jpg" } ?: "photo.jpg"
+
 const val PHOTO_MAX_SIDE = 1600
 const val PHOTO_JPEG_QUALITY = 85
 

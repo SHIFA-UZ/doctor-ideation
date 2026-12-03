@@ -103,7 +103,7 @@ Built 2026-11-05. Spec 07 §1.3–1.4, ticket CHAT-04, flows 07/03 and 07/05, bo
 bubble, viewer).
 
 - **Attach:** a paperclip left of the field opens "Attach file": Select Image (the system photo picker, no permission)
-  and Take Photo (asks for the camera; refused → a strip "Camera permission denied" with Open settings). Select Document and Record Voice
+  and Take Photo (asks for the camera; refused for good → a strip "Camera permission denied" with Open settings; a first "Don't allow" on Android only closes, the OS asks again next time). Select Document and Record Voice
   Message join with CHAT-05 and CHAT-06.
 - **Compression:** the shared picker (`utils/ImagePicker`) already gives an upright JPEG, longest side 1600 px,
   quality 85 (HEIC and PNG too), so nothing is compressed again here; Flutter compressed only above 500 KB, to 1920 px.

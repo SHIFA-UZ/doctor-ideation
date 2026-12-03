@@ -388,7 +388,7 @@ uploads with progress, a per-file failure and a refresh (APPT-04, `DocumentUploa
   Each opens Take Photo / Choose from Gallery with the hint "Added to the visit summary as a separate page." The
   pickers already compress (`PickedImage`: JPEG 85, longest side 1600 px). A refused camera shows the existing
   "Camera access is needed" banner with Open settings.
-- **Chips:** "Before Treatment · photo.jpg" under the notes, one line with an ellipsis, each with a remove button that
+- **Chips:** "Before Treatment · ECG_2026-12-01.jpg" (a gallery photo keeps its file name as JPEG; a camera capture is "photo.jpg") under the notes, one line with an ellipsis, each with a remove button that
   has a screen-reader label.
 - **Kept until End:** photos stay in the visit's ViewModel until End, as in Flutter and on the board, at most 20 per
   visit ("Up to 20 photos per visit."). A picker's answer goes to the kind it was opened for, and only one picker can

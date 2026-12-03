@@ -322,7 +322,7 @@
     <string name="callErrorOccurred">Qo'ng'iroqda xatolik yuz berdi</string>
     <string name="callPaused">Qo'ng'iroq to'xtatildi</string>
     <string name="cameraAccessNeeded">Suratga olish uchun kameraga ruxsat kerak</string>
-    <string name="cameraAccessOff">Kamera o'chiq. Hujjatlarni skanerlash uchun uni Sozlamalarda yoqing.</string>
+    <string name="cameraAccessOff">Kamera o'chiq. Suratga olish va hujjatlarni skanerlash uchun uni Sozlamalarda yoqing.</string>
     <string name="cameraLabel">Kamera</string>
     <string name="cameraOff">Kamera o'chirilgan</string>
     <string name="cameraOn">Kamera yoqilgan</string>

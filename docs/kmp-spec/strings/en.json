@@ -2511,7 +2511,7 @@
   "largeFileWarning": "Large file: the upload may take a while.",
   "selectDocumentType": "Select a document type",
   "uploadCancelled": "Upload cancelled",
-  "cameraAccessOff": "Camera access is off. Enable it in Settings to scan documents.",
+  "cameraAccessOff": "Camera access is off. Enable it in Settings to take photos and scan documents.",
   "documentUploadedNamed": "Document “{title}” uploaded",
   "upload": "Upload",
   "discardScannedPages": "Discard the scanned pages?",

@@ -322,7 +322,7 @@
     <string name="callErrorOccurred">Call error occurred</string>
     <string name="callPaused">Call paused</string>
     <string name="cameraAccessNeeded">Camera access is needed to take a photo</string>
-    <string name="cameraAccessOff">Camera access is off. Enable it in Settings to scan documents.</string>
+    <string name="cameraAccessOff">Camera access is off. Enable it in Settings to take photos and scan documents.</string>
     <string name="cameraLabel">Camera</string>
     <string name="cameraOff">Camera off</string>
     <string name="cameraOn">Camera on</string>

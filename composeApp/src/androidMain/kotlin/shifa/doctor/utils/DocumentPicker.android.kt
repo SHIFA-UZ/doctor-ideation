@@ -1,10 +1,19 @@
 package shifa.doctor.utils
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import shifa.doctor.data.api.httpLogger
+
+/** The name the picker showed for [uri] (`DISPLAY_NAME`), or null. */
+internal fun Context.displayName(uri: Uri): String? =
+    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)) else null
+    }
 
 @Composable
 actual fun rememberDocumentPickerLauncher(
@@ -28,11 +37,7 @@ actual fun rememberDocumentPickerLauncher(
                 val fileBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
 
                 val fileName =
-                    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                        val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                        cursor.moveToFirst()
-                        cursor.getString(nameIndex)
-                    } ?: uri.lastPathSegment ?: "document_${System.currentTimeMillis()}.pdf"
+                    context.displayName(uri) ?: uri.lastPathSegment ?: "document_${System.currentTimeMillis()}.pdf"
 
                 if (fileBytes != null) {
                     onDocumentSelected(
