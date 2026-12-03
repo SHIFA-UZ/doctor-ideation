@@ -43,4 +43,19 @@ class ShellScreenTest {
         }
         assertThat(shellScreen(on(ShellTab.Profile, ShellRoute.Debug))).isNull()
     }
+
+    @Test
+    fun `a closed screen loses its saved state, a screen still on another tab's stack keeps it`() {
+        val pushed = on(ShellTab.Profile, ShellRoute.Language)
+        val elsewhere = ShellUiState(tab = ShellTab.Chat, stacks = pushed.stacks)
+        // Profile → Language kept while Chat is shown (flow 01/16 §5).
+        assertThat(pushed.liveKeys() - elsewhere.liveKeys()).isEmpty()
+        // Back from Language: its state goes, so Language opened again starts at the top.
+        assertThat(
+            pushed.liveKeys() - on(ShellTab.Profile).liveKeys(),
+        ).containsExactly("profile/2/${ShellRoute.Language}")
+        val overIntelligence = pushed.copy(intelligence = true, overIntelligence = listOf(ShellRoute.Debug))
+        assertThat(overIntelligence.liveKeys() - pushed.liveKeys())
+            .containsExactly("intelligence", "intelligence/1/${ShellRoute.Debug}")
+    }
 }

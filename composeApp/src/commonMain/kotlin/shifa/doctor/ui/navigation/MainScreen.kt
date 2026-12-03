@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -353,6 +354,32 @@ class ShellActions(
     val signOut: () -> Unit = {},
 )
 
+// The saved-state keys of each route (flow 01/16 §5): one per tab and depth, Intelligence and the screens over it.
+private const val INTELLIGENCE_KEY = "intelligence"
+
+private fun routeKey(
+    tab: ShellTab,
+    depth: Int,
+    route: ShellRoute,
+) = "${tab.key}/$depth/$route"
+
+private fun overIntelligenceKey(
+    depth: Int,
+    route: ShellRoute,
+) = "$INTELLIGENCE_KEY/$depth/$route"
+
+/** The keys of every screen still on a stack; the rest are closed and lose their saved state. */
+internal fun ShellUiState.liveKeys(): Set<String> =
+    buildSet {
+        ShellTab.entries.forEach { t ->
+            (stacks[t] ?: listOf(ShellRoute.Root(t))).forEachIndexed { i, r -> add(routeKey(t, i + 1, r)) }
+        }
+        if (intelligence) {
+            add(INTELLIGENCE_KEY)
+            overIntelligence.forEachIndexed { i, r -> add(overIntelligenceKey(i + 1, r)) }
+        }
+    }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreenContent(
@@ -411,12 +438,20 @@ fun MainScreenContent(
                         Column(Modifier.fillMaxSize()) {
                             // Each route keeps its own UI state (scroll, fields) while another tab or screen is shown (flow 01/16 §5).
                             val saved = rememberSaveableStateHolder()
+                            // A closed screen forgets its state: opened again, it starts at the top.
+                            val live = state.liveKeys()
+                            val kept = remember { mutableSetOf<String>() }
+                            LaunchedEffect(live) {
+                                (kept - live).forEach(saved::removeState)
+                                kept.clear()
+                                kept += live
+                            }
                             Box(Modifier.weight(1f)) {
                                 val overIntelligence = state.overIntelligence.lastOrNull()
                                 if (state.intelligence && overIntelligence != null) {
                                     // A visit or document opened from Intelligence (INTEL-07/08); Back returns to the thread.
                                     saved.SaveableStateProvider(
-                                        "intelligence/${state.overIntelligence.size}/$overIntelligence",
+                                        overIntelligenceKey(state.overIntelligence.size, overIntelligence),
                                     ) {
                                         route(overIntelligence)
                                     }
@@ -424,9 +459,9 @@ fun MainScreenContent(
                                     // INTEL-02: Shifa Intelligence over the tab, which keeps its stack and state; back from the
                                     // welcome returns to it. Its own state (the thread's scroll, an opened document) is kept while a
                                     // screen opened from it is on top.
-                                    saved.SaveableStateProvider("intelligence") { intelligence() }
+                                    saved.SaveableStateProvider(INTELLIGENCE_KEY) { intelligence() }
                                 } else {
-                                    saved.SaveableStateProvider("${state.tab.key}/${state.stack.size}/${state.route}") {
+                                    saved.SaveableStateProvider(routeKey(state.tab, state.stack.size, state.route)) {
                                         route(state.route)
                                     }
                                 }
