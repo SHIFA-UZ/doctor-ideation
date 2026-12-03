@@ -78,6 +78,7 @@ kotlin {
             implementation(libs.roborazzi)
             implementation(libs.roborazzi.compose)
             implementation(libs.roborazzi.rule)
+            implementation(libs.compose.ui.test) // focus and semantics checks (runComposeUiTest)
             implementation(libs.mockito.kotlin)
             implementation(libs.truth)
             implementation(libs.kotlinx.coroutines.test)

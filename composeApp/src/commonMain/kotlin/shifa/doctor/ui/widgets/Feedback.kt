@@ -3,6 +3,7 @@ package shifa.doctor.ui.widgets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +23,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
@@ -39,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.cancel
 import shifa.doctor.generated.resources.close
 import shifa.doctor.generated.resources.ic_alert_20
 import shifa.doctor.generated.resources.ic_alert_circle_20
@@ -342,15 +348,26 @@ fun ShifaDialogSheet(
                 enabled = confirmEnabled,
             )
         }
+        // A destructive question always has a way out: Cancel when the caller names no other label.
+        val cancel = cancelText ?: tr(Res.string.cancel).takeIf { tone == DialogTone.Destructive }
+        // Keyboard focus entering a destructive question lands on the safe button, never on Delete or Discard, so a
+        // stray Space or Enter can't throw work away. Delete stays one Tab away.
+        val cancelFocus = remember { FocusRequester() }
+        val actions =
+            if (tone == DialogTone.Destructive && cancel != null) {
+                Modifier.focusProperties { onEnter = { cancelFocus.requestFocus() } }.focusGroup()
+            } else {
+                Modifier
+            }
         if (docked) {
-            Column(verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Sm)) {
+            Column(actions, verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Sm)) {
                 primary(Modifier.fillMaxWidth())
-                cancelText?.let { ShifaSecondaryButton(it, onCancel, Modifier.fillMaxWidth()) }
+                cancel?.let { ShifaSecondaryButton(it, onCancel, Modifier.focusRequester(cancelFocus).fillMaxWidth()) }
             }
         } else {
             // Dialog board, web: the actions side by side, the secondary first and the primary last.
-            Row(horizontalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md)) {
-                cancelText?.let { ShifaSecondaryButton(it, onCancel, Modifier.weight(1f)) }
+            Row(actions, horizontalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md)) {
+                cancel?.let { ShifaSecondaryButton(it, onCancel, Modifier.focusRequester(cancelFocus).weight(1f)) }
                 primary(Modifier.weight(1f))
             }
         }
