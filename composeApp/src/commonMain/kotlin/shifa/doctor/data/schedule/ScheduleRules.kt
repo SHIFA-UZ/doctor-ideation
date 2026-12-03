@@ -72,6 +72,26 @@ fun rangeProblem(
     }
 
 /**
+ * The range a day sheet offers next (flow 04/10): four hours from the end of the day's last range (on the quarter hour,
+ * ending by 23:45, the last time the editor offers), or 09:00–17:00 on an empty day or when the evening is full (the
+ * overlap message then says why).
+ */
+fun nextFreeRange(
+    others: List<TimeRange>,
+    slotMinutes: Int = 30,
+): TimeRange {
+    val fallback = TimeRange(LocalTime(9, 0), LocalTime(17, 0), slotMinutes)
+    val last = others.maxOfOrNull { it.end } ?: return fallback
+    val start = (last.toSecondOfDay() / 60 + QUARTER - 1) / QUARTER * QUARTER
+    if (start >= LAST_END) return fallback
+    val end = minOf(start + 4 * 60, LAST_END)
+    return TimeRange(LocalTime(start / 60, start % 60), LocalTime(end / 60, end % 60), slotMinutes)
+}
+
+private const val QUARTER = 15
+private const val LAST_END = 23 * 60 + 45
+
+/**
  * Extra hours [range] on [from]..[to] (flow 04/11), checked like the backend's `validateNoOverrides`: [rangeProblem]
  * against, on each date, the saved weekly [week] (only on dates inside one of [periods], inclusive) and the location's
  * other extra hours [dates] that cover it. The backend refuses an overlap with a plain 400 that no retry can fix.

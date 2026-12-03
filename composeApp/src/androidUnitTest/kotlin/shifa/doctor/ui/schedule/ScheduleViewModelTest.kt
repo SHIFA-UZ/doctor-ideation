@@ -186,6 +186,25 @@ class ScheduleViewModelTest {
     }
 
     @Test
+    fun `Add hours starts after the day's last range, so each tap lands on free time`() {
+        val classToTest = opened()
+        classToTest.openDay(1) // Monday 09-13
+        assertThat(classToTest.state.value.draft).isEqualTo(RangeDraft(13 * 60, 17 * 60, 30))
+        classToTest.addRange()
+        classToTest.addRange()
+        assertThat(classToTest.state.value.problem).isNull()
+        assertThat(classToTest.state.value.week.ranges(1).map { it.start to it.end }).containsExactly(
+            t("09:00") to t("13:00"),
+            t("13:00") to t("17:00"),
+            t("17:00") to t("21:00"),
+        ).inOrder()
+        classToTest.removeRange(1, TimeRange(t("17:00"), t("21:00"), 30))
+        assertThat(classToTest.state.value.draft).isEqualTo(RangeDraft(17 * 60, 21 * 60, 30))
+        classToTest.openDay(2) // empty: the usual 09-17
+        assertThat(classToTest.state.value.draft).isEqualTo(RangeDraft())
+    }
+
+    @Test
     fun `save replaces the location's rules, adds the period after the last one, and closes`() {
         val classToTest = opened()
         classToTest.openDay(2)

@@ -56,6 +56,7 @@ import shifa.doctor.data.schedule.ScheduleRepository
 import shifa.doctor.data.schedule.TimeRange
 import shifa.doctor.data.schedule.WeeklySchedule
 import shifa.doctor.data.schedule.dateHoursProblem
+import shifa.doctor.data.schedule.nextFreeRange
 import shifa.doctor.data.schedule.periodFits
 import shifa.doctor.data.schedule.rangeProblem
 import shifa.doctor.data.schedule.scheduleRepository
@@ -370,7 +371,28 @@ class ScheduleViewModel(
             }
         }
 
-    fun openDay(weekday: Int) = edit { it.copy(day = weekday, draft = RangeDraft(), problem = null) }
+    fun openDay(weekday: Int) =
+        edit {
+            it.copy(
+                day = weekday,
+                draft = nextDraft(it.week.ranges(weekday), it.draft.slotMinutes),
+                problem = null,
+            )
+        }
+
+    /** The open day's next range starts after its last one, so the first tap on Add can succeed (B29). */
+    private fun nextDraft(
+        ranges: List<TimeRange>,
+        slotMinutes: Int,
+    ) = nextFreeRange(ranges, slotMinutes).let { RangeDraft(minuteOf(it.start), minuteOf(it.end), slotMinutes) }
+
+    private fun ScheduleUiState.withDay(
+        weekday: Int,
+        ranges: List<TimeRange>,
+    ) = copy(
+        week = week.with(weekday, ranges),
+        draft = if (weekday == day) nextDraft(ranges, draft.slotMinutes) else draft,
+    )
 
     /** Adds the typed range to the open day, checked like the backend does (inline message instead). */
     fun addRange() {
@@ -379,15 +401,15 @@ class ScheduleViewModel(
         val range = s.draft.range()
         val problem = rangeProblem(range, s.week.ranges(day))
         if (problem != null) return _state.update { it.copy(problem = problem) }
-        edit { it.copy(week = it.week.with(day, it.week.ranges(day) + range), problem = null) }
+        edit { it.withDay(day, it.week.ranges(day) + range).copy(problem = null) }
     }
 
     fun removeRange(
         weekday: Int,
         range: TimeRange,
-    ) = edit { it.copy(week = it.week.with(weekday, it.week.ranges(weekday) - range)) }
+    ) = edit { it.withDay(weekday, it.week.ranges(weekday) - range) }
 
-    fun copyFrom(source: Int) = edit { s -> s.day?.let { s.copy(week = s.week.with(it, s.week.ranges(source))) } ?: s }
+    fun copyFrom(source: Int) = edit { s -> s.day?.let { s.withDay(it, s.week.ranges(source)) } ?: s }
 
     /** The open day's hours on Monday to Friday (flow 04/10 target). */
     fun applyToWeekdays() =

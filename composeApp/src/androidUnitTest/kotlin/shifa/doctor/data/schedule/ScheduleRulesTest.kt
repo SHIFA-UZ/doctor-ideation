@@ -92,6 +92,18 @@ class ScheduleRulesTest {
     }
 
     @Test
+    fun `the next range starts after the last one, ends by 23-45, and falls back to 09-17`() {
+        fun r(
+            s: String,
+            e: String,
+        ) = TimeRange(t(s), t(e), 15)
+        assertThat(nextFreeRange(emptyList(), 15)).isEqualTo(r("09:00", "17:00"))
+        assertThat(nextFreeRange(listOf(r("09:00", "17:00"), r("08:00", "12:00")), 15)).isEqualTo(r("17:00", "21:00"))
+        assertThat(nextFreeRange(listOf(r("09:00", "21:10")), 15)).isEqualTo(r("21:15", "23:45")) // on the quarter
+        assertThat(nextFreeRange(listOf(r("18:00", "23:45")), 15)).isEqualTo(r("09:00", "17:00")) // no room left
+    }
+
+    @Test
     fun `a new period fits before, after or inside an existing one, never across`() {
         val existing = listOf(d("2026-09-30") to d("2027-10-30"))
         assertThat(periodFits(d("2026-06-01"), d("2026-09-29"), existing)).isTrue() // before
