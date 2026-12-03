@@ -317,7 +317,7 @@
     <string name="calendarMonthView">Месяц</string>
     <string name="calendarOccupancyLegend">Тёмный = занято · Без заливки = свободно</string>
     <string name="calendarStaffCalendars">Календари сотрудников</string>
-    <string name="calendarTimezoneMismatchHint">Текущий часовой пояс устройства не совпадает с часовым поясом расписания (%1$s). Слоты были заданы в одном часовом поясе, а сейчас вы в другом. Пожалуйста, учитывайте это при работе с приёмами.</string>
+    <string name="calendarTimezoneMismatchHint">Время показано по часовому поясу практики, он отличается от часового пояса телефона.</string>
     <string name="calendarWeekView">Неделя</string>
     <string name="callErrorOccurred">Произошла ошибка звонка</string>
     <string name="callPaused">Звонок приостановлен</string>

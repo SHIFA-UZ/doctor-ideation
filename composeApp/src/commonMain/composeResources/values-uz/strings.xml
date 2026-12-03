@@ -317,7 +317,7 @@
     <string name="calendarMonthView">Oy</string>
     <string name="calendarOccupancyLegend">To'q = to'liq band · Bo'sh = ochiq vaqt</string>
     <string name="calendarStaffCalendars">Xodimlar taqvimi</string>
-    <string name="calendarTimezoneMismatchHint">Joriy qurilma vaqt zonasi kalendar jadvali vaqt zonasi (%1$s) bilan mos emas. Siz slotlarni bir vaqt zonasida belgilagansiz, hozir esa boshqa vaqt zonasidasiz. Iltimos, uchrashuvlar bilan ishlaganda buni inobatga oling.</string>
+    <string name="calendarTimezoneMismatchHint">Vaqtlar amaliyot vaqt zonasida ko'rsatiladi, u telefoningiz vaqt zonasidan farq qiladi.</string>
     <string name="calendarWeekView">Hafta</string>
     <string name="callErrorOccurred">Qo'ng'iroqda xatolik yuz berdi</string>
     <string name="callPaused">Qo'ng'iroq to'xtatildi</string>

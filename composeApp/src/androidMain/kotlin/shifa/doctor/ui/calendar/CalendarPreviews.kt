@@ -105,6 +105,17 @@ internal fun CalendarAwayFilteredPreview() =
         )
     }
 
+// UIT B143 (flow 04/03): the phone on Berlin time, the practice in Tashkent: the short notice, both zones below.
+@Composable
+internal fun CalendarMismatchPreview() =
+    PreviewTheme {
+        val berlin =
+            shifa.doctor.utils.PracticeClock("Asia/Tashkent", {
+                kotlinx.datetime.Instant.parse("2026-11-04T05:15:00Z")
+            }, { kotlinx.datetime.TimeZone.of("Europe/Berlin") })
+        CalendarContent(state(false).copy(clock = berlin), CalendarActions())
+    }
+
 // Design review D10: Day picked: the day's time grid over the whole width (no side month card).
 @androidx.compose.runtime.Composable
 internal fun CalendarWidePreview() =

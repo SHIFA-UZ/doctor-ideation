@@ -105,7 +105,8 @@ Built 2026-11-04. Flows `04/01-calendar-tab.md`, `04/02-day-agenda-item.md`, `04
 - **Filter** sheet: Appointments, Free slots, Blocked on a draft that Apply commits (dismissing drops it); the button
   turns primary while a filter is on. A Refresh button forces the day.
 - **Timezone mismatch** (04/03): shown while the phone's offset differs from the practice zone's now and the doctor
-  hasn't dismissed it this session; the text names the practice zone and a second line shows both zones with offsets.
+  hasn't dismissed it this session; one short sentence (flow 04/03 §11, UIT B143) and a second line naming both zones
+  with offsets.
   Not shown when the practice zone is missing.
 - **Data and refresh:** the screen observes the shared calendar cache and the profile's zone (when it arrives or
   changes, "today" follows unless another day was picked, and the cache is read again); it reads the selected day on open, on selecting a day, and on every return to the app (`ON_RESUME`,

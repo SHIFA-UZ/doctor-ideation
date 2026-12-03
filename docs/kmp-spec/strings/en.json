@@ -239,7 +239,7 @@
   "calendarForDoctor": "Calendar for",
   "calendarOccupancyLegend": "Dark = fully booked · No fill = open availability",
   "calendarStaffCalendars": "Staff calendars",
-  "calendarTimezoneMismatchHint": "Your current device timezone does not match the calendar schedule timezone ({scheduleTimeZone}). Your slots were defined in one timezone, but you are currently in another. Please keep this in mind while managing appointments.",
+  "calendarTimezoneMismatchHint": "Times are shown in your practice timezone, which differs from your phone's.",
   "callErrorOccurred": "Call error occurred",
   "callPaused": "Call paused",
   "cameraLabel": "Camera",

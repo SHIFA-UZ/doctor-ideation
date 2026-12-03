@@ -239,7 +239,7 @@
   "calendarForDoctor": "Shifokor taqvimi",
   "calendarOccupancyLegend": "To'q = to'liq band · Bo'sh = ochiq vaqt",
   "calendarStaffCalendars": "Xodimlar taqvimi",
-  "calendarTimezoneMismatchHint": "Joriy qurilma vaqt zonasi kalendar jadvali vaqt zonasi ({scheduleTimeZone}) bilan mos emas. Siz slotlarni bir vaqt zonasida belgilagansiz, hozir esa boshqa vaqt zonasidasiz. Iltimos, uchrashuvlar bilan ishlaganda buni inobatga oling.",
+  "calendarTimezoneMismatchHint": "Vaqtlar amaliyot vaqt zonasida ko'rsatiladi, u telefoningiz vaqt zonasidan farq qiladi.",
   "callErrorOccurred": "Qo'ng'iroqda xatolik yuz berdi",
   "callPaused": "Qo'ng'iroq to'xtatildi",
   "cameraLabel": "Kamera",

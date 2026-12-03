@@ -22,6 +22,9 @@ class CalendarScreenshotTest {
     fun awayFiltered() = captureRoboImage("screenshots/Calendar_awayFiltered.png") { CalendarAwayFilteredPreview() }
 
     @Test
+    fun mismatch() = captureRoboImage("screenshots/Calendar_mismatch.png") { CalendarMismatchPreview() }
+
+    @Test
     fun colleague() = captureRoboImage("screenshots/Calendar_colleague.png") { ClinicDoctorSchedulePreview() }
 
     @Test

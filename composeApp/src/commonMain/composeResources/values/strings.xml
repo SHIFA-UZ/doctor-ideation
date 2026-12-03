@@ -317,7 +317,7 @@
     <string name="calendarMonthView">Month</string>
     <string name="calendarOccupancyLegend">Dark = fully booked · No fill = open availability</string>
     <string name="calendarStaffCalendars">Staff calendars</string>
-    <string name="calendarTimezoneMismatchHint">Your current device timezone does not match the calendar schedule timezone (%1$s). Your slots were defined in one timezone, but you are currently in another. Please keep this in mind while managing appointments.</string>
+    <string name="calendarTimezoneMismatchHint">Times are shown in your practice timezone, which differs from your phone's.</string>
     <string name="calendarWeekView">Week</string>
     <string name="callErrorOccurred">Call error occurred</string>
     <string name="callPaused">Call paused</string>

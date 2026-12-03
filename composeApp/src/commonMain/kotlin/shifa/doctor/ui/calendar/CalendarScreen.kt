@@ -586,7 +586,7 @@ private fun MismatchBanner(
     fun label(zone: String) = TimeZones.utcLabel(zone)?.let { "$zone ($it)" } ?: zone
     // Both zones on their own line (flow 04/03 §4 target); the banner's detail line is for request ids only.
     ShifaBanner(
-        tr(Res.string.calendarTimezoneMismatchHint, clock.zoneId.orEmpty()) + "\n" +
+        tr(Res.string.calendarTimezoneMismatchHint) + "\n" +
             tr(Res.string.tzMismatchZones, label(clock.zoneId.orEmpty()), label(clock.deviceZoneId())),
         Res.drawable.ic_alert_circle_16,
         ShifaBannerType.Warning,
