@@ -192,7 +192,7 @@ internal fun ThreadStreamingPreview() =
         )
     }
 
-// INTEL-04: "Reviewing…" before the first token; then a failed turn with Retry and a typed draft.
+// INTEL-04: "Reviewing…" before the first token; then a failed turn with its request id, Retry and a typed draft.
 @Composable
 internal fun ThreadErrorPreview() =
     PreviewTheme {
@@ -214,6 +214,7 @@ internal fun ThreadErrorPreview() =
                     error =
                         shifa.doctor.ui.emailcode.CodeBanner(
                             Res.string.intelTookTooLong,
+                            requestId = "req-7f3a9c21",
                         ),
                     draft = "and tomorrow?",
                 ),
