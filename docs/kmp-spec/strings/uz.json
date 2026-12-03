@@ -2982,6 +2982,5 @@
   "uploadedByDoctor": "Shifokor yuklagan",
   "visitBriefingNoBriefing": "Bu tashrif uchun AI xulosasi yo'q.",
   "codeNotReceivedEmail": "Kod kelmadimi? Kiritilgan emailni tekshiring.",
-  "codeNotReceivedPhone": "Kod kelmadimi? Kiritilgan telefon raqamini tekshiring.",
-  "otpSentToAccountEmail": "6 xonali kod hisobingizdagi emailga yuborildi. Pochtangizni tekshiring."
+  "codeNotReceivedPhone": "Kod kelmadimi? Kiritilgan telefon raqamini yoki hisobingizdagi emailni tekshiring."
 }

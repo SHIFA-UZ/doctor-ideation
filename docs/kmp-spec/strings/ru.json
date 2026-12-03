@@ -2982,6 +2982,5 @@
   "uploadedByDoctor": "Загружено врачом",
   "visitBriefingNoBriefing": "Для этого визита нет сводки ИИ.",
   "codeNotReceivedEmail": "Не пришёл код? Проверьте введённый email.",
-  "codeNotReceivedPhone": "Не пришёл код? Проверьте введённый номер телефона.",
-  "otpSentToAccountEmail": "6-значный код отправлен на email вашего аккаунта. Проверьте почту."
+  "codeNotReceivedPhone": "Не пришёл код? Проверьте введённый номер телефона или email вашего аккаунта."
 }

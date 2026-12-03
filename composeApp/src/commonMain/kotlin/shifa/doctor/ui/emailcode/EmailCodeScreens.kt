@@ -33,7 +33,6 @@ import shifa.doctor.generated.resources.ic_check_circle_16
 import shifa.doctor.generated.resources.ic_mail_20
 import shifa.doctor.generated.resources.ic_phone_20
 import shifa.doctor.generated.resources.otpCode
-import shifa.doctor.generated.resources.otpSentToAccountEmail
 import shifa.doctor.generated.resources.otpSentToEmail
 import shifa.doctor.generated.resources.otpSentToPhone
 import shifa.doctor.generated.resources.phoneNumber
@@ -192,8 +191,6 @@ fun CodeScreenContent(
     AuthTitle(tr(Res.string.enterOtp), size = ShifaFontSize.F24, align = TextAlign.Start)
     Text(
         when {
-            // SMS sign-in: by SMS to the phone, or to the account's e-mail when the SMS couldn't go out.
-            state.toAccountEmail -> tr(Res.string.otpSentToAccountEmail)
             state.bySms -> tr(Res.string.otpSentToPhone, PhoneE164.display(state.email))
             else -> tr(Res.string.otpSentToEmail, state.email)
         },

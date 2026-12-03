@@ -900,7 +900,7 @@
     <string name="clinicalTimelineHint">Принятые факты визита, по шагам. Из того, что было сказано.</string>
     <string name="close">Закрыть</string>
     <string name="codeNotReceivedEmail">Не пришёл код? Проверьте введённый email.</string>
-    <string name="codeNotReceivedPhone">Не пришёл код? Проверьте введённый номер телефона.</string>
+    <string name="codeNotReceivedPhone">Не пришёл код? Проверьте введённый номер телефона или email вашего аккаунта.</string>
     <string name="collapse">Свернуть</string>
     <string name="columnStatus">Статус</string>
     <string name="complaints">Жалобы</string>
@@ -2024,7 +2024,6 @@
     <string name="otpResendHint">Чтобы получить новый код, вернитесь назад и нажмите «Продолжить».</string>
     <string name="otpResent">Код отправлен снова.</string>
     <string name="otpSent">Код подтверждения отправлен.</string>
-    <string name="otpSentToAccountEmail">6-значный код отправлен на email вашего аккаунта. Проверьте почту.</string>
     <string name="otpSentToEmail">6-значный код отправлен на %1$s. Проверьте почту.</string>
     <string name="otpSentToPhone">6-значный код отправлен по SMS на номер %1$s.</string>
     <string name="overdueTasks">Просроченные задачи</string>

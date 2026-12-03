@@ -94,7 +94,7 @@ class EmailEntryViewModel(
         _state.update { it.copy(loading = true, banner = null) }
         viewModelScope.launch {
             val result = send(auth, mode, email)
-            result.onSuccess { toEmail -> cooldown.start(email, mode.name, toEmail) }
+            result.onSuccess { cooldown.start(email, mode.name) }
             tracker.trackSent(mode, isResend = false, result)
             _state.update {
                 result.fold(
@@ -122,8 +122,6 @@ data class CodeUiState(
     val signedIn: Session? = null,
     /** Reset mode: the code to carry to the new-password screen (no request here, flow 01/04 §5 step 5). */
     val resetCode: String? = null,
-    /** SMS sign-in: the code went to the account's e-mail instead (false: by SMS to [email], the phone). */
-    val toAccountEmail: Boolean = false,
     /** SMS sign-in: [email] is the phone number. */
     val bySms: Boolean = false,
 )
@@ -141,7 +139,6 @@ class CodeViewModel(
         MutableStateFlow(
             CodeUiState(
                 email.trim(),
-                toAccountEmail = cooldown.toAccountEmail(email, mode.name),
                 bySms = mode == EmailCodeMode.SmsSignIn,
                 resendIn = cooldown.secondsLeft(email, mode.name),
             ),
@@ -203,14 +200,13 @@ class CodeViewModel(
         _state.update { it.copy(loading = true, banner = null) }
         viewModelScope.launch {
             val result = send(auth, mode, s.email)
-            result.onSuccess { toEmail -> cooldown.start(s.email, mode.name, toEmail) }
+            result.onSuccess { cooldown.start(s.email, mode.name) }
             tracker.trackSent(mode, isResend = true, result)
             _state.update {
                 result.fold(
-                    onSuccess = { toEmail ->
+                    onSuccess = { _ ->
                         it.copy(
                             loading = false,
-                            toAccountEmail = toEmail,
                             banner = CodeBanner(Res.string.otpResent, error = false),
                         )
                     },
@@ -274,17 +270,17 @@ private fun address(
 private const val UZ_PREFIX = "+998"
 
 /**
- * Sends the code; true when an SMS sign-in code went to the account's e-mail instead. The backend answers an address
- * or number without an account like any other (UIT B101), so the code screen always opens.
+ * Sends the code. The backend answers an address or number without an account like any other (UIT B101), so the code
+ * screen always opens.
  */
 private suspend fun send(
     auth: AuthRepository,
     mode: EmailCodeMode,
     address: String,
-): Result<Boolean> =
+): Result<Unit> =
     when (mode) {
-        EmailCodeMode.SignIn -> auth.sendLoginOtp(address).map { false }
-        EmailCodeMode.Reset -> auth.sendForgotPasswordOtp(address).map { false }
+        EmailCodeMode.SignIn -> auth.sendLoginOtp(address)
+        EmailCodeMode.Reset -> auth.sendForgotPasswordOtp(address)
         EmailCodeMode.SmsSignIn -> auth.sendLoginSmsOtp(address)
     }
 
@@ -307,9 +303,9 @@ private const val SERVICE_UNAVAILABLE = 503
 private fun Tracker.trackSent(
     mode: EmailCodeMode,
     isResend: Boolean,
-    result: Result<Boolean>,
+    result: Result<Unit>,
 ) = result.fold(
-    { toEmail -> track(AuthEvents.AuthCodeSent(mode.trackName(), isResend, isEmailFallback = toEmail)) },
+    { track(AuthEvents.AuthCodeSent(mode.trackName(), isResend)) },
     { e ->
         val reason =
             when {

@@ -2982,6 +2982,5 @@
   "uploadedByDoctor": "Uploaded by the doctor",
   "visitBriefingNoBriefing": "No AI briefing for this visit.",
   "codeNotReceivedEmail": "Didn't get a code? Check the email you entered.",
-  "codeNotReceivedPhone": "Didn't get a code? Check the phone number you entered.",
-  "otpSentToAccountEmail": "A 6-digit code has been sent to the email on your account. Check your inbox."
+  "codeNotReceivedPhone": "Didn't get a code? Check the phone number you entered, or the email on your account."
 }

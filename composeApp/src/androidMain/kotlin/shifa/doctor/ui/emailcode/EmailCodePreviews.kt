@@ -69,11 +69,3 @@ internal fun PhoneCodePreview() =
     PreviewTheme {
         CodeScreenContent(CodeUiState("+998901234567", bySms = true, resendIn = 42), {}, {}, {}, {}, {})
     }
-
-// The SMS couldn't go out: the code went to the account's e-mail, unnamed (UIT B101).
-@Preview(widthDp = 402, heightDp = 874)
-@Composable
-internal fun PhoneCodeEmailedPreview() =
-    PreviewTheme {
-        CodeScreenContent(CodeUiState("+998901234567", bySms = true, toAccountEmail = true), {}, {}, {}, {}, {})
-    }

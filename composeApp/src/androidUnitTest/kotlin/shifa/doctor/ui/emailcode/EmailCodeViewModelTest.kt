@@ -154,7 +154,7 @@ class EmailCodeViewModelTest {
     }
 
     @Test
-    fun `sms sign-in takes an uzbek mobile only, sends it in e164, and says when the code went by e-mail`() {
+    fun `sms sign-in takes an uzbek mobile only and sends it in e164`() {
         val vm = EmailEntryViewModel(EmailCodeMode.SmsSignIn, auth = auth, cooldown = cooldown).also { created += it }
         vm.submit()
         assertThat(vm.state.value.error).isEqualTo(Res.string.phoneNumberRequired)
@@ -171,12 +171,9 @@ class EmailCodeViewModelTest {
         vm.submit()
         waitFor { vm.state.value.sentTo != null }
         assertThat(vm.state.value.sentTo).isEqualTo("+998901234567")
-        assertThat(cooldown.toAccountEmail("+998901234567", "SmsSignIn")).isFalse()
         assertThat(calls.single()).isEqualTo("/api/auth/send-login-sms-otp {\"phone\":\"+998901234567\"}")
-
-        // The SMS couldn't go out: the code went to the account's e-mail, and the code screen says so (UIT B101: the
-        // backend no longer names the address).
-        body = """{"sent":true,"channel":"email","smsFallbackUsed":true,"emailHint":null}"""
+        // An older backend's e-mail fallback answer still opens the code screen (UIT B101: the address isn't shown).
+        body = """{"sent":true,"channel":"email","smsFallbackUsed":true,"emailHint":"d***@shifa.dev"}"""
         val other =
             EmailEntryViewModel(
                 EmailCodeMode.SmsSignIn,
@@ -186,23 +183,7 @@ class EmailCodeViewModelTest {
         other.onEmail("+998 93 000 00 00")
         other.submit()
         waitFor { other.state.value.sentTo != null }
-        // The code screen (opened now, or again after Back within the minute) says where it went.
-        val code =
-            CodeViewModel(
-                "+998930000000",
-                EmailCodeMode.SmsSignIn,
-                auth,
-                sessions,
-                cooldown,
-            ).also { created += it }
-        assertThat(code.state.value.toAccountEmail).isTrue()
-        // A resend that goes by SMS again is described so too, and is what a later code screen shows.
-        now += 60_000
-        body = """{"sent":true,"channel":"sms"}"""
-        code.resend()
-        waitFor { code.state.value.banner != null }
-        assertThat(code.state.value.toAccountEmail).isFalse()
-        assertThat(cooldown.toAccountEmail("+998930000000", "SmsSignIn")).isFalse()
+        assertThat(other.state.value.sentTo).isEqualTo("+998930000000")
     }
 
     @Test
@@ -244,7 +225,6 @@ class EmailCodeViewModelTest {
             // The code screen's "Didn't get a code?" hint follows [CodeUiState.bySms]: the number, else the e-mail.
             val code = CodeViewModel(address, mode, auth, sessions, cooldown).also { created += it }
             assertThat(code.state.value.bySms).isEqualTo(mode == EmailCodeMode.SmsSignIn)
-            assertThat(code.state.value.toAccountEmail).isFalse()
         }
     }
 
@@ -255,7 +235,7 @@ class EmailCodeViewModelTest {
             EmailEntryViewModel(EmailCodeMode.SmsSignIn, auth = auth, cooldown = cooldown, tracker = tracker)
                 .also { created += it }
         entry.submit()
-        body = """{"sent":true,"channel":"email","smsFallbackUsed":true}"""
+        body = """{"sent":true,"channel":"sms"}"""
         entry.onEmail("90 123 45 67")
         entry.submit()
         waitFor { entry.state.value.sentTo != null }
@@ -273,7 +253,7 @@ class EmailCodeViewModelTest {
         assertThat(tracker.events)
             .containsExactly(
                 AuthEvents.AuthCodeFailed("sms_sign_in", isResend = false, "invalid_input"),
-                AuthEvents.AuthCodeSent("sms_sign_in", isResend = false, isEmailFallback = true),
+                AuthEvents.AuthCodeSent("sms_sign_in", isResend = false),
                 AuthEvents.SignInFailed("sms_code", "wrong_code"),
                 AuthEvents.SignInSucceeded("sms_code", TrackingRole.Doctor),
             ).inOrder()

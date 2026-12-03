@@ -900,7 +900,7 @@
     <string name="clinicalTimelineHint">Qabul qilingan tashrif faktlari, qadam-baqadam. Aytilganlardan olingan.</string>
     <string name="close">Yopish</string>
     <string name="codeNotReceivedEmail">Kod kelmadimi? Kiritilgan emailni tekshiring.</string>
-    <string name="codeNotReceivedPhone">Kod kelmadimi? Kiritilgan telefon raqamini tekshiring.</string>
+    <string name="codeNotReceivedPhone">Kod kelmadimi? Kiritilgan telefon raqamini yoki hisobingizdagi emailni tekshiring.</string>
     <string name="collapse">Yig'ish</string>
     <string name="columnStatus">Holat</string>
     <string name="complaints">Shikoyati</string>
@@ -2024,7 +2024,6 @@
     <string name="otpResendHint">Yangi kod olish uchun orqaga qayting va Davom etishni bosing.</string>
     <string name="otpResent">Kod qayta yuborildi.</string>
     <string name="otpSent">Tasdiqlash kodi yuborildi.</string>
-    <string name="otpSentToAccountEmail">6 xonali kod hisobingizdagi emailga yuborildi. Pochtangizni tekshiring.</string>
     <string name="otpSentToEmail">6 xonali kod %1$s manziliga yuborildi. Pochtangizni tekshiring.</string>
     <string name="otpSentToPhone">6 xonali kod %1$s raqamiga SMS orqali yuborildi.</string>
     <string name="overdueTasks">Muddati o'tgan vazifalar</string>

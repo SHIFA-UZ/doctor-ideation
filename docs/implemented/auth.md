@@ -111,9 +111,9 @@ Board `DaAuth`, the `email` and `otp` branches with a phone number; no board of 
   sends sign-in SMS to +998 numbers): otherwise "SMS sign-in works with Uzbek numbers (+998). Sign in with email
   instead." before any request.
 - **Requests:** `POST /auth/send-login-sms-otp {phone}`; when the SMS can't go out the backend sends the code to the
-  account's e-mail and answers `channel: "email"`: the code screen then says "A 6-digit code has been sent to the email
-  on your account." (also after Back and Continue within the minute, and after a resend). Until UIT B101 the answer
-  named the address (masked `emailHint`); the backend now sends null and the app no longer reads it. 503 (no SMS and no e-mail) → "The SMS couldn't
+  account's e-mail. Since UIT B101 the answer doesn't say so (always `channel: "sms"`, delivery off the request), so
+  the code screen's hint reads "Didn't get a code? Check the phone number you entered, or the email on your
+  account."; before, the answer named the address (masked `emailHint`) and the code screen said where it went. 503 (no SMS and no e-mail) → "The SMS couldn't
   be sent. Sign in with email instead."; other failures as the e-mail flow. `POST /auth/verify-login-sms-otp {phone,
   code}` → token → session → shell; a wrong code clears the field as before. The 60 s resend cooldown is per number.
 - **Back keeps the address:** going back from the code screen now refills the e-mail or phone and keeps where the code
