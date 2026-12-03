@@ -80,6 +80,13 @@ class AppointmentRulesTest {
     }
 
     @Test
+    fun `a video visit without a location can be lengthened into the free slot after it`() {
+        val a = appt("2026-11-04T06:30:00Z", "2026-11-04T07:00:00Z", video = true, locationId = null)
+        val day = listOf(CalendarEntry.FreeSlot(at("2026-11-04T07:00:00Z"), at("2026-11-04T07:30:00Z"), 1))
+        assertThat(durationOptions(a, day)).containsExactly(30, 60).inOrder()
+    }
+
+    @Test
     fun `the shortening step is the GCD of the slot lengths, never under 5 minutes`() {
         val a = appt("2026-11-04T05:00:00Z", "2026-11-04T06:00:00Z") // 60 min
         val day =

@@ -71,14 +71,18 @@ fun CalendarEntry.Appointment.changeable(now: Instant) =
 /**
  * The end times a visit can be resized to (flow 04/07 §3B), in minutes from its start: the current length, shorter ones
  * stepping back by the day's slot length, and longer ones by chaining the free slots that follow it without a gap at
- * the same location. Ascending.
+ * the same location. A visit with no location (video) takes the location of the free slot that starts at its end (the
+ * backend accepts any). Ascending.
  */
 fun durationOptions(
     appointment: CalendarEntry.Appointment,
     day: List<CalendarEntry>,
 ): List<Int> {
     val current = (appointment.end - appointment.start).inWholeMinutes.toInt()
-    val free = day.filterIsInstance<CalendarEntry.FreeSlot>().filter { it.locationId == appointment.locationId }
+    val slots = day.filterIsInstance<CalendarEntry.FreeSlot>()
+    // ponytail: the visit's own slot location is unknown to the client; a different one after it gets the backend's 400.
+    val locationId = appointment.locationId ?: slots.firstOrNull { it.start == appointment.end }?.locationId
+    val free = slots.filter { it.locationId == locationId }
     // The grain: the GCD of the free-slot lengths there, 5–240 minutes (04/07 §4); none free → the visit's own length.
     val grain =
         free.map { (it.end - it.start).inWholeMinutes.toInt() }.filter { it > 0 }.reduceOrNull(::gcd)?.coerceIn(
@@ -87,7 +91,7 @@ fun durationOptions(
         ) ?: current
     val shorter = generateSequence(current - grain) { it - grain }.takeWhile { it >= MIN_MINUTES }.toList()
     val longer =
-        chainEnds(day, appointment.end, appointment.locationId).map { (it - appointment.start).inWholeMinutes.toInt() }
+        chainEnds(day, appointment.end, locationId).map { (it - appointment.start).inWholeMinutes.toInt() }
     return (shorter + current + longer).sorted()
 }
 
