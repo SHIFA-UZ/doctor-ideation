@@ -169,4 +169,7 @@ class IntelligenceViewModel(
 // The rename field starts with the title the doctor sees ("New chat" stays empty: it isn't a title to edit), without
 // the "…" the app added when it shortened the first question (UIT B159); a title the doctor typed stays as typed.
 private fun ChatSession.displayTitleText(): String =
-    displayTitle.takeUnless { it == ChatSession.UNTITLED }?.let { if (titleCustom) it else it.removeSuffix("…") }.orEmpty()
+    displayTitle
+        .takeUnless { it == ChatSession.UNTITLED }
+        ?.let { if (titleCustom) it else it.removeSuffix("…") }
+        .orEmpty()
