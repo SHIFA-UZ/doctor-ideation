@@ -1,6 +1,9 @@
 package shifa.doctor.utils
 
 import androidx.compose.runtime.Composable
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * A photo ready to upload (flow 08/02 §4): JPEG at quality [PHOTO_JPEG_QUALITY], upright, the longest side at most
@@ -12,11 +15,18 @@ class PickedImage(
 )
 
 /**
- * A picked photo's name: the source file's name as JPEG (it is re-encoded), "photo.jpg" when it has none (a capture).
- * Only an image extension is dropped: iOS names come without one and may hold dots ("… at 10.15.32").
+ * A picked photo's name: the source file's name as JPEG (it is re-encoded). Only an image extension is dropped: iOS
+ * names come without one and may hold dots ("… at 10.15.32"). Without a real name (a capture, or Android's photo
+ * picker, which hides it and gives the media id: "26") it is "photo_<date>_<time>.jpg", so photos stay distinguishable.
  */
-fun jpegName(source: String? = null): String =
-    source?.replace(IMAGE_EXTENSION, "")?.trim()?.takeIf(String::isNotEmpty)?.let { "$it.jpg" } ?: "photo.jpg"
+fun jpegName(
+    source: String? = null,
+    now: LocalDateTime = currentInstant().toLocalDateTime(TimeZone.currentSystemDefault()),
+): String {
+    val name = source?.replace(IMAGE_EXTENSION, "")?.trim()
+    if (!name.isNullOrEmpty() && !name.all(Char::isDigit)) return "$name.jpg"
+    return with(now) { "photo_$year${two(monthNumber)}${two(dayOfMonth)}_${two(hour)}${two(minute)}${two(second)}.jpg" }
+}
 
 private val IMAGE_EXTENSION = Regex("""\.(jpe?g|png|heic|heif|gif|webp|bmp|tiff?|dng)$""", RegexOption.IGNORE_CASE)
 

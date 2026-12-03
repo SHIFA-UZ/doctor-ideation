@@ -27,4 +27,4 @@ fun displayMinutes(minutes: Int): String {
     return "${two(m / 60)}:${two(m % 60)}"
 }
 
-private fun two(n: Int) = n.toString().padStart(2, '0')
+internal fun two(n: Int) = n.toString().padStart(2, '0')
