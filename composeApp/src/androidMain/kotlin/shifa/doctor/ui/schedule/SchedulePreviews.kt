@@ -76,3 +76,20 @@ internal fun SchedulePreview() =
             ScheduleActions(),
         )
     }
+
+// B22: patients can already book a year ahead, so the period section says so instead of offering Add a period.
+@Composable
+internal fun ScheduleYearAheadPreview() =
+    PreviewTheme {
+        ScheduleContent(
+            ScheduleUiState(
+                clock,
+                locations = places.take(1),
+                locationId = 1,
+                saved = week,
+                week = week,
+                periods = listOf(shifa.doctor.data.model.ValidityPeriodDto("2026-09-30", "2027-11-04")),
+            ),
+            ScheduleActions(),
+        )
+    }
