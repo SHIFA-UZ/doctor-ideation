@@ -159,7 +159,8 @@ fun ShifaSettingsItem(
             icon?.let { Icon(painterResource(it), null, tint = tint) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S2)) {
                 CardTitle(title, color = if (destructive) ShifaColors.Text.Error else ShifaColors.Text.Primary)
-                subtitle?.let { CardBody(it, ShifaColors.Text.Secondary) }
+                // Two lines: a hint ("…for support. No patient data.") must not lose its end.
+                subtitle?.let { CardBody(it, ShifaColors.Text.Secondary, maxLines = 2) }
             }
             when {
                 trailing != null -> trailing()
@@ -315,7 +316,8 @@ internal fun CardBody(
     text: String,
     color: Color = ShifaColors.Text.Primary,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
-) = Text(text, Modifier.lineBox(style), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    maxLines: Int = 1,
+) = Text(text, Modifier.lineBox(style), style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 @Composable
 internal fun MetaRow(
