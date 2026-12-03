@@ -111,8 +111,9 @@ Board `DaAuth`, the `email` and `otp` branches with a phone number; no board of 
   sends sign-in SMS to +998 numbers): otherwise "SMS sign-in works with Uzbek numbers (+998). Sign in with email
   instead." before any request.
 - **Requests:** `POST /auth/send-login-sms-otp {phone}`; when the SMS can't go out the backend sends the code to the
-  account's e-mail and answers `channel: "email"` with a masked `emailHint`: the code screen then says it went there
-  (also after Back and Continue within the minute, and after a resend). 503 (no SMS and no e-mail) → "The SMS couldn't
+  account's e-mail and answers `channel: "email"`: the code screen then says "A 6-digit code has been sent to the email
+  on your account." (also after Back and Continue within the minute, and after a resend). Until UIT B101 the answer
+  named the address (masked `emailHint`); the backend now sends null and the app no longer reads it. 503 (no SMS and no e-mail) → "The SMS couldn't
   be sent. Sign in with email instead."; other failures as the e-mail flow. `POST /auth/verify-login-sms-otp {phone,
   code}` → token → session → shell; a wrong code clears the field as before. The 60 s resend cooldown is per number.
 - **Back keeps the address:** going back from the code screen now refills the e-mail or phone and keeps where the code
@@ -377,7 +378,13 @@ Built 2026-11-04. Flow `01/13-inactivity-timeout.md`; `01` §7.2. No screen of i
 - **Tests:** `SessionRepositoryTest` (+5: coming back counts and a late tap can't erase an overdue deadline, expired token on a cold start says why, 30 days on the next start, rare
   writes and the resume check, an expired token on a tap and fail-open), `LoginViewModelTest` (+1).
 
-## No account behind the address (2026-11-07)
+## No account behind the address (2026-11-07; replaced by UIT B101, 2026-12-03)
+
+**Replaced:** since UIT B101 the backend answers every address or number on these three routes like a success (no 404,
+and no 403 for a disabled, locked or wrong-role account; those get no code and are refused only after a valid one), so
+the app no longer tells "no account" apart: the code screen always opens, and under the code field it says "Didn't get
+a code? Check the email (phone number) you entered.". `noAccountForEmail`, `noAccountForPhone` and the `no_account`
+tracking reason are gone. Old text below.
 
 The user's report: a password reset for an address with no account showed only "Failed to send code". The backend
 answers 404 "No account found" on `send-forgot-password-otp`, `send-login-otp` and `send-login-sms-otp` when no account

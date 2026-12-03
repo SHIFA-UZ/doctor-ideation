@@ -12,14 +12,14 @@ class OtpCooldown(
 ) {
     private val until = mutableMapOf<String, Long>()
 
-    // SMS sign-in: the masked e-mail the last code went to instead of the phone (null: by SMS).
-    private val hints = mutableMapOf<String, String?>()
+    // SMS sign-in: the keys whose last code went to the account's e-mail instead of the phone.
+    private val emailed = mutableSetOf<String>()
 
-    /** Where the code still running for [email] went ([start]'s hint); null once it may be sent again. */
-    fun hint(
+    /** Whether the code still running for [email] went to the account's e-mail ([start]'s flag). */
+    fun toAccountEmail(
         email: String,
         purpose: String,
-    ): String? = if (secondsLeft(email, purpose) > 0) hints[key(email, purpose)] else null
+    ): Boolean = secondsLeft(email, purpose) > 0 && key(email, purpose) in emailed
 
     /** Whole seconds left before [email] may get another code for [purpose]; 0 when it may. */
     fun secondsLeft(
@@ -33,10 +33,10 @@ class OtpCooldown(
     fun start(
         email: String,
         purpose: String,
-        hint: String? = null,
+        toAccountEmail: Boolean = false,
     ) {
         until[key(email, purpose)] = nowMs() + COOLDOWN_MS
-        hints[key(email, purpose)] = hint
+        if (toAccountEmail) emailed += key(email, purpose) else emailed -= key(email, purpose)
     }
 
     private fun key(

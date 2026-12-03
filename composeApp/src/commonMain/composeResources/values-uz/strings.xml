@@ -899,6 +899,8 @@
     <string name="clinicalTimelineEmpty">Hali hujjatlashtirilgan tashrif faktlari yo'q.</string>
     <string name="clinicalTimelineHint">Qabul qilingan tashrif faktlari, qadam-baqadam. Aytilganlardan olingan.</string>
     <string name="close">Yopish</string>
+    <string name="codeNotReceivedEmail">Kod kelmadimi? Kiritilgan emailni tekshiring.</string>
+    <string name="codeNotReceivedPhone">Kod kelmadimi? Kiritilgan telefon raqamini tekshiring.</string>
     <string name="collapse">Yig'ish</string>
     <string name="columnStatus">Holat</string>
     <string name="complaints">Shikoyati</string>
@@ -1830,8 +1832,6 @@
     <string name="nextPatient">Keyingi bemor</string>
     <string name="nextWeek">Keyingi hafta</string>
     <string name="no">Yo'q</string>
-    <string name="noAccountForEmail">Bu email bilan Shifa hisobi topilmadi. Manzilni tekshiring yoki hisob yarating.</string>
-    <string name="noAccountForPhone">Bu telefon raqam bilan Shifa hisobi topilmadi. Raqamni tekshiring yoki email orqali kiring.</string>
     <string name="noAccountYet">Hisob hali mavjud emas</string>
     <string name="noActivePlan">Faol davolash rejasi yo'q</string>
     <string name="noAppAccount">Ilova hisobi yo'q</string>
@@ -2024,6 +2024,7 @@
     <string name="otpResendHint">Yangi kod olish uchun orqaga qayting va Davom etishni bosing.</string>
     <string name="otpResent">Kod qayta yuborildi.</string>
     <string name="otpSent">Tasdiqlash kodi yuborildi.</string>
+    <string name="otpSentToAccountEmail">6 xonali kod hisobingizdagi emailga yuborildi. Pochtangizni tekshiring.</string>
     <string name="otpSentToEmail">6 xonali kod %1$s manziliga yuborildi. Pochtangizni tekshiring.</string>
     <string name="otpSentToPhone">6 xonali kod %1$s raqamiga SMS orqali yuborildi.</string>
     <string name="overdueTasks">Muddati o'tgan vazifalar</string>

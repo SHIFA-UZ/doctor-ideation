@@ -34,4 +34,8 @@ class EmailCodeScreenshotTest {
 
     @Test
     fun `phone code`() = captureRoboImage("screenshots/EmailCode_phone_code.png") { PhoneCodePreview() }
+
+    @Test
+    fun `phone code emailed`() =
+        captureRoboImage("screenshots/EmailCode_phone_code_emailed.png") { PhoneCodeEmailedPreview() }
 }

@@ -2955,8 +2955,6 @@
   "nextDay": "Keyingi kun",
   "previousWeek": "Oldingi hafta",
   "nextWeek": "Keyingi hafta",
-  "noAccountForEmail": "Bu email bilan Shifa hisobi topilmadi. Manzilni tekshiring yoki hisob yarating.",
-  "noAccountForPhone": "Bu telefon raqam bilan Shifa hisobi topilmadi. Raqamni tekshiring yoki email orqali kiring.",
   "browserSiteSettings": "Bu sayt ruxsatlari brauzerda saqlanadi: manzil yonidagi belgini bosing va u yerda ruxsat bering.",
   "notificationsOn": "Yoqilgan",
   "notificationsTapToAllow": "O'chiq · ruxsat berish uchun bosing",
@@ -2982,5 +2980,8 @@
   "aboutSupport": "Yordam",
   "aboutContactSupport": "Yordam xizmatiga yozish",
   "uploadedByDoctor": "Shifokor yuklagan",
-  "visitBriefingNoBriefing": "Bu tashrif uchun AI xulosasi yo'q."
+  "visitBriefingNoBriefing": "Bu tashrif uchun AI xulosasi yo'q.",
+  "codeNotReceivedEmail": "Kod kelmadimi? Kiritilgan emailni tekshiring.",
+  "codeNotReceivedPhone": "Kod kelmadimi? Kiritilgan telefon raqamini tekshiring.",
+  "otpSentToAccountEmail": "6 xonali kod hisobingizdagi emailga yuborildi. Pochtangizni tekshiring."
 }

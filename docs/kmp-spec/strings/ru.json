@@ -2955,8 +2955,6 @@
   "nextDay": "Следующий день",
   "previousWeek": "Предыдущая неделя",
   "nextWeek": "Следующая неделя",
-  "noAccountForEmail": "Аккаунт Shifa с этим email не найден. Проверьте адрес или создайте аккаунт.",
-  "noAccountForPhone": "Аккаунт Shifa с этим номером телефона не найден. Проверьте номер или войдите по email.",
   "browserSiteSettings": "Разрешения этого сайта хранятся в браузере: нажмите на значок рядом с адресом и разрешите там.",
   "notificationsOn": "Включены",
   "notificationsTapToAllow": "Выключены · нажмите, чтобы разрешить",
@@ -2982,5 +2980,8 @@
   "aboutSupport": "Поддержка",
   "aboutContactSupport": "Связаться с поддержкой",
   "uploadedByDoctor": "Загружено врачом",
-  "visitBriefingNoBriefing": "Для этого визита нет сводки ИИ."
+  "visitBriefingNoBriefing": "Для этого визита нет сводки ИИ.",
+  "codeNotReceivedEmail": "Не пришёл код? Проверьте введённый email.",
+  "codeNotReceivedPhone": "Не пришёл код? Проверьте введённый номер телефона.",
+  "otpSentToAccountEmail": "6-значный код отправлен на email вашего аккаунта. Проверьте почту."
 }

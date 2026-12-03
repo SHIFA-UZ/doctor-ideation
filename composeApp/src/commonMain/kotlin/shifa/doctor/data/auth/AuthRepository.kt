@@ -60,16 +60,16 @@ class AuthRepository(
         }
 
     /**
-     * `POST /auth/send-login-sms-otp {phone}` (E.164): a sign-in code by SMS. The answer is null when it went by SMS,
-     * else the masked e-mail it went to instead (the backend falls back when the SMS can't go out).
+     * `POST /auth/send-login-sms-otp {phone}` (E.164): a sign-in code by SMS. True when it went to the account's e-mail
+     * instead (the backend falls back when the SMS can't go out; since UIT B101 it no longer says which address).
      */
-    suspend fun sendLoginSmsOtp(phone: String): Result<String?> =
+    suspend fun sendLoginSmsOtp(phone: String): Result<Boolean> =
         apiCall<SendOtpChannelResponse> {
             client().post(ApiConfig.Endpoints.SEND_LOGIN_SMS_OTP) {
                 contentType(ContentType.Application.Json)
                 setBody(SendLoginSmsOtpRequest(phone))
             }
-        }.map { if (it.channel == "email") it.emailHint ?: "" else null }
+        }.map { it.channel == "email" }
 
     /** `POST /auth/verify-login-sms-otp {phone, code}` → token (the SMS code, or the e-mailed one it fell back to). */
     suspend fun verifyLoginSmsOtp(

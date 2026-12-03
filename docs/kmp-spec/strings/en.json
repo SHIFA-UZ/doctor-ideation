@@ -2955,8 +2955,6 @@
   "nextDay": "Next day",
   "previousWeek": "Previous week",
   "nextWeek": "Next week",
-  "noAccountForEmail": "There's no Shifa account with this email. Check the address or create an account.",
-  "noAccountForPhone": "There's no Shifa account with this phone number. Check the number or sign in with email.",
   "browserSiteSettings": "Your browser keeps this site's permissions: tap the icon next to the address and allow it there.",
   "notificationsOn": "On",
   "notificationsTapToAllow": "Off · tap to allow",
@@ -2982,5 +2980,8 @@
   "aboutSupport": "Support",
   "aboutContactSupport": "Contact support",
   "uploadedByDoctor": "Uploaded by the doctor",
-  "visitBriefingNoBriefing": "No AI briefing for this visit."
+  "visitBriefingNoBriefing": "No AI briefing for this visit.",
+  "codeNotReceivedEmail": "Didn't get a code? Check the email you entered.",
+  "codeNotReceivedPhone": "Didn't get a code? Check the phone number you entered.",
+  "otpSentToAccountEmail": "A 6-digit code has been sent to the email on your account. Check your inbox."
 }

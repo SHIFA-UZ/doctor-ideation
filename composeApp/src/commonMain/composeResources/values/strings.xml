@@ -899,6 +899,8 @@
     <string name="clinicalTimelineEmpty">No documented visit facts yet.</string>
     <string name="clinicalTimelineHint">Accepted visit facts, step by step. Sourced from what was spoken.</string>
     <string name="close">Close</string>
+    <string name="codeNotReceivedEmail">Didn't get a code? Check the email you entered.</string>
+    <string name="codeNotReceivedPhone">Didn't get a code? Check the phone number you entered.</string>
     <string name="collapse">Collapse</string>
     <string name="columnStatus">Status</string>
     <string name="complaints">Complaints</string>
@@ -1830,8 +1832,6 @@
     <string name="nextPatient">Next patient</string>
     <string name="nextWeek">Next week</string>
     <string name="no">No</string>
-    <string name="noAccountForEmail">There's no Shifa account with this email. Check the address or create an account.</string>
-    <string name="noAccountForPhone">There's no Shifa account with this phone number. Check the number or sign in with email.</string>
     <string name="noAccountYet">No account yet</string>
     <string name="noActivePlan">No active treatment plan</string>
     <string name="noAppAccount">No app account</string>
@@ -2024,6 +2024,7 @@
     <string name="otpResendHint">To get a new code, go back and tap Continue again.</string>
     <string name="otpResent">Code resent.</string>
     <string name="otpSent">Verification code sent.</string>
+    <string name="otpSentToAccountEmail">A 6-digit code has been sent to the email on your account. Check your inbox.</string>
     <string name="otpSentToEmail">A 6-digit code has been sent to %1$s. Check your inbox.</string>
     <string name="otpSentToPhone">A 6-digit code has been sent by SMS to %1$s.</string>
     <string name="overdueTasks">Overdue tasks</string>

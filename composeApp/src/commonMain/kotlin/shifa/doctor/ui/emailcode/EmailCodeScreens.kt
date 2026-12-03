@@ -21,6 +21,8 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import shifa.doctor.data.session.Session
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.codeNotReceivedEmail
+import shifa.doctor.generated.resources.codeNotReceivedPhone
 import shifa.doctor.generated.resources.`continue`
 import shifa.doctor.generated.resources.email
 import shifa.doctor.generated.resources.enterEmailForOtp
@@ -31,6 +33,7 @@ import shifa.doctor.generated.resources.ic_check_circle_16
 import shifa.doctor.generated.resources.ic_mail_20
 import shifa.doctor.generated.resources.ic_phone_20
 import shifa.doctor.generated.resources.otpCode
+import shifa.doctor.generated.resources.otpSentToAccountEmail
 import shifa.doctor.generated.resources.otpSentToEmail
 import shifa.doctor.generated.resources.otpSentToPhone
 import shifa.doctor.generated.resources.phoneNumber
@@ -190,7 +193,7 @@ fun CodeScreenContent(
     Text(
         when {
             // SMS sign-in: by SMS to the phone, or to the account's e-mail when the SMS couldn't go out.
-            state.emailHint != null -> tr(Res.string.otpSentToEmail, state.emailHint)
+            state.toAccountEmail -> tr(Res.string.otpSentToAccountEmail)
             state.bySms -> tr(Res.string.otpSentToPhone, PhoneE164.display(state.email))
             else -> tr(Res.string.otpSentToEmail, state.email)
         },
@@ -225,5 +228,13 @@ fun CodeScreenContent(
             variant = if (state.resendIn > 0) ShifaLinkVariant.Plain else ShifaLinkVariant.Default,
         )
     }
+    // The backend answers an address or number without an account like any other (UIT B101).
+    Text(
+        tr(if (state.bySms) Res.string.codeNotReceivedPhone else Res.string.codeNotReceivedEmail),
+        Modifier.fillMaxWidth(),
+        style = ShifaTextStyles.bodyText(),
+        color = ShifaColors.Text.Tertiary,
+        textAlign = TextAlign.Center,
+    )
     ShifaPrimaryButton(tr(Res.string.verify), onVerify, Modifier.fillMaxWidth(), loading = state.loading)
 }

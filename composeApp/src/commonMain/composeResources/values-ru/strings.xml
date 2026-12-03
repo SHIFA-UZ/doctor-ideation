@@ -899,6 +899,8 @@
     <string name="clinicalTimelineEmpty">Задокументированных фактов визитов пока нет.</string>
     <string name="clinicalTimelineHint">Принятые факты визита, по шагам. Из того, что было сказано.</string>
     <string name="close">Закрыть</string>
+    <string name="codeNotReceivedEmail">Не пришёл код? Проверьте введённый email.</string>
+    <string name="codeNotReceivedPhone">Не пришёл код? Проверьте введённый номер телефона.</string>
     <string name="collapse">Свернуть</string>
     <string name="columnStatus">Статус</string>
     <string name="complaints">Жалобы</string>
@@ -1830,8 +1832,6 @@
     <string name="nextPatient">Следующий пациент</string>
     <string name="nextWeek">Следующая неделя</string>
     <string name="no">Нет</string>
-    <string name="noAccountForEmail">Аккаунт Shifa с этим email не найден. Проверьте адрес или создайте аккаунт.</string>
-    <string name="noAccountForPhone">Аккаунт Shifa с этим номером телефона не найден. Проверьте номер или войдите по email.</string>
     <string name="noAccountYet">Нет аккаунта</string>
     <string name="noActivePlan">Нет активного плана лечения</string>
     <string name="noAppAccount">Нет аккаунта в приложении</string>
@@ -2024,6 +2024,7 @@
     <string name="otpResendHint">Чтобы получить новый код, вернитесь назад и нажмите «Продолжить».</string>
     <string name="otpResent">Код отправлен снова.</string>
     <string name="otpSent">Код подтверждения отправлен.</string>
+    <string name="otpSentToAccountEmail">6-значный код отправлен на email вашего аккаунта. Проверьте почту.</string>
     <string name="otpSentToEmail">6-значный код отправлен на %1$s. Проверьте почту.</string>
     <string name="otpSentToPhone">6-значный код отправлен по SMS на номер %1$s.</string>
     <string name="overdueTasks">Просроченные задачи</string>
