@@ -1365,7 +1365,7 @@
     <string name="followUpTask">Задача на контроль</string>
     <string name="followUpTasks">задач на контроль</string>
     <string name="followUps">Наблюдение</string>
-    <string name="forSecurityPasswordShownOnce">⚠️ В целях безопасности этот пароль показывается только один раз.</string>
+    <string name="forSecurityPasswordShownOnce">⚠ В целях безопасности этот пароль показывается только один раз.</string>
     <string name="forceLogout">Принудительный выход</string>
     <string name="forgotPassword">Забыли пароль?</string>
     <string name="form0252">Форма 025-2</string>

@@ -1365,7 +1365,7 @@
     <string name="followUpTask">Kuzatuv vazifasi</string>
     <string name="followUpTasks">kuzatuv vazifasi</string>
     <string name="followUps">Kuzatuvlar</string>
-    <string name="forSecurityPasswordShownOnce">⚠️ Xavfsizlik uchun bu parol faqat bir marta ko'rsatiladi.</string>
+    <string name="forSecurityPasswordShownOnce">⚠ Xavfsizlik uchun bu parol faqat bir marta ko'rsatiladi.</string>
     <string name="forceLogout">Majburan chiqish</string>
     <string name="forgotPassword">Parolni unutdingizmi?</string>
     <string name="form0252">Form 025-2</string>
