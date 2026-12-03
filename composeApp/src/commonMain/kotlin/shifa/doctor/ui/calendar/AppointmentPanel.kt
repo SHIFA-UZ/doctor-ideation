@@ -77,6 +77,7 @@ import shifa.doctor.generated.resources.appointmentDetails
 import shifa.doctor.generated.resources.appointmentMoved
 import shifa.doctor.generated.resources.appointmentOver
 import shifa.doctor.generated.resources.blockReason
+import shifa.doctor.generated.resources.bookingEndTime
 import shifa.doctor.generated.resources.cancelAppointment
 import shifa.doctor.generated.resources.cancelAppointmentTitle
 import shifa.doctor.generated.resources.cancelReasonDoctorUnavailable
@@ -699,7 +700,7 @@ private fun DurationCard(
                 "${displayTime(state.clock.local(state.appointment.start + it.minutes).time)} · ${duration(it)}"
             }
         ShifaDropdown(
-            tr(Res.string.adjustDuration),
+            tr(Res.string.bookingEndTime),
             labels,
             labels.getOrNull(options.indexOf(state.minutes)),
             onSelect = { i ->
