@@ -160,6 +160,9 @@ fun IntelligenceScreen(
     LaunchedEffect(state.active?.id) { thread.stop() }
     DisposableEffect(thread) { onDispose { thread.stop() } }
     LaunchedEffect(turn.busy) { viewModel.busy(turn.busy) }
+    val voice by thread.voice.state.collectAsStateWithLifecycle()
+    // The first turn of a new chat shows the thread before anything is stored: back returns to the welcome (UIT B78).
+    LaunchedEffect(turn.asking != null || voice.panel) { viewModel.threadShowing(turn.asking != null || voice.panel) }
     // INTEL-08: a visit Shifa just opened (a live answer, never a restored one) opens once, over Intelligence.
     LaunchedEffect(turn.autoOpen) {
         turn.autoOpen?.let {
@@ -171,7 +174,6 @@ fun IntelligenceScreen(
     }
     // INTEL-09: the voice. The recorder is the screen's (leaving drops a take); the mic asks for permission before a
     // take starts, and below PRO the buttons only say so.
-    val voice by thread.voice.state.collectAsStateWithLifecycle()
     val recorder = rememberVoiceRecorder()
     DisposableEffect(recorder) {
         thread.voice.attach(recorder)

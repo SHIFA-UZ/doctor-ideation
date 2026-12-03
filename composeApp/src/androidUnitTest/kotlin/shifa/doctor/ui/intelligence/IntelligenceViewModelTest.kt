@@ -71,6 +71,31 @@ class IntelligenceViewModelTest {
     }
 
     @Test
+    fun `rename starts with the shortened title without the added ellipsis`() {
+        val classToTest = opened()
+        talk("Show upcoming appointments for Aziza Bahodirovna Karimova next week please")
+        val chat = store.state.value.active!!
+        assertThat(chat.displayTitle).endsWith("…")
+        classToTest.askRename(chat)
+        assertThat(classToTest.state.value.renameText).doesNotContain("…")
+        assertThat(classToTest.state.value.canRename).isFalse()
+    }
+
+    @Test
+    fun `back during the first question of a new chat returns to the welcome, not out of Intelligence`() {
+        val classToTest = opened()
+        val empty = store.state.value.activeId
+        // UIT B78: nothing is stored until the first turn ends, but the thread shows.
+        classToTest.threadShowing(true)
+        assertThat(classToTest.state.value.conversationOpen).isTrue()
+        assertThat(classToTest.back()).isFalse()
+        assertThat(store.state.value.activeId).isEqualTo(empty)
+        classToTest.threadShowing(false)
+        assertThat(classToTest.state.value.conversationOpen).isFalse()
+        assertThat(classToTest.back()).isTrue()
+    }
+
+    @Test
     fun `history searches every message, select opens a chat and closes the sheet`() {
         val classToTest = opened()
         talk("Find Ada Lovelace")
