@@ -91,6 +91,15 @@ class IntelCardsTest {
                 """{"briefing":"## Snapshot\n- Allergy: penicillin","spokenHint":"Here is the brief."}""",
             ) as IntelCard.Brief
         assertThat(brief.text).startsWith("## Snapshot")
+        assertThat(brief.patientName).isNull()
+        // The backend names the patient (UIT B77); a blank name counts as none.
+        assertThat(
+            (card("brief_patient", """{"briefing":"Notes","patientName":"Aziza Karimova"}""") as IntelCard.Brief)
+                .patientName,
+        ).isEqualTo("Aziza Karimova")
+        assertThat(
+            (card("brief_patient", """{"briefing":"Notes","patientName":" "}""") as IntelCard.Brief).patientName,
+        ).isNull()
     }
 
     @Test

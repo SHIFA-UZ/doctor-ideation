@@ -264,7 +264,7 @@ private val previewCards =
             """{"cardType":"patient_search","fuzzy":true,"query":"Karimv","matches":[{"patientId":7,"patientName":"Jasur Karimov","phone":"+998 93 555 12 34"},{"patientId":8,"patientName":"Malika Karimova"}]}""",
         "get_most_visited_patients" to """{"cardType":"most_visited","patients":[{"patientName":"Dilnoza Rahimova","visitCount":12},{"patientName":"Jasur Karimov","visitCount":7}]}""",
         "get_clinic_patterns" to """{"cardType":"clinic_patterns","patterns":[{"key":"m","label":"Spoken medication followed by a remote-care task","factType":"MEDICATION","count":14}]}""",
-        "brief_patient" to """{"cardType":"patient_brief","briefing":"## Snapshot\nFollow-up after **pulpitis** treatment.\n- Allergy: penicillin"}""",
+        "brief_patient" to """{"cardType":"patient_brief","patientName":"Dilnoza Rahimova","briefing":"## Snapshot\nFollow-up after **pulpitis** treatment.\n- Allergy: penicillin"}""",
         "list_patient_appointments" to """{"cardType":"patient_appointments","error":"Patient not found","spokenHint":"I could not find that patient.","appointments":[]}""",
     )
 

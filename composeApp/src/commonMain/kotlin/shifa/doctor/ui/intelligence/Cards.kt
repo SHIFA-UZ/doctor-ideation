@@ -236,7 +236,10 @@ private fun CardBox(
             is IntelCard.Document -> InlineDocument(card.patientId, card.documentId, card.title, actions, documentView)
             is IntelCard.DentalChart -> DentalBody(card)
             is IntelCard.OpenVisit -> OpenVisitBody(card, actions)
-            is IntelCard.Brief -> AiResponseText(card.text)
+            is IntelCard.Brief -> {
+                card.patientName?.let { Line(it, bold = true) }
+                AiResponseText(card.text)
+            }
             is IntelCard.Other -> card.line?.let { Line(ct.localizeHint(it)) }
             is IntelCard.Failed -> Line(ct.localizeHint(card.line))
         }
