@@ -376,7 +376,8 @@ Built 2026-11-04. Flow `08/10-settings-root.md`; spec `08 §1.8`; board `DaProfi
   - Notifications → the app's notification settings in the OS (Android 8+ its notification page; iOS the app's
     Settings page; no in-app preferences), its preview the OS permission ("On" / "Blocked in system settings",
     re-read every second while Settings is open, so it is right on return), About (LEGAL-01), and in debug builds
-    the debug menu (UIT B37, 2026-12-03).
+    the debug menu (UIT B37, 2026-12-03). Left on purpose: on Android 13+ a permission never asked reads as blocked
+    (the shell asks on start, so it is rare); iOS shows a not-asked permission as "Manage in system settings".
 - **Writes:** every change shows at once and `PATCH /doctors/me/settings` sends the whole block (`country, language,
   twoFA, encryptedDocs, defaultStartTab`), built from the latest state when its turn comes in one queue, so two quick
   toggles never overwrite each other; `language` is the app language's backend code (Cyrillic Uzbek is `uz`). A
