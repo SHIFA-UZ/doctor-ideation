@@ -36,6 +36,9 @@ fun List<Profession>.matching(query: String): List<Profession> {
     }
 }
 
+/** [first] (the picks a picker opened with) on top, the rest after them, each in catalogue order (UIT B39). */
+fun List<Profession>.pickedFirst(first: Set<String>): List<Profession> = sortedByDescending { it.english in first }
+
 data class Clinic(
     val id: Long,
     val name: String,

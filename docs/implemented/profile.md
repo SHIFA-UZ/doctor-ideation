@@ -499,4 +499,7 @@ mention "the Save check" describe the header as it was before this change.
 - **Legal pages in the app's language (UIT B36).** `legalUrl` puts `lang=en|uz|ru` (the app's language; Ўзбекча as uz)
   before the `#fragment` of a shifa.uz page, so the site doesn't pick German or Russian from the IP. About's links and
   Privacy & data's privacy policy go through it; a URL that names a language or is on another host stays as it is.
+- **The profession picker shows the current picks first (UIT B39).** The professions ticked when the sheet opens are on
+  top of the catalogue (`pickedFirst`, both Personal information and registration); ticks made in the sheet don't move
+  rows.
 
