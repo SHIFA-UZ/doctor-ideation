@@ -9,6 +9,9 @@ import kotlinx.datetime.LocalTime
 /** "05.12.2026". */
 fun displayDate(date: LocalDate) = "${two(date.dayOfMonth)}.${two(date.monthNumber)}.${date.year}"
 
+/** "05.12", day first like [displayDate] (chart axes). */
+fun displayDayMonth(date: LocalDate) = "${two(date.dayOfMonth)}.${two(date.monthNumber)}"
+
 /** "09:05", 24-hour. */
 fun displayTime(time: LocalTime) = "${two(time.hour)}:${two(time.minute)}"
 
