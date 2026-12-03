@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
@@ -35,13 +36,13 @@ private fun manrope(
     weight: FontWeight,
     size: Int,
     lineHeight: Int,
-    letterSpacing: Int = 0,
+    letterSpacing: TextUnit = 0.sp,
 ) = TextStyle(
     fontFamily = family,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
-    letterSpacing = letterSpacing.sp,
+    letterSpacing = letterSpacing,
     // Design line boxes: glyphs centered, no trim. See [lineBox] for line heights below the font's.
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
 )
@@ -59,11 +60,11 @@ fun shifaTypography(): Typography {
         headlineMedium = base.headlineMedium.copy(fontFamily = family),
         titleLarge = base.titleLarge.copy(fontFamily = family),
         // page-header, main tab title
-        headlineLarge = manrope(family, FontWeight.Bold, 32, 40, -1),
+        headlineLarge = manrope(family, FontWeight.Bold, 32, 40, ShifaLetterSpacing.Tight),
         // page-header, other / sub page title
-        headlineSmall = manrope(family, FontWeight.Bold, 24, 28, -1),
+        headlineSmall = manrope(family, FontWeight.Bold, 24, 28, ShifaLetterSpacing.Tight),
         // section header ("Upcoming Appointment", "My Tasks")
-        titleMedium = manrope(family, FontWeight.Bold, 20, 22, -1),
+        titleMedium = manrope(family, FontWeight.Bold, 20, 22, ShifaLetterSpacing.Tight),
         // card title (doctor name, task name)
         titleSmall = manrope(family, FontWeight.Bold, 14, 16),
         // input-field value / placeholder
@@ -101,12 +102,12 @@ object ShifaTextStyles {
 
     // tray and pop-up title
     @Composable
-    fun trayTitle() = manrope(manropeFontFamily(), FontWeight.Bold, 16, 22, -1)
+    fun trayTitle() = manrope(manropeFontFamily(), FontWeight.Bold, 16, 22, ShifaLetterSpacing.Tight)
 
     // A pushed screen's centred header title: the phone page-title size everywhere (wide screens enlarge
     // headlineSmall for page titles, not for these).
     @Composable
-    fun subHeaderTitle() = manrope(manropeFontFamily(), FontWeight.Bold, 24, 28, -1)
+    fun subHeaderTitle() = manrope(manropeFontFamily(), FontWeight.Bold, 24, 28, ShifaLetterSpacing.Tight)
 
     // tag
     @Composable
@@ -129,7 +130,7 @@ object ShifaTextStyles {
 
     // video call: waiting for the doctor (Bold 18, line height 28)
     @Composable
-    fun callStatus() = manrope(manropeFontFamily(), FontWeight.Bold, 18, 28, -1)
+    fun callStatus() = manrope(manropeFontFamily(), FontWeight.Bold, 18, 28, ShifaLetterSpacing.Tight)
 
     // notification body (Medium 12, line height 14)
     @Composable
@@ -184,11 +185,11 @@ object ShifaTextStyles {
 
     // the hero's patient name at phone width (`.dr-hero__name`, Bold 20/24)
     @Composable
-    fun heroNamePhone() = manrope(manropeFontFamily(), FontWeight.Bold, 20, 24, -1)
+    fun heroNamePhone() = manrope(manropeFontFamily(), FontWeight.Bold, 20, 24, ShifaLetterSpacing.Tight)
 
     // Home's section headings ("Quick Actions", "Today's schedule": Bold 18/22, snug)
     @Composable
-    fun sectionHeading() = manrope(manropeFontFamily(), FontWeight.Bold, 18, 22, -1)
+    fun sectionHeading() = manrope(manropeFontFamily(), FontWeight.Bold, 18, 22, ShifaLetterSpacing.Tight)
 
     // times in the timeline gutter (Bold 14/16, tabular numerals)
     @Composable
@@ -200,11 +201,25 @@ object ShifaTextStyles {
 
     // Doctor workspace (`.kpi-value`, `.kpi-label`, …): KpiCard value with tabular numerals, and its label
     @Composable
-    fun kpiValue() = manrope(manropeFontFamily(), FontWeight.Bold, 32, 36, -1).copy(fontFeatureSettings = "tnum")
+    fun kpiValue() =
+        manrope(
+            manropeFontFamily(),
+            FontWeight.Bold,
+            32,
+            36,
+            ShifaLetterSpacing.Tight,
+        ).copy(fontFeatureSettings = "tnum")
 
     // `.dr-kpi__value` below 560: 24/28
     @Composable
-    fun kpiValuePhone() = manrope(manropeFontFamily(), FontWeight.Bold, 24, 28, -1).copy(fontFeatureSettings = "tnum")
+    fun kpiValuePhone() =
+        manrope(
+            manropeFontFamily(),
+            FontWeight.Bold,
+            24,
+            28,
+            ShifaLetterSpacing.Tight,
+        ).copy(fontFeatureSettings = "tnum")
 
     @Composable
     fun kpiLabel() = manrope(manropeFontFamily(), FontWeight.Medium, 12, 16)
@@ -259,7 +274,9 @@ object ShifaLineHeight {
 }
 
 object ShifaLetterSpacing {
-    val Tight = (-1).sp
+    // Bold titles: relative to the size. A fixed -1 ate a third of the word space at 16 ("Blocktime"); -0.03em is the
+    // old -1 at 32 and about -0.5 at 16 (UIT B19).
+    val Tight = (-0.03).em
     val Snug = (-0.5).sp
     val Caps = 0.04.em // section kickers in capitals
     val Code = 10.sp // the spaced digits of an invite key or code
