@@ -3,6 +3,7 @@
 package shifa.doctor.data.forms
 
 import shifa.doctor.data.model.PatientForm
+import shifa.doctor.data.model.patientDisplayId
 import shifa.doctor.utils.PdfAlign
 import shifa.doctor.utils.PdfFlow
 import shifa.doctor.utils.PdfOp
@@ -75,7 +76,7 @@ class Form0252Pdf(
                 listOf(
                     "Nr. ${form.formNumber?.toString().orEmpty()}",
                     "${Labels.DATE}: ${day(form.date)}",
-                    "${Labels.PATIENT_ID}: ${form.patientId}",
+                    "${Labels.PATIENT_ID}: ${patientDisplayId(form.patientId)}",
                 )
             right.forEachIndexed {
                     i,
@@ -100,10 +101,10 @@ class Form0252Pdf(
             val rows =
                 listOfNotNull(
                     Labels.FULL_NAME to form.fullName,
-                    Labels.PATIENT_ID to form.patientId.toString(),
+                    Labels.PATIENT_ID to patientDisplayId(form.patientId),
                     Labels.DATE to day(form.date),
                     form.age?.let { Labels.AGE to "$it yosh" },
-                    form.gender?.let { Labels.GENDER to it },
+                    form.gender?.trim()?.takeIf(String::isNotEmpty)?.let { Labels.GENDER to Labels.gender(it) },
                     form.address?.let { Labels.ADDRESS to it },
                     form.job?.let { Labels.JOB to it },
                     form.doctorName?.let { Labels.DOCTOR to it },
@@ -188,16 +189,20 @@ class Form0252Pdf(
                             jaw,
                         ).sumOf { (ROW + if (caption(it).isBlank()) 0f else NOTE).toDouble() } +
                             DentalChartCodec.editableRows(chart, jaw).size * ROW.toDouble()
-                    }.toFloat() + NUMBERS
+                    }.toFloat() + 2 * NUMBERS
                 } else {
                     2 * ROW + 2 * NUMBERS
                 }
             if (total + 14 <= bottom - MARGIN) need(total + 14)
             y += 6
             if (rows) {
-                // History rows (dated, signed) then this visit's rows, above the upper numbers and below them.
+                // History rows (dated, signed) then this visit's rows: the upper jaw's above its numbers, the lower
+                // jaw's below its own numbers, so every row sits next to its own FDI line.
                 jaws.forEach { jaw ->
-                    if (jaw == DentalChartCodec.BOTTOM) numbers(upper)
+                    if (jaw == DentalChartCodec.BOTTOM) {
+                        numbers(upper)
+                        numbers(lower)
+                    }
                     DentalChartCodec.visibleHistoryRows(chart, jaw).forEach { h ->
                         val caption = caption(h)
                         // A history row and its date and doctor stay on one page.
@@ -337,6 +342,15 @@ class Form0252Pdf(
         const val SIGNATURE = "BEMOR IMZOSI"
         const val FINDINGS = "Qayta kasallanib murojaat qilgan bemor anamnezi, statusi, tashxisi va davolanish kundaligi"
         const val DOCTOR_SURNAME = "Davolovchi shifokor familiyasi"
+
+        /** The stored gender in Uzbek (the same keys as the app's `genderLabel`); anything else as written. */
+        fun gender(raw: String): String =
+            when (raw.lowercase()) {
+                "male", "m" -> "Erkak"
+                "female", "f" -> "Ayol"
+                "other" -> "Boshqa"
+                else -> raw
+            }
     }
 
     companion object {

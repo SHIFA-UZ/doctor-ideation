@@ -398,9 +398,11 @@ screen.
 
 - **Layout, shared** (`data/forms/Form0252Pdf.kt`, Flutter's `_build0252PortraitContent`): landscape A4, 40 pt
   margins; the clinic, the order line and "STOMATOLOGIK BEMORNING TIBBIY KARTASI" with Nr., date and patient id; the
-  bordered patient block; every section in the form's order with its grey band (the ICD code and name above the
-  doctor's diagnosis); the dental chart (each history row with its date and doctor, this visit's rows, around the FDI
-  numbers; primary teeth; older single-value charts as one row per jaw); the return visits table; the patient's
+  bordered patient block (the id as P-00612, the gender in Uzbek: Erkak / Ayol / Boshqa); every section in the form's
+  order with its grey band (the ICD code and name above the doctor's diagnosis); the dental chart (each history row
+  with its date and doctor, this visit's rows; the upper jaw's rows above the upper FDI numbers, the lower jaw's below
+  the lower numbers, so a lower-jaw finding never prints under an upper tooth (UIT B05, 2026-12-03); primary teeth;
+  older single-value charts as one row per jaw); the return visits table; the patient's
   signature with its date. The official form's **Uzbek labels in every app language** (as Flutter). Dates dd.MM.yyyy.
   Text flows onto new pages and a section band keeps a line with it; a paragraph longer than the page is split
   between words (Flutter's `MultiPage` did the same), and so is a return visit's finding; the dental chart keeps to

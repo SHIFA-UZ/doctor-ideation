@@ -57,6 +57,7 @@ import shifa.doctor.data.forms.DentalCode
 import shifa.doctor.data.forms.Dentition
 import shifa.doctor.data.forms.Icd10Hit
 import shifa.doctor.data.model.PatientForm
+import shifa.doctor.data.model.patientDisplayId
 import shifa.doctor.data.profile.profileRepository
 import shifa.doctor.data.storage.languageStorage
 import shifa.doctor.generated.resources.Res
@@ -481,7 +482,7 @@ private fun Head(
     verticalArrangement = Arrangement.spacedBy(ShifaSize.S8),
 ) {
     listOfNotNull(
-        tr(Res.string.patientId) to (state.patient?.displayId ?: form.patientId.toString()),
+        tr(Res.string.patientId) to (state.patient?.displayId ?: patientDisplayId(form.patientId)),
         tr(Res.string.date) to displayDate(form.day ?: state.today),
         tr(Res.string.fullName) to form.fullName,
         genderLabel(form.gender)?.let { tr(Res.string.gender) to it },
