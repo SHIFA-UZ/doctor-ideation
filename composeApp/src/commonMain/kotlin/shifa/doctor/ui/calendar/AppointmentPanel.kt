@@ -60,9 +60,12 @@ import shifa.doctor.data.calendar.CalendarRepository
 import shifa.doctor.data.calendar.DayKey
 import shifa.doctor.data.calendar.calendarRepository
 import shifa.doctor.data.calendar.changed
+import shifa.doctor.data.documents.DocumentsRepository
+import shifa.doctor.data.documents.documentsRepository
 import shifa.doctor.data.model.ApiException
 import shifa.doctor.data.model.CalendarEntry
 import shifa.doctor.data.model.DayOccupancy
+import shifa.doctor.data.model.DocumentCategory
 import shifa.doctor.data.model.PatientDocument
 import shifa.doctor.data.profile.profileRepository
 import shifa.doctor.data.tracking.Tracker
@@ -90,6 +93,7 @@ import shifa.doctor.generated.resources.currentSlot
 import shifa.doctor.generated.resources.dateAndTime
 import shifa.doctor.generated.resources.durationChanged
 import shifa.doctor.generated.resources.encouragePayment
+import shifa.doctor.generated.resources.failedToLoad
 import shifa.doctor.generated.resources.ic_sparkles_22
 import shifa.doctor.generated.resources.ic_trash_22
 import shifa.doctor.generated.resources.keepAppointment
@@ -97,9 +101,11 @@ import shifa.doctor.generated.resources.markNoShow
 import shifa.doctor.generated.resources.moveTo
 import shifa.doctor.generated.resources.noShowMarked
 import shifa.doctor.generated.resources.noSlotsAvailable
+import shifa.doctor.generated.resources.noSummaryYet
 import shifa.doctor.generated.resources.openSummary
 import shifa.doctor.generated.resources.other
 import shifa.doctor.generated.resources.pastAppointmentsCannotBeChanged
+import shifa.doctor.generated.resources.patientIdNotAvailable
 import shifa.doctor.generated.resources.patientNotArrived
 import shifa.doctor.generated.resources.patientWillBeNotified
 import shifa.doctor.generated.resources.paymentReminderSent
@@ -187,6 +193,8 @@ data class PanelUiState(
     val days: Map<DayKey, List<CalendarEntry>> = emptyMap(),
     // A colleague's appointment (CAL-10): their days; the visit is theirs to start, so no main button.
     val doctorId: Long? = null,
+    // Open Summary found the visit's filed summary: the screen opens it in the viewer, then clears it.
+    val summary: PatientDocument? = null,
 ) {
     val current: Int get() = (appointment.end - appointment.start).inWholeMinutes.toInt()
     val changeable: Boolean get() = appointment.changeable(now)
@@ -215,6 +223,7 @@ class AppointmentPanelViewModel(
     // A colleague's appointment from the clinic doctor schedule (CAL-10).
     private val doctorId: Long? = null,
     private val tracker: Tracker = Tracking,
+    private val documents: DocumentsRepository = documentsRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(PanelUiState(appointment, clock, doctorId = doctorId))
     private val onBehalf = doctorId != null
@@ -430,6 +439,44 @@ class AppointmentPanelViewModel(
         ) { appointments.noShow(s.appointment.appointmentId, s.notifyNoShow) }
     }
 
+    /**
+     * Open Summary (flow 05/01 §4-5): the visit's filed summary (the APPOINTMENT_NOTE with its id; an older one without
+     * an id by the visit's day) for the viewer, or "No saved appointment documentation found."
+     */
+    fun openSummary() {
+        val s = _state.value
+        if (s.busy) return
+        val patientId =
+            s.appointment.patientId
+                ?: return _state.update { it.copy(banner = CodeBanner(Res.string.patientIdNotAvailable)) }
+        _state.update { it.copy(busy = true, banner = null) }
+        viewModelScope.launch {
+            val result = documents.list(patientId)
+            val day = s.clock.local(s.appointment.start).date
+            _state.update {
+                result.fold(
+                    onSuccess = { docs ->
+                        val notes = docs.filter { d -> d.kind == DocumentCategory.APPOINTMENT_NOTE }
+                        val found =
+                            notes.firstOrNull { d -> d.appointmentId == s.appointment.appointmentId }
+                                ?: notes.firstOrNull { d -> d.appointmentId == null && d.day == day }
+                        it.copy(
+                            busy = false,
+                            summary = found,
+                            banner = if (found == null) CodeBanner(Res.string.noSummaryYet, error = false) else null,
+                        )
+                    },
+                    onFailure = { e ->
+                        it.copy(
+                            busy = false,
+                            banner = CodeBanner(e.toUserMessage(Res.string.failedToLoad), requestId = e.requestId),
+                        )
+                    },
+                )
+            }
+        }
+    }
+
     private companion object {
         val TICK = 30.seconds
         const val NO_SHOW = "NO_SHOW"
@@ -517,8 +564,8 @@ fun AppointmentPanelScreen(
             primary = { kind ->
                 when (kind) {
                     CtaKind.Start, CtaKind.Continue -> onStart(appointment)
-                    // The finished visit's own screen: its notes and its filed summary; never its call again.
-                    CtaKind.OpenSummary -> onStart(appointment.copy(videoFlag = false))
+                    // The finished visit's filed summary in the document viewer (flow 05/01 §4).
+                    CtaKind.OpenSummary -> viewModel.openSummary()
                     CtaKind.Ended -> Unit
                 }
             },
@@ -533,6 +580,12 @@ fun AppointmentPanelScreen(
             patient = onOpenPatient,
         ),
     )
+    state.summary?.let { d ->
+        LaunchedEffect(d) {
+            viewModel.ui { it.copy(summary = null) }
+            appointment.patientId?.let { onOpenDocument(it, d) }
+        }
+    }
     if (briefingOpen) {
         BriefingSheet(
             appointment.appointmentId,
@@ -742,6 +795,7 @@ private fun ActionBox(
             { actions.primary(cta.kind) },
             Modifier.fillMaxWidth(),
             enabled = cta.enabled,
+            loading = state.busy && cta.kind == CtaKind.OpenSummary,
         )
         cta.hint?.let { hint ->
             Text(

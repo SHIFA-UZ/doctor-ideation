@@ -707,4 +707,7 @@ Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appo
   photo add or remove, and the footer offers Open Summary (this session's summary, or the patient's APPOINTMENT_NOTE
   with this visit's id). Retry summary and opening documents still work. The backend still accepts notes on a
   completed visit (BE-44).
-
+- **Open Summary opens the summary (UIT B59, flow 05/01 §4-5).** Appointment details' Open Summary reads the patient's
+  documents and opens the APPOINTMENT_NOTE filed for this visit (by its `appointmentId`; an older one without an id by
+  the visit's day) in the document viewer, with a spinner meanwhile; none says "No saved appointment documentation
+  found." It no longer opens the workspace (`AppointmentPanelViewModel.openSummary`).
