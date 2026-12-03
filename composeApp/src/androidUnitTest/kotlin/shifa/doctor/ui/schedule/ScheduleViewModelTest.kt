@@ -287,6 +287,18 @@ class ScheduleViewModelTest {
     }
 
     @Test
+    fun `extra hours open after today's saved weekly hours`() {
+        val classToTest = opened()
+        classToTest.openDateHours() // Wednesday has no hours: 09-17
+        assertThat(classToTest.state.value.dateDraft?.hours).isEqualTo(RangeDraft(9 * 60, 17 * 60, 30))
+        // Today (Wednesday, inside the period) works 09-17: the sheet must not open on an overlap (B25).
+        classToTest.ui { it.copy(saved = it.saved!!.with(3, listOf(TimeRange(t("09:00"), t("17:00"), 30)))) }
+        classToTest.openDateHours()
+        assertThat(classToTest.state.value.dateDraft?.hours).isEqualTo(RangeDraft(17 * 60, 21 * 60, 30))
+        assertThat(classToTest.state.value.dateProblem).isNull()
+    }
+
+    @Test
     fun `extra hours over the saved weekly hours are refused before anything is sent`() {
         val classToTest = opened()
         classToTest.openDateHours()

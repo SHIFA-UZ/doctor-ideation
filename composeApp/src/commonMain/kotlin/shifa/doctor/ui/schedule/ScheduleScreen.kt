@@ -37,6 +37,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.StringResource
 import shifa.doctor.data.api.requestId
@@ -526,10 +527,17 @@ class ScheduleViewModel(
         }
     }
 
+    /** Today's hours start after today's saved weekly hours, so the sheet doesn't open on an overlap (B25). */
     fun openDateHours() =
         _state.update { s ->
             val today = s.clock.today()
-            s.copy(dateDraft = DateHoursDraft(today, today))
+            val weekly =
+                if (s.periodSpans.any { (f, u) -> today in f..u }) {
+                    (s.saved ?: s.week).ranges(today.dayOfWeek.isoDayNumber)
+                } else {
+                    emptyList()
+                }
+            s.copy(dateDraft = DateHoursDraft(today, today, nextDraft(weekly, RangeDraft().slotMinutes)))
         }
 
     /** No edits while the hours are being sent (the request carries what was there). */
@@ -745,18 +753,7 @@ fun ScheduleContent(
     state.dateDraft?.let { DateHoursSheet(state, it, actions) }
     state.dateToDelete?.let { r ->
         val close = { actions.ui { it.copy(dateToDelete = null) } }
-        ProfileSheet(close) {
-            ShifaDialogSheet(
-                tr(Res.string.dateHoursRemoveTitle),
-                tr(Res.string.remove),
-                actions.deleteDateHours,
-                body = tr(Res.string.dateHoursRemoveBody, dateSpan(r), hours(r)),
-                tone = DialogTone.Destructive,
-                icon = Res.drawable.ic_trash_22,
-                cancelText = tr(Res.string.cancel),
-                onCancel = close,
-            )
-        }
+        ProfileSheet(close) { RemoveDateHoursTray(r, actions.deleteDateHours, close) }
     }
     if (state.askDiscard) {
         DiscardChangesSheet(actions.discard, {
@@ -925,6 +922,23 @@ private fun DateHours(
         )
     }
 }
+
+/** "Remove extra hours?" before the trash deletes them (B28). */
+@Composable
+internal fun RemoveDateHoursTray(
+    r: DateSpecificRuleDto,
+    onRemove: () -> Unit,
+    onCancel: () -> Unit,
+) = ShifaDialogSheet(
+    tr(Res.string.dateHoursRemoveTitle),
+    tr(Res.string.remove),
+    onRemove,
+    body = tr(Res.string.dateHoursRemoveBody, dateSpan(r), hours(r)),
+    tone = DialogTone.Destructive,
+    icon = Res.drawable.ic_trash_22,
+    cancelText = tr(Res.string.cancel),
+    onCancel = onCancel,
+)
 
 /** "27 December 2026", or "27 December 2026 – 29 December 2026" for a span. */
 @Composable

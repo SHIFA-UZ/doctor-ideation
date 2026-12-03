@@ -683,23 +683,24 @@ internal fun AgendaRow(
                 overflow = TextOverflow.Ellipsis,
             )
             val place = place(entry)
-            // Compact: one line with the place, the status and (video, pay in clinic) the payment, like the board's summary.
+            // Compact: the status, (video, pay in clinic) the payment and the place, like the board's summary.
+            // The states come first and the line may wrap once, so a long place or locale cuts the place, never a state.
             val summary =
                 listOfNotNull(
-                    place,
                     (entry as? CalendarEntry.Appointment)?.let { status(it.status)?.first },
                     (entry as? CalendarEntry.Appointment)?.takeIf { it.showsPayment }?.let {
                         payment(
                             it.paymentStatus,
                         )?.first
                     },
+                    place,
                 ).joinToString(" · ").ifEmpty { null }
             if (!details && summary != null) {
                 Text(
                     summary,
                     style = ShifaTextStyles.metaSmall(),
                     color = ShifaColors.Text.Secondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

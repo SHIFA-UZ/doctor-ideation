@@ -93,3 +93,14 @@ internal fun ScheduleYearAheadPreview() =
             ScheduleActions(),
         )
     }
+
+// B28: the trash on extra hours asks first.
+@Composable
+internal fun RemoveDateHoursPreview() =
+    shifa.doctor.ui.theme.Gallery(background = shifa.doctor.ui.theme.ShifaColors.Bg.Overlay) {
+        RemoveDateHoursTray(
+            shifa.doctor.data.model.DateSpecificRuleDto("2026-12-27", "2026-12-29", "10:00", "14:00", 30, 1, 7),
+            {},
+            {},
+        )
+    }

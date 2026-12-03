@@ -325,7 +325,8 @@ Built 2026-11-07 (backend branch `feature/doctor-app-second-round`). Board DaVis
 
 - **Status chips (B90):** `status()` follows the board DaApp tones (requested info, confirmed brand, in progress solid,
   completed muted, cancelled error, no-show warning); flow 04/02 §3's colour table is marked superseded. Payment chips
-  say "No payment needed" / "Payment pending" / "Payment failed" (B158).
+  say "No payment needed" / "Payment pending" / "Payment failed" (B158). The compact agenda row lists status and
+  payment before the place and may wrap once, so a long place or locale cuts the place, never a state.
 - **Block time (B24, B142):** Day and Hours both name the blocked day; the notify hint shows only with "Cancel
   overlapping"; the button turns red with "Block {n} appointments and time" when it will cancel (flow 04/09 target).
 - **Adjust duration (B65):** a visit without a location (video) chains the free slots of the location that starts at

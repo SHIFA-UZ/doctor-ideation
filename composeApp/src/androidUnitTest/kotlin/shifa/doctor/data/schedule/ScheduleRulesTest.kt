@@ -101,6 +101,8 @@ class ScheduleRulesTest {
         assertThat(nextFreeRange(listOf(r("09:00", "17:00"), r("08:00", "12:00")), 15)).isEqualTo(r("17:00", "21:00"))
         assertThat(nextFreeRange(listOf(r("09:00", "21:10")), 15)).isEqualTo(r("21:15", "23:45")) // on the quarter
         assertThat(nextFreeRange(listOf(r("18:00", "23:45")), 15)).isEqualTo(r("09:00", "17:00")) // no room left
+        // 23:30–23:45 is shorter than one 30-minute slot (B29).
+        assertThat(nextFreeRange(listOf(r("18:00", "23:30")), 30)).isEqualTo(TimeRange(t("09:00"), t("17:00"), 30))
     }
 
     @Test

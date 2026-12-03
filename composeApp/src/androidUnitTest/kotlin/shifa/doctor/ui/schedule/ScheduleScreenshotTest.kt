@@ -24,4 +24,7 @@ class ScheduleScreenshotTest {
     @Test
     @Config(qualifiers = "w402dp-h1200dp-xhdpi")
     fun yearAhead() = captureRoboImage("screenshots/Schedule_yearAhead.png") { ScheduleYearAheadPreview() }
+
+    @Test
+    fun removeDateHours() = captureRoboImage("screenshots/Schedule_removeDateHours.png") { RemoveDateHoursPreview() }
 }

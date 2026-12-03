@@ -139,7 +139,10 @@ Built 2026-11-04. Flow `04/13` §3 (the address block) with `08/04-map-pin-picke
   weekly hours (dates inside a validity period) and the location's other extra hours, like the backend's
   `validateNoOverrides`; an overlap shows inline with Add off. The trash asks "Remove extra hours?" and is labelled
   with the date; adding and removing raise a success notice. Overlaps with another location's hours still come back
-  as the backend's plain 400 ("Couldn't save these hours.").
-- **Day sheet (B29):** `nextFreeRange` starts the next range at the end of the day's last one (four hours, by 23:45).
-- **Tests:** `ScheduleViewModelTest` (+4), `ScheduleRulesTest` (+2).
+  as the backend's plain 400 ("Couldn't save these hours."). The sheet opens with `nextFreeRange` over today's saved
+  weekly hours, so it doesn't start on an overlap. The confirmation has a preview and the `Schedule_removeDateHours`
+  golden.
+- **Day sheet (B29):** `nextFreeRange` starts the next range at the end of the day's last one (four hours, by 23:45),
+  or falls back to 09:00–17:00 when less than one slot is left.
+- **Tests:** `ScheduleViewModelTest` (+5), `ScheduleRulesTest` (+2).
 
