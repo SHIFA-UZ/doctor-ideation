@@ -482,8 +482,8 @@
   },
   "blockWithAppointments": {
     "en": {
-      "one": "Block {count} appointment and time",
-      "other": "Block {count} appointments and time"
+      "one": "Block time and cancel {count} appointment",
+      "other": "Block time and cancel {count} appointments"
     },
     "ru": {
       "few": "Заблокировать время и {count} записи",

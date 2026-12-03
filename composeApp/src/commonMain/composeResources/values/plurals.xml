@@ -14,8 +14,8 @@
         <item quantity="other">%1$s appointments will be cancelled.</item>
     </plurals>
     <plurals name="blockWithAppointments">
-        <item quantity="one">Block %1$s appointment and time</item>
-        <item quantity="other">Block %1$s appointments and time</item>
+        <item quantity="one">Block time and cancel %1$s appointment</item>
+        <item quantity="other">Block time and cancel %1$s appointments</item>
     </plurals>
     <plurals name="briefingAppointments">
         <item quantity="one">%1$s appointment</item>
