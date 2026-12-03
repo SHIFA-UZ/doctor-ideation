@@ -317,7 +317,14 @@ internal fun CardBody(
     color: Color = ShifaColors.Text.Primary,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     maxLines: Int = 1,
-) = Text(text, Modifier.lineBox(style), style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+) = Text(
+    text,
+    Modifier.lineBox(style),
+    style = style,
+    color = color,
+    maxLines = maxLines,
+    overflow = TextOverflow.Ellipsis,
+)
 
 @Composable
 internal fun MetaRow(
