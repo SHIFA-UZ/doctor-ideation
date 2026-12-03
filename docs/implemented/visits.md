@@ -73,8 +73,8 @@ Built 2026-11-04. Spec 05 §2.2, flow 05/05, ticket APPT-03. No screen yet (APPT
   saving stays unsaved and is saved by its own timer; a failed save keeps the text, marks it unsaved and says "Couldn't save the
   notes. They stay here; try again." Blank text isn't sent: the backend ignores it, so notes **can't be emptied**
   once saved (the backend keeps one manual note per visit and updates it).
-- **Hydration:** the doctor's earlier notes (manual, joined) fill the free notes once, only while all five fields
-  are empty; an edit before they arrive wins. A failed read says "Could not load earlier notes" (Flutter: silent).
+- **Hydration:** the doctor's earlier notes (manual, joined) fill the fields once (`SoapNotes.parse`, the inverse of
+  `body()`: labelled sections back into S/O/A/P, the rest into the free notes), only while all five fields are empty; an edit before they arrive wins. A failed read says "Could not load earlier notes" (Flutter: silent).
 - **Helpers and drafts:** `append` adds a helper's text after a blank line; `confirm` / `discard` a Shifa AI draft,
   one at a time per draft, then the notes and drafts are read again (only the newest read may write the lists).
 - **Tests:** `VisitNotesTest` (5: hydrate once and never over typing; one save 2 s after the last edit with the
@@ -711,3 +711,7 @@ Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appo
   documents and opens the APPOINTMENT_NOTE filed for this visit (by its `appointmentId`; an older one without an id by
   the visit's day) in the document viewer, with a spinner meanwhile; none says "No saved appointment documentation
   found." It no longer opens the workspace (`AppointmentPanelViewModel.openSummary`).
+- **SOAP reads back into its fields (UIT B63).** A saved note's "Subjective / Objective / Assessment / Plan" sections
+  (in the app's language) reopen in their fields and the SOAP section opens, so editing one no longer saves a second
+  heading. Free notes saved after the last section read back inside that field (nothing is lost or doubled); a note
+  with no label stays in the free notes.

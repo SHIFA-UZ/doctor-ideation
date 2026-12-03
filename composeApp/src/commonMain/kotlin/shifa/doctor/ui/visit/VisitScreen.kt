@@ -1175,6 +1175,12 @@ private fun General(
         }
         return
     }
+    // A saved note with SOAP sections opens with them shown (they read back into their fields).
+    LaunchedEffect(notes.notes != null) {
+        if (listOf(text.subjective, text.objective, text.assessment, text.plan).any { it.isNotBlank() }) {
+            actions.ui { it.copy(soapOpen = true) }
+        }
+    }
     // A SOAP field recording keeps the section open (flow 05/05 §8: its pill would go with it).
     val recordingSoap =
         LocalDictation.current?.state?.collectAsStateWithLifecycle()?.value?.field?.startsWith("soap-") == true

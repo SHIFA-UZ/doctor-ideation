@@ -55,7 +55,7 @@ stateDiagram-v2
 ```
 
 ## 6. Screen states
-- **First load:** fields render empty immediately; when server notes arrive and the free field is still empty, it is filled once (no flicker: hydrate before first paint when cached).
+- **First load:** fields render empty immediately; when server notes arrive and the free field is still empty, it is filled once (no flicker: hydrate before first paint when cached). The saved body's labelled sections go back into their SOAP fields and the section opens (2026-12-03); text before the first label is the free notes.
 - **Empty:** placeholders only; SOAP collapsed.
 - **Error on load:** notes fetch failure is silent (treated as no notes); target: small inline "Could not load earlier notes · Retry" under the field.
 - **Offline:** typing works; mic tap → banner "You are offline — dictation needs a connection"; drafts kept locally (target).

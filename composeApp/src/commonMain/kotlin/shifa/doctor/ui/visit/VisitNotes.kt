@@ -57,6 +57,41 @@ data class SoapNotes(
                 labels.plan to plan,
             ).filter { it.second.isNotBlank() }.map { (label, text) -> "$label\n${text.trim()}" } + free.trim()
         ).filter { it.isNotEmpty() }.joinToString("\n\n")
+
+    companion object {
+        /**
+         * The inverse of [body], for a saved note read back: a line that is exactly a label, first or after a blank
+         * line, in S-O-A-P order and once each, starts that field; text before the first label is the free notes. With
+         * no label (another language, an AI note, an older note) it is all free notes, as before.
+         *
+         * ponytail: free notes saved after the last SOAP field read back inside that field (body() puts them last and
+         * nothing marks where they start); nothing is lost or doubled. A marker in body() would end that.
+         */
+        fun parse(
+            text: String,
+            labels: SoapLabels,
+        ): SoapNotes {
+            val names = listOf(labels.subjective, labels.objective, labels.assessment, labels.plan)
+            val lines = text.lines()
+            // 0-3 the SOAP fields, 4 the free notes before the first label.
+            val parts = List(5) { mutableListOf<String>() }
+            var at = 4
+            var next = 0
+            lines.forEachIndexed { i, line ->
+                val k = names.indexOf(line.trim())
+                if (k >= next && (i == 0 || lines[i - 1].isBlank())) {
+                    at = k
+                    next = k + 1
+                } else {
+                    parts[at] += line
+                }
+            }
+            if (next == 0) return SoapNotes(free = text)
+
+            fun part(i: Int) = parts[i].joinToString("\n").trim()
+            return SoapNotes(part(0), part(1), part(2), part(3), part(4))
+        }
+    }
 }
 
 data class VisitNotesState(
@@ -79,9 +114,9 @@ data class VisitNotesState(
  * A visit's General-mode notes (APPT-03, spec 05 §2.2, flow 05/05), owned by the visit's ViewModel in its [scope].
  * The text is saved [debounce] after the last edit and when the screen leaves ([flush]); Flutter saved only on leave,
  * mode switch or End, so a crash lost the visit's notes. The backend keeps one manual note per visit and updates it,
- * and ignores blank text (so the notes can't be emptied). The doctor's earlier notes fill the free notes once, and
- * only while everything is still empty. Shifa AI's drafts are saved as a note or dropped, then both lists are read
- * again.
+ * and ignores blank text (so the notes can't be emptied). The doctor's earlier notes fill the fields once
+ * ([SoapNotes.parse]), and only while everything is still empty. Shifa AI's drafts are saved as a note or dropped, then
+ * both lists are read again.
  */
 class VisitNotes(
     private val appointmentId: Long,
@@ -129,7 +164,7 @@ class VisitNotes(
                 s.copy(
                     notes = notes.getOrNull() ?: s.notes,
                     drafts = draftList.getOrNull() ?: s.drafts,
-                    text = if (fill) s.text.copy(free = manual) else s.text,
+                    text = if (fill) SoapNotes.parse(manual, labels) else s.text,
                     loadError =
                         failure?.let {
                             CodeBanner(it.toUserMessage(Res.string.couldNotLoadEarlierNotes), requestId = it.requestId)
