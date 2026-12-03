@@ -1,5 +1,6 @@
 package shifa.doctor.ui.widgets
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaShadow
@@ -134,20 +136,8 @@ fun UnderlineTabs(
         modifier
             .fillMaxWidth()
             // `.dr-underline--fade`: the right 40 fade out while more tabs lie beyond the edge.
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                if (scroll.canScrollForward) {
-                    drawRect(
-                        Brush.horizontalGradient(
-                            listOf(Color.Black, Color.Transparent),
-                            startX = size.width - fade,
-                            endX = size.width,
-                        ),
-                        blendMode = BlendMode.DstIn,
-                    )
-                }
-            }.drawBehind {
+            .fadeScrollEdges(scroll, ShifaSize.S40, start = false)
+            .drawBehind {
                 val h = ShifaSize.S2.toPx()
                 drawRect(rail, Offset(0f, size.height - h), Size(size.width, h))
             }.horizontalScroll(scroll),
@@ -200,4 +190,33 @@ private fun Count(
         style = MaterialTheme.typography.labelSmall,
         color = if (selected) ShifaColors.Text.Primary else ShifaColors.Text.Secondary,
     )
+}
+
+/**
+ * Fades the start (with [start]) and end edge of a sideways-scrolling row by [width] while there is more content beyond
+ * it.
+ */
+internal fun Modifier.fadeScrollEdges(
+    scroll: ScrollState,
+    width: Dp = ShifaSize.S24,
+    start: Boolean = true,
+) = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+    drawContent()
+    val fade = width.toPx()
+    if (start && scroll.canScrollBackward) {
+        drawRect(
+            Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), endX = fade),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+    if (scroll.canScrollForward) {
+        drawRect(
+            Brush.horizontalGradient(
+                listOf(Color.Black, Color.Transparent),
+                startX = size.width - fade,
+                endX = size.width,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
 }

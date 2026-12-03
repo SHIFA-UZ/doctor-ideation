@@ -51,6 +51,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -328,11 +329,14 @@ internal fun ShellActions.openOverHome(
         is NotificationGo.Partnership -> push(ShellRoute.Partnership(go.id, opened))
         is NotificationGo.Task -> push(ShellRoute.Task(go.id, opened))
         NotificationGo.Inbox -> select(ShellTab.Notifications)
-        is NotificationGo.CalendarDay -> {
-            CalendarFocus.day.value = go.date
-            openCalendar()
-        }
+        is NotificationGo.CalendarDay -> openCalendarDay(go.date)
     }
+}
+
+/** NOTIF-02: the Calendar tab on [date]. */
+internal fun ShellActions.openCalendarDay(date: LocalDate) {
+    CalendarFocus.day.value = date
+    openCalendar()
 }
 
 class ShellActions(
@@ -362,25 +366,20 @@ class ShellActions(
 private const val INTELLIGENCE_KEY = "intelligence"
 
 private fun routeKey(
-    tab: ShellTab,
+    prefix: String,
     depth: Int,
     route: ShellRoute,
-) = "${tab.key}/$depth/$route"
-
-private fun overIntelligenceKey(
-    depth: Int,
-    route: ShellRoute,
-) = "$INTELLIGENCE_KEY/$depth/$route"
+) = "$prefix/$depth/$route"
 
 /** The keys of every screen still on a stack; the rest are closed and lose their saved state. */
 internal fun ShellUiState.liveKeys(): Set<String> =
     buildSet {
         ShellTab.entries.forEach { t ->
-            (stacks[t] ?: listOf(ShellRoute.Root(t))).forEachIndexed { i, r -> add(routeKey(t, i + 1, r)) }
+            (stacks[t] ?: listOf(ShellRoute.Root(t))).forEachIndexed { i, r -> add(routeKey(t.key, i + 1, r)) }
         }
         if (intelligence) {
             add(INTELLIGENCE_KEY)
-            overIntelligence.forEachIndexed { i, r -> add(overIntelligenceKey(i + 1, r)) }
+            overIntelligence.forEachIndexed { i, r -> add(routeKey(INTELLIGENCE_KEY, i + 1, r)) }
         }
     }
 
@@ -455,7 +454,7 @@ fun MainScreenContent(
                                 if (state.intelligence && overIntelligence != null) {
                                     // A visit or document opened from Intelligence (INTEL-07/08); Back returns to the thread.
                                     saved.SaveableStateProvider(
-                                        overIntelligenceKey(state.overIntelligence.size, overIntelligence),
+                                        routeKey(INTELLIGENCE_KEY, state.overIntelligence.size, overIntelligence),
                                     ) {
                                         route(overIntelligence)
                                     }
@@ -465,7 +464,9 @@ fun MainScreenContent(
                                     // screen opened from it is on top.
                                     saved.SaveableStateProvider(INTELLIGENCE_KEY) { intelligence() }
                                 } else {
-                                    saved.SaveableStateProvider(routeKey(state.tab, state.stack.size, state.route)) {
+                                    saved.SaveableStateProvider(
+                                        routeKey(state.tab.key, state.stack.size, state.route),
+                                    ) {
                                         route(state.route)
                                     }
                                 }
@@ -655,17 +656,11 @@ private fun RouteContent(
                             is NotificationGo.Task -> actions.openTask(go.id, opened)
                             // Never from the inbox itself.
                             NotificationGo.Inbox -> Unit
-                            is NotificationGo.CalendarDay -> {
-                                CalendarFocus.day.value = go.date
-                                actions.openCalendar()
-                            }
+                            is NotificationGo.CalendarDay -> actions.openCalendarDay(go.date)
                         }
                     },
                     onSettings = { actions.push(ShellRoute.Profile(ProfileSection.Settings)) },
-                    onCalendar = { day ->
-                        CalendarFocus.day.value = day
-                        actions.openCalendar()
-                    },
+                    onCalendar = actions::openCalendarDay,
                 )
             } else if (route.tab == ShellTab.Chat) {
                 // CHAT-02: doctors and clinic staff alike (chat has no tier gate).

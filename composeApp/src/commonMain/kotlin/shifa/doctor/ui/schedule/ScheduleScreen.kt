@@ -37,7 +37,6 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.StringResource
 import shifa.doctor.data.api.requestId
@@ -531,12 +530,7 @@ class ScheduleViewModel(
     fun openDateHours() =
         _state.update { s ->
             val today = s.clock.today()
-            val weekly =
-                if (s.periodSpans.any { (f, u) -> today in f..u }) {
-                    (s.saved ?: s.week).ranges(today.dayOfWeek.isoDayNumber)
-                } else {
-                    emptyList()
-                }
+            val weekly = (s.saved ?: s.week).rangesOn(today, s.periodSpans)
             s.copy(dateDraft = DateHoursDraft(today, today, nextDraft(weekly, RangeDraft().slotMinutes)))
         }
 
@@ -572,13 +566,7 @@ class ScheduleViewModel(
                     tracker.track(CalendarEvents.ScheduleDateHoursAdded(d.from.daysUntil(d.to) + 1))
                     calendar.invalidateAll()
                     val days =
-                        if (d.from == d.to) {
-                            displayDate(
-                                d.from,
-                            )
-                        } else {
-                            "${displayDate(d.from)} – ${displayDate(d.to)}"
-                        }
+                        if (d.from == d.to) displayDate(d.from) else "${displayDate(d.from)} – ${displayDate(d.to)}"
                     ShellNotice.pending.value = Notice(Res.string.dateHoursAdded, success = true, args = listOf(days))
                     _state.update { it.copy(dateBusy = false, dateDraft = null, dates = it.dates + saved) }
                 },

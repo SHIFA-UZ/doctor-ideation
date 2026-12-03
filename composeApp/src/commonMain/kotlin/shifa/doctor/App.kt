@@ -226,7 +226,7 @@ private fun AppScreens() {
                         })
                     }
                 Screen.SignIn ->
-                    ScopedViewModels(signIn) {
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides signIn) {
                         LoginScreen(
                             onSignedIn = { go(Screen.SignIn, Screen.Shell) },
                             onEmailSignIn = { screen = Screen.EmailEntry(EmailCodeMode.SignIn) },
@@ -311,16 +311,10 @@ private fun scopedOwner() =
         override val viewModelStore = ViewModelStore()
     }
 
-/**
- * A ViewModel store for what's inside, cleared when it leaves (a backend switch drops every ViewModel); with [owner],
- * that longer-lived store instead.
- */
+/** A ViewModel store for what's inside, cleared when it leaves (a backend switch drops every ViewModel). */
 @Composable
-internal fun ScopedViewModels(
-    owner: ViewModelStoreOwner? = null,
-    content: @Composable () -> Unit,
-) {
-    val scoped = remember { scopedOwner() }
-    DisposableEffect(scoped) { onDispose { scoped.viewModelStore.clear() } }
-    CompositionLocalProvider(LocalViewModelStoreOwner provides (owner ?: scoped), content = content)
+internal fun ScopedViewModels(content: @Composable () -> Unit) {
+    val owner = remember { scopedOwner() }
+    DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+    CompositionLocalProvider(LocalViewModelStoreOwner provides owner, content = content)
 }

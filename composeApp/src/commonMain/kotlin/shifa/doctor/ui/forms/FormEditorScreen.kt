@@ -1,6 +1,5 @@
 package shifa.doctor.ui.forms
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,12 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -168,6 +161,7 @@ import shifa.doctor.ui.widgets.ShifaSecondaryButton
 import shifa.doctor.ui.widgets.ShifaSubHeader
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.ui.widgets.TabItem
+import shifa.doctor.ui.widgets.fadeScrollEdges
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.tr
@@ -928,26 +922,3 @@ private fun ReturnVisitSheet(
 
 // The visit chart's tooth height; the 16-cell row scrolls sideways on a phone.
 private val CELL = ShifaSize.S40
-
-/** Fades the start or end edge of a sideways-scrolling row while there is more content beyond it. */
-private fun Modifier.fadeScrollEdges(scroll: ScrollState) =
-    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
-        drawContent()
-        val fade = ShifaSize.S24.toPx()
-        if (scroll.canScrollBackward) {
-            drawRect(
-                Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), endX = fade),
-                blendMode = BlendMode.DstIn,
-            )
-        }
-        if (scroll.canScrollForward) {
-            drawRect(
-                Brush.horizontalGradient(
-                    listOf(Color.Black, Color.Transparent),
-                    startX = size.width - fade,
-                    endX = size.width,
-                ),
-                blendMode = BlendMode.DstIn,
-            )
-        }
-    }

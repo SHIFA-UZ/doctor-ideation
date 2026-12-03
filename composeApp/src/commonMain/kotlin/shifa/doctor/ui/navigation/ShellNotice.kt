@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.update
 import org.jetbrains.compose.resources.StringResource
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.browserSiteSettings
+import shifa.doctor.ui.emailcode.SUCCESS_BANNER_MS
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.widgets.ShifaToast
 import shifa.doctor.ui.widgets.ToastTone
@@ -64,7 +65,7 @@ fun ShellNoticeToast(modifier: Modifier = Modifier) {
     LaunchedEffect(notice) {
         val n = notice ?: return@LaunchedEffect
         if (n.requestId != null) return@LaunchedEffect
-        delay(if (n.success) SUCCESS_MS else WARNING_MS)
+        delay(if (n.success) SUCCESS_BANNER_MS else WARNING_MS)
         ShellNotice.pending.compareAndSet(n, null)
     }
     AnimatedVisibility(
@@ -84,7 +85,6 @@ fun ShellNoticeToast(modifier: Modifier = Modifier) {
     }
 }
 
-private const val SUCCESS_MS = 4_000L
 private const val WARNING_MS = 6_000L
 private const val ENTER_MS = 200
 private const val EXIT_MS = 150

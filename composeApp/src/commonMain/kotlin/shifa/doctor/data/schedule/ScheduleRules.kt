@@ -27,6 +27,12 @@ data class WeeklySchedule(
 ) {
     fun ranges(weekday: Int): List<TimeRange> = days[weekday].orEmpty()
 
+    /** The weekly hours on [day]: they apply only inside a saved period ([periods]). */
+    fun rangesOn(
+        day: LocalDate,
+        periods: List<Pair<LocalDate, LocalDate>>,
+    ): List<TimeRange> = if (periods.any { (f, u) -> day in f..u }) ranges(day.dayOfWeek.isoDayNumber) else emptyList()
+
     fun with(
         weekday: Int,
         ranges: List<TimeRange>,
@@ -117,7 +123,7 @@ fun dateHoursProblem(
         }
     var day = from
     while (day <= to) {
-        val weekly = if (periods.any { (f, u) -> day in f..u }) week.ranges(day.dayOfWeek.isoDayNumber) else emptyList()
+        val weekly = week.rangesOn(day, periods)
         rangeProblem(range, weekly + extra.filter { day in it.first }.map { it.second })?.let { return it }
         day = day.plus(DatePeriod(days = 1))
     }

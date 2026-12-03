@@ -25,6 +25,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.ktor.http.URLBuilder
+import io.ktor.http.encodedPath
 import shifa.doctor.data.debug.BackendChoice
 import shifa.doctor.data.debug.DemoMode
 import shifa.doctor.data.profile.profileRepository
@@ -84,18 +86,12 @@ fun legalUrl(
     url: String,
     lang: String,
 ): String {
-    val hash = url.indexOf('#').takeIf { it >= 0 } ?: url.length
-    val base = url.substring(0, hash)
-    val path = base.substringAfter("://")
-    val host = path.substringBefore('/').substringBefore('?').substringBefore(':').lowercase()
-    if ((host != "shifa.uz" && !host.endsWith(".shifa.uz")) || Regex("[?&]lang=").containsMatchIn(base)) return url
-    val join =
-        when {
-            '?' in base -> "&"
-            '/' in path -> "?"
-            else -> "/?"
-        }
-    return "$base${join}lang=$lang${url.substring(hash)}"
+    val u = runCatching { URLBuilder(url) }.getOrNull() ?: return url
+    val host = u.host.lowercase()
+    if ((host != "shifa.uz" && !host.endsWith(".shifa.uz")) || "lang" in u.parameters) return url
+    if (u.encodedPath.isEmpty()) u.encodedPath = "/"
+    u.parameters.append("lang", lang)
+    return u.buildString()
 }
 
 /**
