@@ -47,6 +47,8 @@ internal fun ToastsPreview() =
         ShifaToast(BODY, tone = ToastTone.Err, action = "Retry")
         ShifaToast("Payment reminder sent.", tone = ToastTone.Info, action = "Undo", onClose = {})
         ShifaToast("Two slots overlap a block.", tone = ToastTone.Warn)
+        // The shell notice of a failed call: the request id under the message.
+        ShifaToast("Could not save. Try again.", tone = ToastTone.Warn, onClose = {}, detail = "req-7f3a91c2")
     }
 
 // `.dr-empty` and the skeleton family.

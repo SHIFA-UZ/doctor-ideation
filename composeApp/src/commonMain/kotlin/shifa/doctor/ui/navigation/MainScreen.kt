@@ -409,7 +409,6 @@ fun MainScreenContent(
                 ) {
                     CompositionLocalProvider(LocalWideLayout provides wide) {
                         Column(Modifier.fillMaxSize()) {
-                            ShellNoticeBanner()
                             // Each route keeps its own UI state (scroll, fields) while another tab or screen is shown (flow 01/16 §5).
                             val saved = rememberSaveableStateHolder()
                             Box(Modifier.weight(1f)) {
@@ -478,6 +477,8 @@ fun MainScreenContent(
                                 .padding(horizontal = ShifaSpacing.Inset.Md, vertical = ShifaSpacing.Inset.Xs),
                     )
                 }
+                // Over the page, never in its flow (`.dr-toast`): the header stays where it is.
+                ShellNoticeToast(Modifier.align(Alignment.TopCenter))
             }
         }
     }

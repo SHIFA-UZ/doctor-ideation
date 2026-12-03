@@ -78,6 +78,8 @@ fun ShifaToast(
     action: String? = null,
     onAction: () -> Unit = {},
     onClose: (() -> Unit)? = null,
+    // A failed call's request id under the message, for support.
+    detail: String? = null,
 ) {
     val (icon, tint) =
         when (tone) {
@@ -99,7 +101,10 @@ fun ShifaToast(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(painterResource(icon), null, tint = tint)
-        Text(message, Modifier.weight(1f), style = ShifaTextStyles.dialogBody(), color = ShifaColors.Text.Inverse)
+        Column(Modifier.weight(1f)) {
+            Text(message, style = ShifaTextStyles.dialogBody(), color = ShifaColors.Text.Inverse)
+            detail?.let { Text(it, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Alpha.White70) }
+        }
         action?.let {
             Box(
                 Modifier

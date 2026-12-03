@@ -1,7 +1,5 @@
 package shifa.doctor.ui.widgets
 
-import android.content.ComponentName
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.input.key.Key
@@ -17,9 +15,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import shifa.doctor.registerComposeHost
 import shifa.doctor.ui.theme.PreviewTheme
 
 @OptIn(ExperimentalTestApi::class)
@@ -27,10 +24,7 @@ import shifa.doctor.ui.theme.PreviewTheme
 @Config(sdk = [33])
 class DialogSheetTest {
     @Before
-    fun registerHostActivity() {
-        val app = RuntimeEnvironment.getApplication()
-        shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
-    }
+    fun registerHost() = registerComposeHost()
 
     @Test
     fun `a destructive question gets Cancel when the caller names no label`() =
