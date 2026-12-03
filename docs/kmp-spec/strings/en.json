@@ -2980,5 +2980,7 @@
   "locationUnavailable": "Couldn't get your location. Allow location access for Shifa in Settings, or tap the map.",
   "startOpensHint": "You can start 30 minutes before the appointment.",
   "aboutSupport": "Support",
-  "aboutContactSupport": "Contact support"
+  "aboutContactSupport": "Contact support",
+  "uploadedByDoctor": "Uploaded by the doctor",
+  "visitBriefingNoBriefing": "No AI briefing for this visit."
 }

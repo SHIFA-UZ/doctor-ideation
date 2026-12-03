@@ -544,7 +544,7 @@ internal fun DentalServicesSheetPreview() = PreviewTheme { DentalServicesSheet("
 @Composable
 internal fun VisitStaffPreview() = PreviewTheme { StaffCannotRunVisits {} }
 
-// APPT-06: a ready briefing with its meta line, the attached original, Copy.
+// APPT-06: a ready briefing with its meta line, the attached originals by who uploaded them (UIT B60), Copy.
 @Composable
 internal fun BriefingReadyPreview() =
     PreviewTheme {
@@ -559,7 +559,22 @@ internal fun BriefingReadyPreview() =
                 ),
                 documents =
                     listOf(
-                        PatientDocument(5, "Complete blood count", "2026-10-22", url = "f", category = "BLOOD_TEST"),
+                        PatientDocument(
+                            5,
+                            "Complete blood count",
+                            "2026-10-22",
+                            url = "f",
+                            creatorLabel = "Dilnoza Rahimova",
+                            category = "BLOOD_TEST",
+                            uploadedByPatient = true,
+                        ),
+                        PatientDocument(
+                            6,
+                            "Appointment documentation",
+                            "2026-11-04",
+                            url = "f",
+                            category = "APPOINTMENT_NOTE",
+                        ),
                     ),
             ),
             false,

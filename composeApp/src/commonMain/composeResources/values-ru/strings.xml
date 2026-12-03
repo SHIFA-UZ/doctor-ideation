@@ -2835,6 +2835,7 @@
     <string name="uploadPhoto">Загрузить фото</string>
     <string name="uploaded">загружено</string>
     <string name="uploadedBy">Загружено</string>
+    <string name="uploadedByDoctor">Загружено врачом</string>
     <string name="uploadedByName">Загрузил(а): %1$s</string>
     <string name="uploading">Загрузка...</string>
     <string name="uploadingFile">Загрузка файла...</string>
@@ -2886,6 +2887,7 @@
     <string name="visitBriefingDisclaimer">Сводка ИИ — сверьте с оригиналами.</string>
     <string name="visitBriefingEmpty">Документов или брифинга пока нет.</string>
     <string name="visitBriefingFailed">Не удалось создать брифинг визита.</string>
+    <string name="visitBriefingNoBriefing">Для этого визита нет сводки ИИ.</string>
     <string name="visitBriefingPending">Формируется брифинг по прикреплённым документам…</string>
     <string name="visitBriefingRowFailed">Не удалось создать · Повторить</string>
     <string name="visitBriefingStillGenerating">Ещё создаётся — можно закрыть и вернуться позже.</string>

@@ -4,6 +4,9 @@
     <plurals name="aiInsightNotifications">
         <item quantity="other">%1$s ta element sizning e'tiboringizni talab qiladi.</item>
     </plurals>
+    <plurals name="attachedDocumentsCount">
+        <item quantity="other">%1$s ta biriktirilgan hujjat</item>
+    </plurals>
     <plurals name="attemptsLeft">
         <item quantity="other">%1$s ta urinish qoldi</item>
     </plurals>

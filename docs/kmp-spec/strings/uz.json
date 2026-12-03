@@ -2980,5 +2980,7 @@
   "locationUnavailable": "Joylashuvingizni aniqlab bo'lmadi. Sozlamalarda Shifa uchun joylashuvga ruxsat bering yoki xaritaga bosing.",
   "startOpensHint": "Qabulni 30 daqiqa oldin boshlash mumkin.",
   "aboutSupport": "Yordam",
-  "aboutContactSupport": "Yordam xizmatiga yozish"
+  "aboutContactSupport": "Yordam xizmatiga yozish",
+  "uploadedByDoctor": "Shifokor yuklagan",
+  "visitBriefingNoBriefing": "Bu tashrif uchun AI xulosasi yo'q."
 }

@@ -80,6 +80,7 @@ import shifa.doctor.generated.resources.appointmentCancelled
 import shifa.doctor.generated.resources.appointmentDetails
 import shifa.doctor.generated.resources.appointmentMoved
 import shifa.doctor.generated.resources.appointmentOver
+import shifa.doctor.generated.resources.attachedDocumentsCount
 import shifa.doctor.generated.resources.blockReason
 import shifa.doctor.generated.resources.bookingEndTime
 import shifa.doctor.generated.resources.cancelAppointment
@@ -117,8 +118,8 @@ import shifa.doctor.generated.resources.reschedule
 import shifa.doctor.generated.resources.saveFailed
 import shifa.doctor.generated.resources.startAnyway
 import shifa.doctor.generated.resources.startAppointment
-import shifa.doctor.generated.resources.unknownPatient
 import shifa.doctor.generated.resources.startOpensHint
+import shifa.doctor.generated.resources.unknownPatient
 import shifa.doctor.generated.resources.videoCall
 import shifa.doctor.generated.resources.videoEndedHint
 import shifa.doctor.generated.resources.videoStartHint
@@ -679,6 +680,13 @@ fun AppointmentPanel(
                             when (briefing) {
                                 "PENDING", "GENERATING" -> tr(Res.string.visitBriefingPending)
                                 "FAILED" -> tr(Res.string.visitBriefingRowFailed)
+                                // No briefing (UIT B60: the doctor's visit summary counts as attached): no "AI summary".
+                                null ->
+                                    trPlural(
+                                        Res.plurals.attachedDocumentsCount,
+                                        a.attachmentCount,
+                                        a.attachmentCount,
+                                    )
                                 else -> trPlural(Res.plurals.visitBriefingRowDocs, a.attachmentCount, a.attachmentCount)
                             },
                         divider = false,
@@ -816,6 +824,7 @@ private fun ActionBox(
                 tr(
                     when (hint) {
                         CtaHint.Past -> Res.string.pastAppointmentsCannotBeChanged
+                        CtaHint.TooEarly -> Res.string.startOpensHint
                         CtaHint.VideoTooEarly -> Res.string.videoStartHint
                         CtaHint.VideoEnded -> Res.string.videoEndedHint
                     },
@@ -824,7 +833,6 @@ private fun ActionBox(
                 color = ShifaColors.Text.Secondary,
             )
         }
-                        CtaHint.TooEarly -> Res.string.startOpensHint
     }
     if (state.changeable) {
         ShifaSecondaryButton(

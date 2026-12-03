@@ -5,6 +5,10 @@
         <item quantity="one">%1$s item requires your attention.</item>
         <item quantity="other">%1$s items require your attention.</item>
     </plurals>
+    <plurals name="attachedDocumentsCount">
+        <item quantity="one">%1$s attached document</item>
+        <item quantity="other">%1$s attached documents</item>
+    </plurals>
     <plurals name="attemptsLeft">
         <item quantity="one">%1$s attempt left</item>
         <item quantity="other">%1$s attempts left</item>

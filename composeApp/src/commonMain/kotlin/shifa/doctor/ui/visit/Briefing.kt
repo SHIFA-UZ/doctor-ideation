@@ -42,15 +42,19 @@ import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.attachedDocuments
 import shifa.doctor.generated.resources.copied
 import shifa.doctor.generated.resources.retryBriefing
+import shifa.doctor.generated.resources.uploadedByDoctor
+import shifa.doctor.generated.resources.uploadedByName
 import shifa.doctor.generated.resources.visitBriefingCopy
 import shifa.doctor.generated.resources.visitBriefingDisclaimer
 import shifa.doctor.generated.resources.visitBriefingEmpty
 import shifa.doctor.generated.resources.visitBriefingFailed
 import shifa.doctor.generated.resources.visitBriefingMeta
+import shifa.doctor.generated.resources.visitBriefingNoBriefing
 import shifa.doctor.generated.resources.visitBriefingPending
 import shifa.doctor.generated.resources.visitBriefingStillGenerating
 import shifa.doctor.generated.resources.visitBriefingSubtitle
 import shifa.doctor.generated.resources.visitBriefingTitle
+import shifa.doctor.ui.documents.creator
 import shifa.doctor.ui.profile.ProfileSheet
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaSize
@@ -124,10 +128,9 @@ class BriefingViewModel(
         patientId ?: return
         viewModelScope.launch {
             documents.list(patientId).getOrNull()?.let { all ->
-                // What the patient attached to this booking: never the doctor's own summary or in-visit uploads (UIT B60).
-                _state.update { s ->
-                    s.copy(documents = all.filter { it.appointmentId == appointmentId && it.uploadedByPatient })
-                }
+                // Everything filed with this booking, the doctor's visit summary too, each with who uploaded it (UIT B60,
+                // the owner's call 2026-12-03).
+                _state.update { s -> s.copy(documents = all.filter { it.appointmentId == appointmentId }) }
             }
         }
     }
@@ -254,7 +257,14 @@ internal fun BriefingTray(
                 )
             BriefingStatus.None ->
                 Text(
-                    tr(Res.string.visitBriefingEmpty),
+                    // With documents listed below, only the briefing is missing (UIT B60).
+                    tr(
+                        if (state.documents.isEmpty()) {
+                            Res.string.visitBriefingEmpty
+                        } else {
+                            Res.string.visitBriefingNoBriefing
+                        },
+                    ),
                     style = ShifaTextStyles.bodyText(),
                     color = ShifaColors.Text.Secondary,
                 )
@@ -281,18 +291,30 @@ internal fun BriefingTray(
                 color = ShifaColors.Text.Primary,
             )
             state.documents.forEach { d ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
-                ) {
-                    ShifaLink(d.title.ifBlank { "—" }, { openDocument(d) })
-                    d.day?.let {
-                        Text(
-                            displayDate(it),
-                            style = ShifaTextStyles.caption(),
-                            color = ShifaColors.Text.Secondary,
-                        )
+                Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
+                    ) {
+                        ShifaLink(d.title.ifBlank { "—" }, { openDocument(d) })
+                        d.day?.let {
+                            Text(
+                                displayDate(it),
+                                style = ShifaTextStyles.caption(),
+                                color = ShifaColors.Text.Secondary,
+                            )
+                        }
                     }
+                    // The patient's uploads under their name, the rest (the visit summary) as the doctor's (UIT B60).
+                    Text(
+                        if (d.uploadedByPatient) {
+                            tr(Res.string.uploadedByName, creator(d.creatorLabel))
+                        } else {
+                            tr(Res.string.uploadedByDoctor)
+                        },
+                        style = ShifaTextStyles.caption(),
+                        color = ShifaColors.Text.Secondary,
+                    )
                 }
             }
         }

@@ -2835,6 +2835,7 @@
     <string name="uploadPhoto">Rasm yuklash</string>
     <string name="uploaded">yuklandi</string>
     <string name="uploadedBy">Yuklangan</string>
+    <string name="uploadedByDoctor">Shifokor yuklagan</string>
     <string name="uploadedByName">Yukladi: %1$s</string>
     <string name="uploading">Yuklanmoqda...</string>
     <string name="uploadingFile">Fayl yuklanmoqda...</string>
@@ -2886,6 +2887,7 @@
     <string name="visitBriefingDisclaimer">AI xulosasi — asl hujjatlar bilan tekshiring.</string>
     <string name="visitBriefingEmpty">Hali hujjat yoki brifing yo‘q.</string>
     <string name="visitBriefingFailed">Tashrif brifingini yaratib bo‘lmadi.</string>
+    <string name="visitBriefingNoBriefing">Bu tashrif uchun AI xulosasi yo'q.</string>
     <string name="visitBriefingPending">Biriktirilgan hujjatlardan brifing yaratilmoqda…</string>
     <string name="visitBriefingRowFailed">Yaratib bo'lmadi · Qayta urinish</string>
     <string name="visitBriefingStillGenerating">Hali yaratilmoqda — buni yopib, keyinroq qaytishingiz mumkin.</string>

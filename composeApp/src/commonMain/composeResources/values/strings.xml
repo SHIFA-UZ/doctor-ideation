@@ -2835,6 +2835,7 @@
     <string name="uploadPhoto">Upload Photo</string>
     <string name="uploaded">uploaded</string>
     <string name="uploadedBy">Uploaded by</string>
+    <string name="uploadedByDoctor">Uploaded by the doctor</string>
     <string name="uploadedByName">Uploaded by %1$s</string>
     <string name="uploading">Uploading...</string>
     <string name="uploadingFile">Uploading file...</string>
@@ -2886,6 +2887,7 @@
     <string name="visitBriefingDisclaimer">AI summary — verify against the originals.</string>
     <string name="visitBriefingEmpty">No pre-appointment documents or briefing yet.</string>
     <string name="visitBriefingFailed">Could not generate the visit briefing.</string>
+    <string name="visitBriefingNoBriefing">No AI briefing for this visit.</string>
     <string name="visitBriefingPending">Generating briefing from attached documents…</string>
     <string name="visitBriefingRowFailed">Could not be generated · Retry</string>
     <string name="visitBriefingStillGenerating">Still generating — you can close this and check back.</string>

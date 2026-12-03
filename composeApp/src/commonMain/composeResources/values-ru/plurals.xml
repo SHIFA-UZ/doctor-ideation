@@ -7,6 +7,12 @@
         <item quantity="one">%1$s элемент требует внимания.</item>
         <item quantity="other">%1$s элемента требуют внимания.</item>
     </plurals>
+    <plurals name="attachedDocumentsCount">
+        <item quantity="few">%1$s прикреплённых документа</item>
+        <item quantity="many">%1$s прикреплённых документов</item>
+        <item quantity="one">%1$s прикреплённый документ</item>
+        <item quantity="other">%1$s прикреплённого документа</item>
+    </plurals>
     <plurals name="attemptsLeft">
         <item quantity="few">Осталось %1$s попытки</item>
         <item quantity="many">Осталось %1$s попыток</item>

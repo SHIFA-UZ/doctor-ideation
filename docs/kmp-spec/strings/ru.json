@@ -2980,5 +2980,7 @@
   "locationUnavailable": "Не удалось определить ваше местоположение. Разрешите Shifa доступ к геолокации в настройках или нажмите на карту.",
   "startOpensHint": "Начать можно за 30 минут до приёма.",
   "aboutSupport": "Поддержка",
-  "aboutContactSupport": "Связаться с поддержкой"
+  "aboutContactSupport": "Связаться с поддержкой",
+  "uploadedByDoctor": "Загружено врачом",
+  "visitBriefingNoBriefing": "Для этого визита нет сводки ИИ."
 }

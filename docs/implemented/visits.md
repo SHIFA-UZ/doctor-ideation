@@ -739,9 +739,11 @@ Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appo
 - **Follow-up booking reads as one (UIT B69, flow 05/14).** `ShellRoute.Booking(followUp = true)` from the visit's Book
   follow-up: the reason starts as "Follow-up" and the notice says "Appointment booked for {date} {time}". The calendar
   and the patient record keep "Check-up" and "Patient assigned: {name}".
-- **The briefing lists only what the patient attached (UIT B60, flow 05/02).** The sheet's "Attached documents" are the
-  visit's documents with `uploadedByPatient`, so the doctor's own summary PDF and in-visit uploads are left out (they
-  should stop counting on the backend too: its part of B60). The demo's blood count on visit 101 is
-  now the patient's upload. A choice for the user: documents a doctor or staff member links to the booking before the
-  visit are dropped too; excluding only APPOINTMENT_NOTE would keep them.
+- **The briefing lists every document filed with the visit, by who uploaded it (UIT B60, flow 05/02; the owner's call
+  2026-12-03, replacing the earlier "patient uploads only").** The sheet's "Attached documents" are all of the visit's
+  documents, the visit summary PDF the app files at End too; each says "Uploaded by {patient's name}" for the patient's
+  uploads and "Uploaded by the doctor" for the rest. With documents but no briefing the sheet says "No AI briefing for
+  this visit." (not "No pre-appointment documents…"), and the panel's row reads "1 attached document" instead of "AI
+  summary of 1 attached document". The backend counts the same set (its part of B60). The demo's blood count on visit
+  101 is the patient's upload.
 

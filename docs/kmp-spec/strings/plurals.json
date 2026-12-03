@@ -494,5 +494,20 @@
     "uz": {
       "other": "Vaqtni va {count} ta uchrashuvni bloklash"
     }
+  },
+  "attachedDocumentsCount": {
+    "en": {
+      "one": "{count} attached document",
+      "other": "{count} attached documents"
+    },
+    "ru": {
+      "few": "{count} прикреплённых документа",
+      "many": "{count} прикреплённых документов",
+      "one": "{count} прикреплённый документ",
+      "other": "{count} прикреплённого документа"
+    },
+    "uz": {
+      "other": "{count} ta biriktirilgan hujjat"
+    }
   }
 }
