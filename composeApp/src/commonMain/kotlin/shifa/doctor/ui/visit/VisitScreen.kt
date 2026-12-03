@@ -243,6 +243,7 @@ import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.DialogTone
 import shifa.doctor.ui.widgets.EmptyState
 import shifa.doctor.ui.widgets.SegmentedTabs
+import shifa.doctor.ui.widgets.ShifaBackButton
 import shifa.doctor.ui.widgets.ShifaButtonSize
 import shifa.doctor.ui.widgets.ShifaDialogSheet
 import shifa.doctor.ui.widgets.ShifaIconButton
@@ -881,12 +882,7 @@ private fun Header(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ShifaSize.S10),
         ) {
-            ShifaIconButton(
-                Res.drawable.ic_chev_l_16,
-                tr(Res.string.back),
-                actions.back,
-                variant = ShifaIconButtonVariant.Secondary,
-            )
+            ShifaBackButton(actions.back)
             Column(Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

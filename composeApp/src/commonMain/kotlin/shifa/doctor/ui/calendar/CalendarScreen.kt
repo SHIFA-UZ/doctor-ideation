@@ -89,7 +89,6 @@ import shifa.doctor.generated.resources.freeSlots
 import shifa.doctor.generated.resources.hiddenByFilters
 import shifa.doctor.generated.resources.hideDetails
 import shifa.doctor.generated.resources.ic_alert_circle_16
-import shifa.doctor.generated.resources.ic_arrow_l_16
 import shifa.doctor.generated.resources.ic_block_16
 import shifa.doctor.generated.resources.ic_block_22
 import shifa.doctor.generated.resources.ic_refresh_22
@@ -128,9 +127,8 @@ import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.LocalWideLayout
-import shifa.doctor.ui.widgets.ShifaActionButton
-import shifa.doctor.ui.widgets.ShifaActionVariant
 import shifa.doctor.ui.widgets.ShifaAvatar
+import shifa.doctor.ui.widgets.ShifaBackButton
 import shifa.doctor.ui.widgets.ShifaBanner
 import shifa.doctor.ui.widgets.ShifaBannerType
 import shifa.doctor.ui.widgets.ShifaCheckboxRow
@@ -548,16 +546,7 @@ private fun Header(
         ?: tr(Res.string.calendar),
     subtitle = longDate(state.selected),
     leading =
-        actions.back?.let {
-            {
-                ShifaActionButton(
-                    it,
-                    icon = Res.drawable.ic_arrow_l_16,
-                    contentDescription = tr(Res.string.back),
-                    variant = ShifaActionVariant.Secondary,
-                )
-            }
-        },
+        actions.back?.let { { ShifaBackButton(it) } },
 ) {
     // The same quick actions, in the same order, as every page's toolbar (design review D8); the page's own action,
     // Block time, comes last. Blocks are created on one's own calendar only (flow 04/14 §3 B).

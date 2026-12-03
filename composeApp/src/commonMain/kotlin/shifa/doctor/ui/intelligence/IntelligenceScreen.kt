@@ -53,7 +53,6 @@ import shifa.doctor.generated.resources.cancel
 import shifa.doctor.generated.resources.delete
 import shifa.doctor.generated.resources.drMedPrefix
 import shifa.doctor.generated.resources.hoursAgo
-import shifa.doctor.generated.resources.ic_arrow_l_18
 import shifa.doctor.generated.resources.ic_chat_18
 import shifa.doctor.generated.resources.ic_download_18
 import shifa.doctor.generated.resources.ic_edit_18
@@ -98,6 +97,7 @@ import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.DialogTone
 import shifa.doctor.ui.widgets.PressVariant
+import shifa.doctor.ui.widgets.ShifaBackButton
 import shifa.doctor.ui.widgets.ShifaDialogSheet
 import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
@@ -370,11 +370,9 @@ private fun AppBar(
     horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
 ) {
     val inThread = state.conversationOpen
-    ShifaIconButton(
-        Res.drawable.ic_arrow_l_18,
-        tr(if (inThread) Res.string.intelBackToWelcome else Res.string.intelBackToClinic),
+    ShifaBackButton(
         actions.back,
-        variant = ShifaIconButtonVariant.Secondary,
+        contentDescription = tr(if (inThread) Res.string.intelBackToWelcome else Res.string.intelBackToClinic),
     )
     Column(Modifier.weight(1f)) {
         Text(

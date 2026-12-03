@@ -91,7 +91,6 @@ import shifa.doctor.generated.resources.discard
 import shifa.doctor.generated.resources.doctor
 import shifa.doctor.generated.resources.document
 import shifa.doctor.generated.resources.errorRecordingVoice
-import shifa.doctor.generated.resources.ic_chev_l_16
 import shifa.doctor.generated.resources.ic_plus_18
 import shifa.doctor.generated.resources.ic_send_18
 import shifa.doctor.generated.resources.microphonePermissionDenied
@@ -120,6 +119,7 @@ import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.ReceivedShape
 import shifa.doctor.ui.widgets.SentShape
 import shifa.doctor.ui.widgets.ShifaAvatar
+import shifa.doctor.ui.widgets.ShifaBackButton
 import shifa.doctor.ui.widgets.ShifaChatVoiceBubble
 import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
@@ -405,12 +405,7 @@ private fun Header(
     horizontalArrangement = Arrangement.spacedBy(ShifaSize.S10),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    ShifaIconButton(
-        Res.drawable.ic_chev_l_16,
-        tr(Res.string.back),
-        actions.back,
-        variant = ShifaIconButtonVariant.Secondary,
-    )
+    ShifaBackButton(actions.back)
     val patient = c != null && !c.isDoctor
     Row(
         Modifier
