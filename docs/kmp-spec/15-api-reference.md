@@ -116,6 +116,7 @@ Legend: `{id}` = path parameter. `multipart` = `multipart/form-data`. `SSE` = se
 | GET | `/api/appointments/{id}` | signature + linked plan fields |
 | DELETE | `/api/appointments/{id}` | cancel (no reason) |
 | POST | `/api/appointments/{id}/cancel` | `{reasonCode: DOCTOR_UNAVAILABLE\|PATIENT_REQUEST\|RESCHEDULED\|OTHER, note? ≤500}` → 200, same rules as DELETE; the patient's notification carries the reason (BE-10) |
+| POST | `/api/appointments/{id}/start` | no body → the doctor's `AppointmentDto`; a REQUESTED or CONFIRMED in-person visit becomes IN_PROGRESS (`AppointmentVisitLifecycleService.start`), IN_PROGRESS stays; a video visit, or one outside the backend's start window, is 409. The app calls it when the workspace opens a confirmed in-person visit inside its 30-minute start window and ignores a failure (UIT B64, C-3) |
 | POST | `/api/appointments/{id}/no-show` | `{notify?: Boolean = true}` → the doctor's `AppointmentDto`; CONFIRMED or IN_PROGRESS, from the start to 24 h after the end, else 409 `NO_SHOW_NOT_ALLOWED`; the patient gets `APPOINTMENT_NO_SHOW` unless `notify:false` (BE-10) |
 | GET | `/api/doctors/me/contract` | `{contractNumber, effectiveDate, endDate, termMonths, issuedAt, status: ACTIVE\|EXPIRED}` or 404 `NO_CONTRACT` (BE-16) |
 | GET | `/api/doctors/me/contract/pdf` | `application/pdf`, the early-partner contract rendered by the backend; 404 `NO_CONTRACT` |

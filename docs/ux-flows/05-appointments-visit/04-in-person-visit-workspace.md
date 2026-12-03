@@ -17,7 +17,7 @@ The screen the doctor keeps open for the whole consultation: see who the patient
 - Home card → *Start Appointment* (after chronic-disease warning). Pushed inside the Home tab.
 - Intelligence "open appointment" card, clinic plan detail → pushed inside their tab.
 - Arrives with the appointment object: id, patient id (maybe missing), name, location text, start/end, day, status, photo, reason. Everything else (signature state, linked plan, notes, documents, patient record) is fetched on open.
-- Opening does **not** call any "start" endpoint; the client never sets IN_PROGRESS (server-side trigger UNVERIFIED — assumed on first notes save or on the video token).
+- Opening a CONFIRMED in-person visit inside its start window (30 min before, the panel's rule) calls `POST /appointments/{id}/start`, so it becomes IN_PROGRESS and the panel and Home show "Continue Appointment" (UIT B64, C-3 answered 2026-12-03). Best effort: a failure leaves the workspace working. A video visit becomes IN_PROGRESS on its call token.
 
 ## 3. Layout, top to bottom (phone portrait)
 Single scroll column; on tablet two panes (documents | notes).

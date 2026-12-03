@@ -89,6 +89,9 @@ WORKSPACE" (phone: one column), "STAFF CANNOT RUN VISITS", "NOT FOUND", the note
   the visit (`GET /appointments/{id}`), then its patient, the patient's visits (the reason and the last completed
   visit before this one) and 025-2 forms; those extras can fail without blocking the visit. A dentist starts in the
   dental record (profession, on the first open only). The chronic-disease warning once per patient per session.
+  A confirmed in-person visit opened inside its start window (the panel's `ctaFor`: from 30 minutes before) is started
+  with `POST /appointments/{id}/start`, its calendar day read again, so the panel and Home show "Continue Appointment"
+  (UIT B64, C-3; best effort, a failure changes nothing). A video visit starts with its call token.
 - **Screen** (`ui/visit/VisitScreen.kt`): header (back, name, status pill, age · ID, time · reason · place or Video
   call, the visit clock "Visit time" / "Starts in" ticking every second); patient chips (allergy, chronic disease,
   last visit or first visit; tapping opens the patient); the **notes card**: title by mode, focus mode (General), the

@@ -517,7 +517,7 @@ still open to direct calls.
 |---|---|---|
 | C-1 | Does clinic membership authorise `PUT /appointments/{id}/change`, `DELETE /appointments/{id}` and `DELETE /schedule/blocks/{id}?doctorId` for receptionists and colleagues? Which roles? | `04` README §4.3, `04/08`, `04/09`; CAL-10 |
 | C-2 | Server rules for clinic catalogue edits, invitations, plan status changes, revenue-share edits per membership role (`OWNER, CLINIC_ADMIN, DOCTOR, RECEPTIONIST, STAFF, NURSE`)? | `09` README §4; CLINIC-05/07/08, TP-02 |
-| C-3 | What sets `IN_PROGRESS` (video token issued? first notes save?) | `05` README §2; APPT-01 |
+| C-3 | What sets `IN_PROGRESS` (video token issued? first notes save?) — **answered 2026-12-03 (UIT B64, the owner's call):** a video visit on its first call token; an in-person visit when its workspace opens inside the start window (`POST /appointments/{id}/start`, additive). A notes save sets nothing. | `05` README §2; APPT-01 |
 | C-4 | Is `emailSentTo` always present on `verify-key` for receptionist keys? | `01/10`; AUTH-08 |
 | C-5 | May a member doctor see other doctors' earnings and shares? | `09/12`; FIN-06 |
 | C-6 | How are `GET /tasks/templates` derived (from past tasks? curated)? | `07/14`; TASK-05 |

@@ -175,6 +175,8 @@ class VisitViewModelTest {
     private fun opened(
         profession: String? = "General practitioner",
         warned: MutableSet<Long> = mutableSetOf(),
+        // The practice clock's now; the default (the real now) is long after the test visit.
+        now: Instant? = null,
     ): VisitViewModel {
         val client = { createHttpClient({ null }, engine) }
         return VisitViewModel(
@@ -193,6 +195,13 @@ class VisitViewModelTest {
             },
             doctor = { "Dr. Karimov" to "Shifa Dev Clinic" },
             completedOn = { _, day -> completedDays += day },
+            clock = {
+                if (now == null) {
+                    shifa.doctor.utils.PracticeClock(null)
+                } else {
+                    shifa.doctor.utils.PracticeClock("Asia/Tashkent", { now })
+                }
+            },
             dentalRepo = shifa.doctor.data.dental.DentalRepository(client),
             services = shifa.doctor.data.services.ServicesRepository(client),
             plans = shifa.doctor.data.treatmentplans.TreatmentPlansRepository(client),
@@ -209,6 +218,26 @@ class VisitViewModelTest {
             it.load()
             settle { it.state.value.patient != null || it.state.value.error != null }
         }
+    }
+
+    @Test
+    fun `opening a confirmed in-person visit in its start window starts it (UIT B64)`() {
+        // 30 minutes before the 10:00 Tashkent visit: Start is open.
+        val classToTest = opened(now = Instant.parse("2026-11-04T04:30:00Z"))
+        settle { classToTest.state.value.visit?.status == "IN_PROGRESS" }
+        assertThat(calls).contains("POST appointments/7/start")
+        assertThat(classToTest.state.value.visit?.status).isEqualTo("IN_PROGRESS")
+        assertThat(completedDays).containsExactly(kotlinx.datetime.LocalDate(2026, 11, 4))
+    }
+
+    @Test
+    fun `a visit opened before its window, a video one or one already started is not started`() {
+        opened(now = Instant.parse("2026-11-04T04:29:00Z"))
+        visit = visit.replace("Shifa Dev Clinic", "Video Consultation")
+        opened(now = Instant.parse("2026-11-04T05:00:00Z"))
+        visit = visit.replace("CONFIRMED", "IN_PROGRESS").replace("Video Consultation", "Shifa Dev Clinic")
+        opened(now = Instant.parse("2026-11-04T05:00:00Z"))
+        assertThat(calls.filter { it.endsWith("/start") }).isEmpty()
     }
 
     @Test

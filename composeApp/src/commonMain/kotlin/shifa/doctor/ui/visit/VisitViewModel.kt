@@ -20,7 +20,10 @@ import shifa.doctor.data.api.requestId
 import shifa.doctor.data.api.toFailureReason
 import shifa.doctor.data.api.toUserMessage
 import shifa.doctor.data.appointments.AppointmentsRepository
+import shifa.doctor.data.appointments.Cta
+import shifa.doctor.data.appointments.CtaKind
 import shifa.doctor.data.appointments.appointmentsRepository
+import shifa.doctor.data.appointments.ctaFor
 import shifa.doctor.data.calendar.calendarRepository
 import shifa.doctor.data.calendar.changed
 import shifa.doctor.data.catalog.DocumentationTemplate
@@ -244,7 +247,8 @@ class VisitViewModel(
     private val documents: DocumentsRepository = documentsRepository,
     private val summaryPdf: (VisitSummary, VisitSummaryLabels) -> ByteArray? = { s, l -> VisitSummaryPdf().pdf(s, l) },
     private val clock: () -> PracticeClock = { PracticeClock(profileRepository.me.value?.profile?.timeZone) },
-    // The calendar's day of the visit and today read again once the visit is completed (flow 05/12 step 4).
+    // The calendar's day of the visit and today read again once the visit is started, completed (flow 05/12 step 4) or
+    // marked missed.
     private val completedOn: suspend (PracticeClock, LocalDate) -> Unit = { c, d -> calendarRepository.changed(c, d) },
     private val doctor: () -> Pair<String, String?> = {
         profileRepository.me.value?.profile.let { doctorDisplayName(it?.firstName, it?.lastName, null) to it?.clinic }
@@ -337,6 +341,9 @@ class VisitViewModel(
                         ),
                 )
             }
+            // UIT B64 (C-3): opening a confirmed in-person visit inside its start window starts it, so the panel and Home
+            // offer Continue afterwards. Best effort: the workspace works either way.
+            if (startsOnOpen(visit)) launch { startVisit(visit) }
             notes.load()
             if (dental) dentalRecord.load()
             if (visit.signature == SignatureState.Waiting) watchSignature()
@@ -367,6 +374,22 @@ class VisitViewModel(
                     chronicWarning = s.chronicWarning || (patient?.chronic != null && warned.add(patientId)),
                 )
             }
+        }
+    }
+
+    /** Confirmed, in person, and Start is open for it now (the panel's [ctaFor]; a video visit starts with its call). */
+    private fun startsOnOpen(visit: AppointmentDetail): Boolean {
+        val start = visit.start ?: return false
+        val end = visit.end ?: return false
+        return visit.status.equals("CONFIRMED", ignoreCase = true) &&
+            visit.kind == VisitKind.InPerson &&
+            ctaFor(visit.status, false, start, end, clock()) == Cta(CtaKind.Start, true)
+    }
+
+    private suspend fun startVisit(visit: AppointmentDetail) {
+        appointments.start(appointmentId).onSuccess {
+            _state.update { s -> s.copy(visit = s.visit?.copy(status = "IN_PROGRESS")) }
+            visit.start?.let { completedOn(clock(), clock().local(it).date) }
         }
     }
 

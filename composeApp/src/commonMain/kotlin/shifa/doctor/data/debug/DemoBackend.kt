@@ -1004,7 +1004,9 @@ class DemoBackend(
                         path.endsWith("/notify-payment-reminder") ||
                         // BE-10: a cancel with a reason, a visit marked as missed.
                         path.endsWith("/cancel") ||
-                        path.endsWith("/no-show")
+                        path.endsWith("/no-show") ||
+                        // UIT B64: an in-person visit started on opening.
+                        path.endsWith("/start")
                 ) -> Reply(HttpStatusCode.OK, "")
             // The schedule (SCHED-1) in memory: rules per location, validity periods, date-specific hours.
             get && path == Endpoints.SCHEDULE_RULES ->
