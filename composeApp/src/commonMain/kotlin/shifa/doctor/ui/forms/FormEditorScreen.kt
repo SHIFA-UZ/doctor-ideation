@@ -1,5 +1,6 @@
 package shifa.doctor.ui.forms
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +26,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -43,6 +46,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -99,6 +111,7 @@ import shifa.doctor.generated.resources.lowerJaw
 import shifa.doctor.generated.resources.moreDetailsOnAbove
 import shifa.doctor.generated.resources.noMatches
 import shifa.doctor.generated.resources.noReturnVisitsAddedYet
+import shifa.doctor.generated.resources.notSet
 import shifa.doctor.generated.resources.occlusionBiteType
 import shifa.doctor.generated.resources.oralCavityCondition
 import shifa.doctor.generated.resources.otherIllnessesAndComplications
@@ -116,6 +129,7 @@ import shifa.doctor.generated.resources.returnVisits
 import shifa.doctor.generated.resources.save
 import shifa.doctor.generated.resources.saveForm
 import shifa.doctor.generated.resources.tapToAddFindings
+import shifa.doctor.generated.resources.tooth
 import shifa.doctor.generated.resources.treatment
 import shifa.doctor.generated.resources.treatmentResultProgress
 import shifa.doctor.generated.resources.upperJaw
@@ -535,6 +549,22 @@ private fun General(
     }
     ShifaSearchField(state.icdQuery, actions.searchIcd, tr(Res.string.icd10SearchHint), Modifier.fillMaxWidth())
     val results = state.icdResults
+    // While typing the field sits at the keyboard's edge: scroll what arrives under it into view.
+    val below = remember { BringIntoViewRequester() }
+    LaunchedEffect(state.icdBusy, state.icdFailed, results) {
+        if (state.icdQuery.isNotBlank()) below.bringIntoView()
+    }
+    if (state.icdBusy || state.icdFailed || results != null) {
+        Column(Modifier.fillMaxWidth().bringIntoViewRequester(below)) { IcdResults(state, results, actions) }
+    }
+}
+
+@Composable
+private fun IcdResults(
+    state: FormEditorUiState,
+    results: List<Icd10Hit>?,
+    actions: FormEditorActions,
+) {
     when {
         state.icdBusy -> ShifaListSkeleton(count = 2)
         state.icdFailed ->
@@ -577,7 +607,7 @@ private fun General(
 
 /** The 025-2's chart (flow §3.7): dentition, codes legend, per jaw the history rows, tooth numbers and editable rows. */
 @Composable
-private fun DentalChartEditor(
+internal fun DentalChartEditor(
     form: PatientForm,
     state: FormEditorUiState,
     actions: FormEditorActions,
@@ -591,6 +621,8 @@ private fun DentalChartEditor(
     )
     Text(tr(Res.string.dentalCodesLegend), style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Secondary)
     val cells = DentalChartCodec.cellsPerRow(d)
+    // One sideways position for both jaws, so opposing teeth stay in the same column.
+    val scroll = rememberScrollState()
     listOf(
         Triple(
             DentalChartCodec.TOP,
@@ -605,9 +637,10 @@ private fun DentalChartEditor(
     ).forEach { (jaw, label, teeth) ->
         Text(tr(label), style = ShifaTextStyles.buttonCompact(), color = ShifaColors.Text.Primary)
         val rows = if (jaw == DentalChartCodec.TOP) state.topRows else state.bottomRows
-        // The grid scrolls sideways on a phone (16 cells), history above the numbers for the upper jaw.
+        // The grid scrolls sideways on a phone (16 cells), history above the numbers for the upper jaw; the edge that
+        // has more teeth beyond it fades out, so the cut-off reads as "scroll".
         Column(
-            Modifier.horizontalScroll(rememberScrollState()),
+            Modifier.fadeScrollEdges(scroll).horizontalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(ShifaSize.S2),
         ) {
             if (DentalChartCodec.historyRows(form.dentalChart, jaw).any { it.dentition != null && it.dentition != d }) {
@@ -627,7 +660,9 @@ private fun DentalChartEditor(
                     color = ShifaColors.Text.Secondary,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S2)) {
-                    h.cells.take(cells).forEach { v -> Cell(v, editable = false) {} }
+                    h.cells.take(cells).forEachIndexed { c, v ->
+                        Cell(teeth.getOrNull(c).orEmpty(), v, editable = false) {}
+                    }
                 }
             }
             Row(
@@ -648,13 +683,14 @@ private fun DentalChartEditor(
             val toothValues = teeth.map { form.dentalChart[it].orEmpty() }
             if (toothValues.any(String::isNotBlank)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S2)) {
-                    toothValues.forEach { v -> Cell(v, editable = false) {} }
+                    toothValues.forEachIndexed { c, v -> Cell(teeth[c], v, editable = false) {} }
                 }
             }
             rows.forEach { r ->
                 Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S2)) {
                     (0 until cells).forEach { c ->
                         Cell(
+                            teeth.getOrNull(c).orEmpty(),
                             form.dentalChart["${jaw}_${r}_$c"].orEmpty(),
                             editable = true,
                         ) { code -> actions.setCell(jaw, r, c, code) }
@@ -679,20 +715,23 @@ private fun DentalChartEditor(
     }
 }
 
-/** One chart cell; an editable one opens the codes (blank first). */
+/** One chart cell under [tooth]; an editable one opens the codes (blank first). Read out as "Tooth 36, Pt". */
 @Composable
 private fun Cell(
+    tooth: String,
     value: String,
     editable: Boolean,
     onPick: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    val description = "${tr(Res.string.tooth)} $tooth, ${value.ifBlank { tr(Res.string.notSet) }}"
     Box(
         Modifier
             .size(CELL)
             .background(if (editable) ShifaColors.Bg.Surface else ShifaColors.Bg.Canvas, ShifaRadius.Sm)
             .border(ShifaSize.S1, ShifaColors.Border.Default, ShifaRadius.Sm)
-            .then(if (editable) Modifier.clickable { open = true } else Modifier),
+            .then(if (editable) Modifier.clickable(role = Role.Button) { open = true } else Modifier)
+            .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Text(value, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Primary, maxLines = 1)
@@ -887,4 +926,28 @@ private fun ReturnVisitSheet(
     }
 }
 
-private val CELL = ShifaSize.S28
+// The visit chart's tooth height; the 16-cell row scrolls sideways on a phone.
+private val CELL = ShifaSize.S40
+
+/** Fades the start or end edge of a sideways-scrolling row while there is more content beyond it. */
+private fun Modifier.fadeScrollEdges(scroll: ScrollState) =
+    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+        drawContent()
+        val fade = ShifaSize.S24.toPx()
+        if (scroll.canScrollBackward) {
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), endX = fade),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        if (scroll.canScrollForward) {
+            drawRect(
+                Brush.horizontalGradient(
+                    listOf(Color.Black, Color.Transparent),
+                    startX = size.width - fade,
+                    endX = size.width,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }

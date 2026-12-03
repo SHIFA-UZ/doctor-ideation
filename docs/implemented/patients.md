@@ -488,8 +488,9 @@ opened)`, opened from the Forms tab and a form document's Edit (FORM-05).
   language, 20 hits, "No matches"); the **clinical engine** card (CLIN-02; Apply writes its texts into their fields
   and the disease as the diagnosis with its first code, only fields it returned); anamnesis; the **dental chart**
   (adult / primary teeth, the codes legend, per jaw the read-only history rows with their date and doctor, the FDI
-  numbers, editable rows whose cells offer the twelve codes or blank, Add row / Remove row; the grid scrolls sideways
-  on a phone; a tooth's own stored code shows read-only under its number, as Flutter's form; switching the teeth
+  numbers, editable rows whose cells offer the twelve codes or blank, Add row / Remove row; 40 dp cells, each read out
+  as "Tooth 36, Pt"; the grid scrolls sideways on a phone, both jaws together, the edge with more teeth beyond it
+  fading (UIT B54, B55); ICD-10 results scroll into view above the keyboard as they arrive (UIT B56); a tooth's own stored code shows read-only under its number, as Flutter's form; switching the teeth
   clears the editable rows); examination and treatment with the doctor ("… · set on save"); **return visits** (a sheet with the
   month and the findings; edit, remove); the **signature** (received with its date and "save again to refresh the
   PDF", requested, or Request patient signature, which saves a new or changed form first).
