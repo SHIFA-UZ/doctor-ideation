@@ -275,7 +275,8 @@ object ShifaLineHeight {
 
 object ShifaLetterSpacing {
     // Bold titles: relative to the size. A fixed -1 ate a third of the word space at 16 ("Blocktime"); -0.03em is the
-    // old -1 at 32 and about -0.5 at 16 (UIT B19).
+    // old -1 at 32 and about -0.5 at 16 (UIT B19). Deliberate deviation: docs/design (tokens.json, shifa-ds.css) still
+    // says -1px, pending the design owner's call.
     val Tight = (-0.03).em
     val Snug = (-0.5).sp
     val Caps = 0.04.em // section kickers in capitals
