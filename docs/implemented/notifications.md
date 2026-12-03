@@ -167,3 +167,11 @@ because both get the same bundle: each site's tokens go to its own backend, so d
   web app and key, and a `#push=` tap handed over after a fresh load with the address cleaned. A delivered push needs the
   backend's firebase-admin fix on dev and a real browser.
 
+
+## UIT fixes (2026-12-03)
+
+- **B75:** a cancelled appointment opens the Calendar on its practice day (`NotificationGo.CalendarDay`): the calendar
+  day never lists cancelled visits, so the lookup always said "This appointment no longer exists".
+- **B84:** reschedule and cancel rows name the date and time from `appointmentStartAt` (for a reschedule the new
+  time); without it the name-only text.
+- **B85:** the inbox reads page 0 on every resume (`LifecycleEventEffect(ON_RESUME)`), not only when it is composed.

@@ -514,3 +514,15 @@ Built 2026-11-06. Spec 02 §3.4–3.5, flows 03/04–06, ticket INTEL-09. Board 
   (the emulator mic hears nothing; iOS compiled, not run).
 - **Screenshots:** `Intelligence_voice` (orb panel listening and speaking, the composer dictating, hands-free on,
   below PRO); `Intelligence_threadStreaming` / `threadError` re-recorded (the composer's new buttons).
+
+## UIT fixes (2026-12-03)
+
+- **B14:** a failed turn shows the request id under its message, styled like `ShifaLoadError`
+  (`Intelligence_threadError`).
+- **B77:** the briefing card shows the optional `patientName` (bold, above the briefing); without it (old backend, old
+  chats) the briefing alone (`Intelligence_cards`).
+- **B78:** `conversationOpen` also counts a thread that shows with nothing stored (the first question running or
+  failed, the voice panel), so back returns to the welcome and the back label says so (spec 02 §317).
+- **B159:** the rename field starts without the "…" the app added when it shortened the first question.
+- Not done: B160 (dictation copy and the app-bar subtitle) follows the `DaIntel` board word for word; changing it is
+  the owner's call.

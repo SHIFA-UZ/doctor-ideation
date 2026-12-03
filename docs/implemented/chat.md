@@ -216,3 +216,11 @@ Built 2026-11-05. Spec 07 §1.2 (badge), §1.6, ticket CHAT-07, flow 07/07, boar
 The open thread's 5 s polls ask `?after=<newest id held>` and merge the answer (the server's copy of a message wins); a
 full read every sixth poll keeps read ticks on older messages current. A backend that ignores `after` sends everything,
 which merges the same way. Push-driven refresh waits for PUSH-02. Test: `ThreadViewModelTest`.
+
+## UIT fixes (2026-12-03)
+
+- **B09:** the text sent with an image, document or voice note shows in its own bubble under the tile (no footer: the
+  tile has time and tick) and is read out with it. Not in the board: `DaChat` lays an image caption over the photo;
+  one bubble under every attachment type reads better for long text. Screenshots `Chat_thread`, `Chat_threadImages`.
+- **B162:** the message area is set off by top and bottom hairlines only; the four-sided border framed the phone's edges.
+- **B08 (backend):** read ticks come from the backend's `status` ("read" once read); `ChatModels` already maps it.

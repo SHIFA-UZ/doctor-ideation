@@ -256,3 +256,12 @@ Built 2026-11-05 (it waited for NOTIF-01 and TASK-01). Spec 02 §1.5–1.6, tick
   (unchanged on the shared opener). Screenshots `Home_attention`, `Home_attentionEmpty`.
 - **Emulator:** on dev (reads only) the seed doctor's notifications in both cards; in demo Mark as read took the bell
   from 5 to 4, a task tile opened its details and Back returned to Home. Demo mode is off again.
+
+## UIT fixes (2026-12-03)
+
+- **B72:** a new read of today's schedule reads the types, engagement and the trend (when its range takes in today)
+  with the KPIs, in place.
+- **B74:** the trend call sends the range's `from`/`to` with `days` (BE-19); the CSV's Period line is the days its rows
+  cover, the range only when there are none.
+- **B148:** Reports as a tab root keeps the status-bar inset outside the scroll.
+- **B153:** the KPI label shrinks from 12 to 10 (`TextAutoSize`) before it is cut, so "Follow-up" fits.

@@ -389,6 +389,9 @@ has `stripeConnectAccountId` only; "onboarding incomplete" cannot be shown.
 
 **App until then:** KPI cards are labelled "Today"; the period picker drives the trend and SMS usage only.
 
+**Trend (UIT B74, 2026-12-03):** the app sends `from`/`to` (ISO dates) on `appointments-trend` too, beside `days`; a
+backend that ignores them answers the last `days`, and the CSV's Period follows the rows returned.
+
 ## BE-20 `followUpOf` on booking
 
 **Needed by:** flow `05/14`; follow-up booking after a visit.
