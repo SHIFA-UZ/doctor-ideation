@@ -377,13 +377,12 @@ private fun BlockForm(
             ShifaChip(tr(label), state.mode == mode, { actions.edit { it.copy(mode = mode, picking = null) } })
         }
     }
+    // Day and Hours both block the calendar's day: name it in both (Several days shows its own From / To).
+    if (state.mode != BlockMode.Days) {
+        Text(longDate(state.date), style = ShifaTextStyles.dialogBody(), color = ShifaColors.Text.Primary)
+    }
     when (state.mode) {
-        BlockMode.Day ->
-            Text(
-                longDate(state.date),
-                style = ShifaTextStyles.dialogBody(),
-                color = ShifaColors.Text.Primary,
-            )
+        BlockMode.Day -> Unit
         BlockMode.Hours -> Hours(state, actions)
         BlockMode.Days -> Days(state, actions)
     }
