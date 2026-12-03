@@ -93,6 +93,7 @@
   "aiInsightNotificationsOne": "1 item requires your attention.",
   "aiInsightTasks": "{count} follow-up tasks are pending.",
   "aiNotesNeedPro": "AI notes need PRO",
+  "aiNotesNotInSummary": "AI notes weren't ready, so they aren't in this summary. They will appear in the visit's notes.",
   "aiNotesNotReadyTryLater": "AI notes are not ready yet. Please try again in 30 seconds.",
   "aiNotesUploaded": "Recording uploaded. Notes will be ready in a few minutes.",
   "aiPatientCopilot": "AI Patient Copilot",

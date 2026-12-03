@@ -127,6 +127,7 @@
     <string name="aiNote">Заметка ИИ</string>
     <string name="aiNotesHeading">От Shifa AI</string>
     <string name="aiNotesNeedPro">Для AI-заметок нужен PRO</string>
+    <string name="aiNotesNotInSummary">Заметки ИИ не были готовы и не вошли в эту сводку. Они появятся в заметках визита.</string>
     <string name="aiNotesNotReadyTryLater">Заметки AI ещё не готовы. Попробуйте снова через 30 секунд.</string>
     <string name="aiNotesUploaded">Запись загружена. Заметки будут готовы через несколько минут.</string>
     <string name="aiPatientCopilot">AI-помощник по пациенту</string>

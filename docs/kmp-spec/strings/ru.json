@@ -93,6 +93,7 @@
   "aiInsightNotificationsOne": "1 элемент требует внимания.",
   "aiInsightTasks": "{count} задач на контроль ожидают.",
   "aiNotesNeedPro": "Для AI-заметок нужен PRO",
+  "aiNotesNotInSummary": "Заметки ИИ не были готовы и не вошли в эту сводку. Они появятся в заметках визита.",
   "aiNotesNotReadyTryLater": "Заметки AI ещё не готовы. Попробуйте снова через 30 секунд.",
   "aiNotesUploaded": "Запись загружена. Заметки будут готовы через несколько минут.",
   "aiPatientCopilot": "AI-помощник по пациенту",

@@ -69,6 +69,7 @@ import shifa.doctor.generated.resources.afterTreatment
 import shifa.doctor.generated.resources.aiNote
 import shifa.doctor.generated.resources.aiNotesHeading
 import shifa.doctor.generated.resources.aiNotesNeedPro
+import shifa.doctor.generated.resources.aiNotesNotInSummary
 import shifa.doctor.generated.resources.aiSuggestedDiagnoses
 import shifa.doctor.generated.resources.allergyChip
 import shifa.doctor.generated.resources.apply
@@ -656,7 +657,12 @@ fun VisitScreen(
                 retrySummary = viewModel::retrySummary,
                 finish = {
                     ShellNotice.pending.value =
-                        if (end.summaryFailed) Notice(Res.string.summaryNotSaved) else Notice(doneText, success = true)
+                        when {
+                            end.summaryFailed -> Notice(Res.string.summaryNotSaved)
+                            // The return notice says the AI notes aren't in the summary, as the sheet did.
+                            end.aiLater -> Notice(Res.string.aiNotesNotInSummary, success = true)
+                            else -> Notice(doneText, success = true)
+                        }
                     viewModel.leave(force = true)
                 },
                 openSummary = { end.summary?.let { d -> patientId?.let { onOpenDocument(it, d, title.orEmpty()) } } },

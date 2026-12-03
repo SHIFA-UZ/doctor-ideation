@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.painterResource
 import shifa.doctor.data.model.SignatureState
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.aiNotesNotInSummary
 import shifa.doctor.generated.resources.appointmentEndedDocumentationSaved
 import shifa.doctor.generated.resources.appointmentEndedShort
 import shifa.doctor.generated.resources.backToNotes
@@ -277,7 +278,11 @@ internal fun EndProgress(
             val at = end.steps.indexOf(end.at)
             end.steps.forEachIndexed { i, step ->
                 val running = i == at && end.running
-                val done = finished || (at >= 0 && i < at) || (stuck && end.completed && step != EndStep.Summary)
+                // AI notes that never came aren't ticked as if they had (flow 05/12).
+                val done =
+                    (finished && !(step == EndStep.Scribe && end.aiLater)) ||
+                        (at >= 0 && i < at) ||
+                        (stuck && end.completed && step != EndStep.Summary)
                 androidx.compose.foundation.layout.Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(ShifaSize.S10),
@@ -329,6 +334,13 @@ internal fun EndProgress(
                     style = ShifaTextStyles.metaSmall(),
                     color = ShifaColors.Text.Brand,
                 )
+                if (end.aiLater) {
+                    Text(
+                        tr(Res.string.aiNotesNotInSummary),
+                        style = ShifaTextStyles.metaSmall(),
+                        color = ShifaColors.Text.Secondary,
+                    )
+                }
                 actions.followUp?.let { ShifaLink(tr(Res.string.bookFollowUp), it) }
             }
             codeBanner(end.error)?.invoke()

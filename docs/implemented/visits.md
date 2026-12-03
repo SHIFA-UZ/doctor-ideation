@@ -715,3 +715,8 @@ Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appo
   (in the app's language) reopen in their fields and the SOAP section opens, so editing one no longer saves a second
   heading. Free notes saved after the last section read back inside that field (nothing is lost or doubled); a note
   with no label stays in the free notes.
+- **AI notes that didn't come are said (UIT B68, flow 05/12).** `EndUiState.aiLater` is worked out in `summary()` from
+  the re-read notes (the scribe step was awaited, and no AI note or draft is there), so a timeout, a skip or a failed
+  status read all count and a note that landed meanwhile doesn't. The step stays unticked and the done step and the
+  return notice say `aiNotesNotInSummary`.
+

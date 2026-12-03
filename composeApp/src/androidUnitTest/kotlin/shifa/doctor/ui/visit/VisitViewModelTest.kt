@@ -608,6 +608,22 @@ class VisitViewModelTest {
     }
 
     @Test
+    fun `typed notes are filed when the AI notes don't come, and the end says they aren't in the summary`() {
+        scribePending = true
+        completeBody = """{"status":"COMPLETED","scribePending":true}"""
+        val classToTest = opened()
+        runBlocking { classToTest.uploadScribe(byteArrayOf(1), "rec-1") }
+        classToTest.notes.edit { it.copy(free = "Pain") }
+        classToTest.end()
+        settle { classToTest.state.value.end.at == EndStep.Scribe }
+        classToTest.skipScribe()
+        ended(classToTest)
+        assertThat(classToTest.state.value.end.done).isTrue()
+        assertThat(classToTest.state.value.end.summary).isNotNull()
+        assertThat(classToTest.state.value.end.aiLater).isTrue()
+    }
+
+    @Test
     fun `an unreadable re-read fails the summary instead of filing it blank, and closing keeps Retry summary`() {
         val classToTest = opened()
         classToTest.notes.edit { it.copy(free = "Typed only") }

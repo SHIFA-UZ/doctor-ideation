@@ -127,6 +127,7 @@
     <string name="aiNote">AI note</string>
     <string name="aiNotesHeading">From Shifa AI</string>
     <string name="aiNotesNeedPro">AI notes need PRO</string>
+    <string name="aiNotesNotInSummary">AI notes weren't ready, so they aren't in this summary. They will appear in the visit's notes.</string>
     <string name="aiNotesNotReadyTryLater">AI notes are not ready yet. Please try again in 30 seconds.</string>
     <string name="aiNotesUploaded">Recording uploaded. Notes will be ready in a few minutes.</string>
     <string name="aiPatientCopilot">AI Patient Copilot</string>

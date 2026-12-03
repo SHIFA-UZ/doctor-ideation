@@ -130,6 +130,8 @@ data class EndUiState(
     val done: Boolean = false,
     val summary: PatientDocument? = null,
     val noSummary: StringResource? = null,
+    // The AI notes were awaited but hadn't come when the summary was made: it has none (they come later, flow 05/12).
+    val aiLater: Boolean = false,
     // The visit was completed but its summary couldn't be saved: Retry summary (the sheet, or the footer once closed).
     val summaryFailed: Boolean = false,
     // The sheet was closed on a failed summary; the footer offers Retry summary.
@@ -734,6 +736,9 @@ class VisitViewModel(
         val dental = dentalRecord.state.value.takeIf { it.loaded && it.hasContent }?.record?.payload()
         val photos = _state.value.photos.map { labels.photo(it.kind) to it.bytes }
         val planPart = planSummary(labels)
+        // Whatever ended the wait (notes, timeout, skip, a failed read): the re-read notes say whether AI's are in.
+        val aiLater =
+            EndStep.Scribe in _state.value.end.steps && n.drafts.isNullOrEmpty() && n.notes.orEmpty().none { it.fromAi }
         if (text.isBlank() && dental == null && photos.isEmpty() && planPart == null) {
             val pending = _state.value.awaitingScribe
             tracker.track(VisitEvents.VisitSummarySkipped(if (pending) "ai_later" else "nothing_to_save"))
@@ -796,7 +801,9 @@ class VisitViewModel(
                     appointmentId = appointmentId,
                 ).getOrElse { e -> return summaryFailed(e.toFailureReason(), retry) }
         tracker.track(VisitEvents.VisitSummarySaved(retry, dental != null, photos.isNotEmpty(), planPart != null))
-        _state.update { it.copy(end = it.end.copy(running = false, at = null, done = true, summary = uploaded)) }
+        _state.update {
+            it.copy(end = it.end.copy(running = false, at = null, done = true, summary = uploaded, aiLater = aiLater))
+        }
     }
 
     private fun summaryFailed(

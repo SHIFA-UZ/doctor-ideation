@@ -127,6 +127,7 @@
     <string name="aiNote">AI qaydi</string>
     <string name="aiNotesHeading">Shifa AI dan</string>
     <string name="aiNotesNeedPro">AI qaydlari uchun PRO kerak</string>
+    <string name="aiNotesNotInSummary">AI qaydlari tayyor bo'lmadi, shuning uchun ular bu xulosada yo'q. Ular tashrif qaydlarida paydo bo'ladi.</string>
     <string name="aiNotesNotReadyTryLater">AI yozuvchining qaydlari hali tayyor emas. Iltimos, 30 soniyadan so'ng qayta urinib ko'ring.</string>
     <string name="aiNotesUploaded">Yozuv yuklandi. Yozuvlar bir necha daqiqada tayyor bo'ladi.</string>
     <string name="aiPatientCopilot">Shifa AI bemor yordamchisi</string>

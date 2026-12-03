@@ -93,6 +93,7 @@
   "aiInsightNotificationsOne": "1 ta element sizning e'tiboringizni talab qiladi.",
   "aiInsightTasks": "{count} ta kuzatuv vazifasi kutilmoqda.",
   "aiNotesNeedPro": "AI qaydlari uchun PRO kerak",
+  "aiNotesNotInSummary": "AI qaydlari tayyor bo'lmadi, shuning uchun ular bu xulosada yo'q. Ular tashrif qaydlarida paydo bo'ladi.",
   "aiNotesNotReadyTryLater": "AI yozuvchining qaydlari hali tayyor emas. Iltimos, 30 soniyadan so'ng qayta urinib ko'ring.",
   "aiNotesUploaded": "Yozuv yuklandi. Yozuvlar bir necha daqiqada tayyor bo'ladi.",
   "aiPatientCopilot": "Shifa AI bemor yordamchisi",
