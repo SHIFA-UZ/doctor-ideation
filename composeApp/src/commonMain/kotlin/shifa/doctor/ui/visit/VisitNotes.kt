@@ -90,6 +90,8 @@ class VisitNotes(
     private val repo: ConsultationRepository = consultationRepository,
     private val debounce: Duration = AUTOSAVE,
     private val tracker: Tracker = Tracking,
+    // The visit is completed: its notes are read-only (05/04 §8), so nothing is changed or saved over the summary.
+    private val locked: () -> Boolean = { false },
 ) {
     private val _state = MutableStateFlow(VisitNotesState())
     val state: StateFlow<VisitNotesState> = _state.asStateFlow()
@@ -137,8 +139,9 @@ class VisitNotes(
         }
     }
 
-    /** A change by the doctor; saved [debounce] after the last one. */
+    /** A change by the doctor; saved [debounce] after the last one. None once the visit is completed. */
     fun edit(change: (SoapNotes) -> SoapNotes) {
+        if (locked()) return
         val before = _state.value.text
         val after = change(before)
         if (after == before) return

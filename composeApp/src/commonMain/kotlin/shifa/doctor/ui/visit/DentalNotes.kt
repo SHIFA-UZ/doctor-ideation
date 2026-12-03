@@ -65,9 +65,12 @@ abstract class DentalDraft(
     /** Runs after each change to the record. */
     protected open fun changed() {}
 
+    /** No change is taken (a completed visit's record is read-only). */
+    protected open fun locked(): Boolean = false
+
     fun edit(change: (DentalRecord) -> DentalRecord) {
         val s = draft.value
-        if (!s.loaded) return
+        if (!s.loaded || locked()) return
         val after = change(s.record)
         if (after == s.record) return
         draft.update { it.copy(record = after, dirty = true, saveError = null) }
@@ -88,7 +91,7 @@ abstract class DentalDraft(
 
     /** The discount as typed (digits and one separator); the record gets its number. */
     fun discount(text: String) {
-        if (!draft.value.loaded) return
+        if (!draft.value.loaded || locked()) return
         val clean = text.filter { it.isDigit() || it == '.' || it == ',' }
         draft.update { it.copy(discount = clean) }
         edit { it.copy(discountPercent = parsePercent(clean)) }
@@ -115,10 +118,14 @@ class DentalNotes(
     private val repo: DentalRepository = dentalRepository,
     private val catalog: ServicesRepository = ServicesRepository(),
     debounce: Duration = DENTAL_AUTOSAVE,
+    // The visit is completed: the record is read-only (05/04 §8).
+    private val readOnly: () -> Boolean = { false },
 ) : DentalDraft(DentalNotesState()) {
     private val autosave = Autosave(scope, debounce) { save() }
 
     override fun changed() = autosave.changed()
+
+    override fun locked() = readOnly()
 
     private var reading: Deferred<Boolean>? = null
 

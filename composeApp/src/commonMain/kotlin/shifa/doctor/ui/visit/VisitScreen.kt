@@ -158,6 +158,7 @@ import shifa.doctor.generated.resources.notes
 import shifa.doctor.generated.resources.notesNotSavedBody
 import shifa.doctor.generated.resources.notesNotSavedTitle
 import shifa.doctor.generated.resources.openForm0252
+import shifa.doctor.generated.resources.openSummary
 import shifa.doctor.generated.resources.patient
 import shifa.doctor.generated.resources.patientAgeYears
 import shifa.doctor.generated.resources.patientId
@@ -845,9 +846,21 @@ internal fun VisitContent(
                 }
                 facts?.let { panel -> item { Box(gap) { panel() } } }
                 item { Box(gap) { NotesCard(state, notes, dental, plan, actions, scribe, scribeAllowed) } }
-                documentRows(documents, upload, actions.documents, gap, hasPatient = visit.patientId != null)
+                documentRows(
+                    documents,
+                    upload,
+                    actions.documents,
+                    gap,
+                    hasPatient = visit.patientId != null,
+                    readOnly = state.readOnly,
+                )
             }
-            Footer(state, actions)
+            // The completed visit's filed summary: this session's, or the one listed under the patient.
+            val summary =
+                state.end.summary ?: documents.documents?.firstOrNull {
+                    it.appointmentId == visit.id && it.kind == DocumentCategory.APPOINTMENT_NOTE
+                }
+            Footer(state, actions, summary)
         }
     }
 }
@@ -1014,7 +1027,7 @@ private fun NotesCard(
             style = ShifaTextStyles.panelTitle(),
             color = ShifaColors.Text.Primary,
         )
-        if (state.mode == VisitMode.General) {
+        if (state.mode == VisitMode.General && !state.readOnly) {
             ShifaIconButton(
                 Res.drawable.ic_eye_16,
                 tr(Res.string.focusMode),
@@ -1049,7 +1062,7 @@ private fun NotesCard(
         VisitMode.Form0252 -> Form0252(state.forms, state.visit?.patientId != null, state.icd, actions)
     }
     if (state.cameraDenied) CameraDeniedBanner { actions.ui { it.copy(cameraDenied = false) } }
-    if (state.mode != VisitMode.Form0252) Photos(state.photos, actions)
+    if (state.mode != VisitMode.Form0252) Photos(state.photos, actions, removable = !state.readOnly)
 }
 
 /** APPT-05: the photos taken, "Before Treatment · IMG_0012.jpg", each removable (board `DaVisit` photo chips). */
@@ -1058,6 +1071,7 @@ private fun NotesCard(
 private fun Photos(
     photos: List<VisitPhoto>,
     actions: VisitActions,
+    removable: Boolean = true,
 ) {
     if (photos.isEmpty()) return
     val before = tr(Res.string.beforeTreatment)
@@ -1084,12 +1098,14 @@ private fun Photos(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
-                    painterResource(Res.drawable.ic_x_16),
-                    remove,
-                    Modifier.clip(ShifaRadius.Full).clickable(role = Role.Button) { actions.removePhoto(i) },
-                    tint = ShifaColors.Icon.Secondary,
-                )
+                if (removable) {
+                    Icon(
+                        painterResource(Res.drawable.ic_x_16),
+                        remove,
+                        Modifier.clip(ShifaRadius.Full).clickable(role = Role.Button) { actions.removePhoto(i) },
+                        tint = ShifaColors.Icon.Secondary,
+                    )
+                }
             }
         }
     }
@@ -1132,6 +1148,33 @@ private fun General(
     scribeAllowed: Boolean,
 ) {
     val text = notes.text
+    // A completed visit's notes are read, not edited (05/04 §8): the saved note as one text.
+    if (state.readOnly) {
+        val body =
+            text.body(
+                SoapLabels(
+                    tr(Res.string.soapSubjective),
+                    tr(Res.string.soapObjective),
+                    tr(Res.string.soapAssessment),
+                    tr(Res.string.soapPlan),
+                ),
+            )
+        if (body.isNotBlank()) {
+            Text(
+                body,
+                Modifier.fillMaxWidth().background(ShifaColors.Bg.Canvas, ShifaRadius.ControlMd).padding(ShifaSize.S12),
+                style = ShifaTextStyles.bodyText(),
+                color = ShifaColors.Text.Primary,
+            )
+        }
+        notes.loadError?.let {
+            Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
+                codeBanner(it)?.invoke()
+                ShifaLink(tr(Res.string.retry), actions.retryNotes)
+            }
+        }
+        return
+    }
     // A SOAP field recording keeps the section open (flow 05/05 §8: its pill would go with it).
     val recordingSoap =
         LocalDictation.current?.state?.collectAsStateWithLifecycle()?.value?.field?.startsWith("soap-") == true
@@ -1392,6 +1435,8 @@ private fun LazyListScope.documentRows(
     actions: DocumentsActions,
     gap: Modifier,
     hasPatient: Boolean,
+    // A completed visit takes no more uploads (05/04 §8); its documents still open.
+    readOnly: Boolean = false,
 ) {
     item { Text(tr(Res.string.documents), gap, style = ShifaTextStyles.panelTitle(), color = ShifaColors.Text.Primary) }
     // A visit without a patient (flow 05/04 §8): no documents to read, nothing to upload to.
@@ -1439,6 +1484,7 @@ private fun LazyListScope.documentRows(
                 ) { d -> Box(gap) { DocumentCard(d, d.id in state.requesting, actions) } }
             }
     }
+    if (readOnly) return
     item {
         Column(gap, verticalArrangement = Arrangement.spacedBy(ShifaSize.S8)) {
             ShifaSecondaryButton(
@@ -1473,6 +1519,8 @@ private fun <V> Map<DocBucket, V>.toSortedMapByOrdinal(): List<Pair<DocBucket, V
 private fun Footer(
     state: VisitUiState,
     actions: VisitActions,
+    // The filed summary of a completed visit (Open Summary, flow 05/04 §8).
+    summary: PatientDocument? = null,
 ) = Column(Modifier.fillMaxWidth().background(ShifaColors.Bg.Surface).navigationBarsPadding()) {
     HorizontalDivider(color = ShifaColors.Border.Default)
     Row(
@@ -1486,6 +1534,8 @@ private fun Footer(
         } else if (state.end.summaryFailed) {
             // Completed, but its summary wasn't saved: try again from here (flow 05/12 §6).
             ShifaPrimaryButton(tr(Res.string.retrySummary), actions.retrySummary, Modifier.weight(1f))
+        } else if (summary != null) {
+            ShifaPrimaryButton(tr(Res.string.openSummary), { actions.documents.open(summary) }, Modifier.weight(1f))
         }
         when (state.signature) {
             SignatureState.Signed ->
@@ -1502,14 +1552,17 @@ private fun Footer(
                     style = ShifaTextStyles.buttonCompact(),
                     color = ShifaColors.Text.Secondary,
                 )
+            // A completed visit asks for no signature any more.
             SignatureState.None ->
-                ShifaSecondaryButton(
-                    tr(Res.string.requestSignature),
-                    actions.requestSignature,
-                    Modifier.weight(1f),
-                    loading = state.signing,
-                    enabled = !state.signing,
-                )
+                if (!state.readOnly) {
+                    ShifaSecondaryButton(
+                        tr(Res.string.requestSignature),
+                        actions.requestSignature,
+                        Modifier.weight(1f),
+                        loading = state.signing,
+                        enabled = !state.signing,
+                    )
+                }
         }
     }
 }
@@ -1586,7 +1639,7 @@ private fun NotesMenu(
                 actions.helper(VisitHelper.Form)
             }, icon = Res.drawable.ic_clipboard_22)
             // APPT-05: before/after photos (General and Dental modes, as on the board).
-            if (state.mode != VisitMode.Form0252) {
+            if (state.mode != VisitMode.Form0252 && !state.readOnly) {
                 ShifaSettingsItem(
                     tr(Res.string.beforeTreatment),
                     { actions.photo(PhotoKind.Before) },

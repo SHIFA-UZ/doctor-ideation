@@ -220,6 +220,9 @@ data class VisitUiState(
     val kind: VisitKind get() = visit?.kind ?: VisitKind.InPerson
 
     val signature: SignatureState get() = visit?.signature ?: SignatureState.None
+
+    // A completed visit is read-only (flow 05/04 §8): its summary is filed, so nothing may change under it.
+    val readOnly: Boolean get() = visit?.completed == true
 }
 
 /**
@@ -259,10 +262,17 @@ class VisitViewModel(
     val state: StateFlow<VisitUiState> = _state.asStateFlow()
 
     val notes =
-        VisitNotes(appointmentId, { _state.value.visit?.patientId }, viewModelScope, consultation, tracker = tracker)
+        VisitNotes(
+            appointmentId,
+            { _state.value.visit?.patientId },
+            viewModelScope,
+            consultation,
+            tracker = tracker,
+            locked = { _state.value.readOnly },
+        )
 
     // DENTAL-02: read for a dental doctor only.
-    val dentalRecord = DentalNotes(appointmentId, viewModelScope, dentalRepo, services)
+    val dentalRecord = DentalNotes(appointmentId, viewModelScope, dentalRepo, services) { _state.value.readOnly }
 
     // VIDEO-02: the call of a video visit, kept here so it survives opening the patient's record mid-call.
     val video: VideoVisit? =
@@ -374,7 +384,8 @@ class VisitViewModel(
     /** The signature read again every 10 s while awaited and on screen; one reader at a time. */
     private fun watchSignature() {
         watching?.cancel()
-        if (!front) return
+        // A completed visit's footer only reads the signature; it isn't polled (05/04 §8).
+        if (!front || _state.value.readOnly) return
         watching =
             viewModelScope.launch {
                 appointments.signatureUpdates(appointmentId).collect { r ->
@@ -390,7 +401,7 @@ class VisitViewModel(
 
     fun requestSignature() {
         val s = _state.value
-        if (s.signing || s.visit == null || s.signature != SignatureState.None) return
+        if (s.signing || s.visit == null || s.readOnly || s.signature != SignatureState.None) return
         _state.update { it.copy(signing = true, banner = null) }
         viewModelScope.launch {
             // The notes go first, so what the patient is asked to sign is saved; unsaved, nothing is asked.
@@ -906,7 +917,7 @@ class VisitViewModel(
     fun photo(kind: PhotoKind) =
         _state.update {
             when {
-                it.photoPending != null -> it.copy(menu = false)
+                it.photoPending != null || it.readOnly -> it.copy(menu = false)
                 it.photos.size >= MAX_PHOTOS ->
                     it.copy(menu = false, banner = CodeBanner(Res.string.photoLimit, error = false))
                 else -> it.copy(menu = false, photoSheet = kind)

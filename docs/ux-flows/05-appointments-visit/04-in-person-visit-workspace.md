@@ -96,7 +96,7 @@ flowchart TD
 ## 8. Edge cases
 - Visit opened on two devices → both edit; general notes are overwritten by whoever saves last (one text body), dental doc too. Target: banner "Notes were updated on another device" when a save returns a newer body (needs backend version/ETag — backend request).
 - App killed mid-visit → general notes typed since the last leave/switch/end are **lost** today; dental autosaves every 1.2 s. Target: autosave general notes 2 s after typing stops.
-- Status already COMPLETED (opened via Continue after completion race) → plan panel hidden, End still enabled → backend may reject; target: read-only mode with "Open Summary".
+- Status already COMPLETED (opened via Continue after completion race, or Open Summary) → read-only: the saved note as text, no End, no Request signature, no uploads, photos or AI notes; the footer offers "Open Summary" (2026-12-03).
 - Patient id missing on a visit from another day → End fails with "Patient ID not available. Cannot save notes." — the user cannot complete. Target: resolve the patient from the appointment detail endpoint.
 - Two timers for the signature poll (fetch + request) → only one must run; stops on sign, leave, or after 30 min (target cap; today never stops if the patient never signs).
 - Patient signs after the doctor already ended → signature not in the PDF (pipeline re-fetches once right before generation).

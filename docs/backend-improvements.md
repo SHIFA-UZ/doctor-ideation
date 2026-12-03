@@ -719,3 +719,17 @@ doctor's, without `location`, `isVideo`, `reason` and without cancelled visits.
 **Change:** the clinic route with the same fields and statuses as the doctor's.
 
 **App until then:** from a clinic's workspace both are read and merged (the doctor's fuller rows over the clinic's).
+
+## BE-44 Notes on a completed visit
+
+**Needed by:** the visit workspace (flow 05/04 §8); found by the 2026-12-03 UI test (UIT B06).
+
+**Now:** `PUT /appointments/{id}/consultation-notes` (`upsertManualConsultationNote`) and `request-signature` refuse
+only CANCELLED, NO_SHOW and already-signed visits, so a COMPLETED visit's note can change while its filed summary PDF
+keeps the old text.
+
+**Change:** a product decision first (the Shifa AI assistant and older store builds also write notes): either refuse
+notes on a COMPLETED visit, or regenerate the summary when they change.
+
+**App until then:** a completed visit is read-only in the workspace (`VisitUiState.readOnly`).
+

@@ -251,6 +251,24 @@ class VisitViewModelTest {
     }
 
     @Test
+    fun `a completed visit is read-only - no notes, dental, signature or photo changes reach the server`() {
+        visit = visit.replace("CONFIRMED", "COMPLETED")
+        val classToTest = opened(profession = "Dentist")
+        settle { classToTest.dentalRecord.state.value.loaded }
+        assertThat(classToTest.state.value.readOnly).isTrue()
+        classToTest.notes.edit { it.copy(free = "Addendum") }
+        classToTest.dentalRecord.notes("Addendum")
+        classToTest.requestSignature()
+        classToTest.photo(PhotoKind.Before)
+        assertThat(runBlocking { classToTest.notes.flush() && classToTest.dentalRecord.flush() }).isTrue()
+        assertThat(classToTest.notes.state.value.text.free).isEmpty()
+        assertThat(classToTest.dentalRecord.state.value.record.notes).isEmpty()
+        assertThat(classToTest.state.value.signing).isFalse()
+        assertThat(classToTest.state.value.photoSheet).isNull()
+        assertThat(calls.filter { !it.startsWith("GET") }).isEmpty()
+    }
+
+    @Test
     fun `an awaited signature is read again when the visit comes back to the front, not while it is away`() {
         val classToTest = opened()
         classToTest.requestSignature()

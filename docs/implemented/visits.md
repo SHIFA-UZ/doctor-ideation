@@ -695,3 +695,16 @@ Built 2026-11-07. Board DaVisit "rm.alone".
   messages; the window guess stays for an older backend.
 - **Tests:** `VideoVisitTest` (the clock), `VisitViewModelTest` (no-show sent and refused), `VideoRepositoryTest`
   (codes); screenshot `Video_waiting`.
+
+## UI test fixes (2026-12-03)
+
+Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appointment-profile`).
+
+- **A completed visit is read-only (UIT B06, flow 05/04 §8).** `VisitUiState.readOnly` (the visit is COMPLETED) locks
+  the shared entry points: `VisitNotes.edit` and the dental record's `edit`/`discount` take no change, so nothing is
+  autosaved over the filed summary; Request signature and the photo sheet do nothing and the signature isn't polled.
+  The workspace shows the saved note as text (no fields, no dictation, no Start AI Notes, no focus mode), no Upload, no
+  photo add or remove, and the footer offers Open Summary (this session's summary, or the patient's APPOINTMENT_NOTE
+  with this visit's id). Retry summary and opening documents still work. The backend still accepts notes on a
+  completed visit (BE-44).
+
