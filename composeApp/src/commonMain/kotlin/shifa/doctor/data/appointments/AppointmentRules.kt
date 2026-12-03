@@ -11,7 +11,7 @@ import kotlin.time.Duration.Companion.minutes
 enum class CtaKind { Start, Continue, OpenSummary, Ended }
 
 /** Why the main button is off, when it is. */
-enum class CtaHint { Past, VideoTooEarly, VideoEnded }
+enum class CtaHint { Past, TooEarly, VideoTooEarly, VideoEnded }
 
 data class Cta(
     val kind: CtaKind,
@@ -19,32 +19,54 @@ data class Cta(
     val hint: CtaHint? = null,
 )
 
+/** Start opens this long before an in-person visit (the owner's call 2026-12-03, UIT B71); Home and the panel agree. */
+val START_EARLY = 30.minutes
+
+/** A video call opens only 5 minutes before (the backend's join window, `VideoJoinWindow.BEFORE_START`). */
+val START_EARLY_VIDEO = 5.minutes
+
+/** When Start opens for a visit starting at [start]. */
+fun startOpensAt(
+    start: Instant,
+    video: Boolean,
+): Instant = start - if (video) START_EARLY_VIDEO else START_EARLY
+
 /**
  * The main button by status and time, all on instants with "today" in the practice zone (flow 04/05 §4 table):
  * completed → Open Summary; in progress → Continue; a cancelled one has no button (null); a video visit may start from
- * 5 minutes before until 1 hour after its end; an in-person visit that ended earlier today can still start (same-day
- * grace); anything ended on an earlier day is Ended.
+ * 5 minutes before until 1 hour after its end; an in-person visit from 30 minutes before, and one that ended earlier
+ * today can still start (same-day grace); anything ended on an earlier day is Ended.
  */
 fun ctaFor(
     appointment: CalendarEntry.Appointment,
     clock: PracticeClock,
     now: Instant = clock.nowInstant(),
-): Cta? {
-    val status = appointment.status?.uppercase()
-    return when {
+): Cta? = ctaFor(appointment.status, appointment.isVideo, appointment.start, appointment.end, clock, now)
+
+/** [ctaFor] on the visit's own fields (the visit workspace has no calendar entry). */
+fun ctaFor(
+    status: String?,
+    video: Boolean,
+    start: Instant,
+    end: Instant,
+    clock: PracticeClock,
+    now: Instant = clock.nowInstant(),
+): Cta? =
+    when (status?.uppercase()) {
         // A cancelled or no-show visit is read-only: no main button (flow 05/01 §5).
-        status == "CANCELLED" || status == "NO_SHOW" -> null
-        status == "COMPLETED" -> Cta(CtaKind.OpenSummary, true)
-        status == "IN_PROGRESS" -> Cta(CtaKind.Continue, true)
-        appointment.isVideo && now < appointment.start - 5.minutes -> Cta(CtaKind.Start, false, CtaHint.VideoTooEarly)
-        appointment.isVideo && now >= appointment.end + 1.hours -> Cta(CtaKind.Ended, false, CtaHint.VideoEnded)
-        appointment.isVideo -> Cta(CtaKind.Start, true)
-        now >= appointment.end && clock.local(
-            appointment.end,
-        ).date < clock.local(now).date -> Cta(CtaKind.Ended, false, CtaHint.Past)
-        else -> Cta(CtaKind.Start, true)
+        "CANCELLED", "NO_SHOW" -> null
+        "COMPLETED" -> Cta(CtaKind.OpenSummary, true)
+        "IN_PROGRESS" -> Cta(CtaKind.Continue, true)
+        else ->
+            when {
+                video && now < startOpensAt(start, true) -> Cta(CtaKind.Start, false, CtaHint.VideoTooEarly)
+                video && now >= end + 1.hours -> Cta(CtaKind.Ended, false, CtaHint.VideoEnded)
+                video -> Cta(CtaKind.Start, true)
+                now < startOpensAt(start, false) -> Cta(CtaKind.Start, false, CtaHint.TooEarly)
+                now >= end && clock.local(end).date < clock.local(now).date -> Cta(CtaKind.Ended, false, CtaHint.Past)
+                else -> Cta(CtaKind.Start, true)
+            }
     }
-}
 
 /**
  * The backend's no-show window (BE-10): a confirmed or started visit, from its start until a day after its end. The

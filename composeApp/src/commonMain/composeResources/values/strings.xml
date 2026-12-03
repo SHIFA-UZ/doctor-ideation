@@ -1424,7 +1424,7 @@
     <string name="groupName">Group name</string>
     <string name="heartDisease">Heart Disease</string>
     <string name="heroInMinutes">In %1$s min</string>
-    <string name="heroOpensAt">Opens 15 minutes before the visit (%1$s).</string>
+    <string name="heroOpensAt">Opens 30 minutes before the visit (%1$s).</string>
     <string name="heroOpensAtVideo">Opens 5 minutes before the call (%1$s).</string>
     <string name="hiddenByFilters">Hidden by filters</string>
     <string name="hideAiAndFormNotes">Hide</string>
@@ -2537,6 +2537,7 @@
     <string name="startAnyway">Start anyway</string>
     <string name="startAppointment">Start Appointment</string>
     <string name="startDate">Start Date</string>
+    <string name="startOpensHint">You can start 30 minutes before the appointment.</string>
     <string name="startTabHelper">Main tab when you open the app. Notifications still open the relevant screen.</string>
     <string name="startTime">Start time</string>
     <string name="startVideoCall">Start Video Call</string>

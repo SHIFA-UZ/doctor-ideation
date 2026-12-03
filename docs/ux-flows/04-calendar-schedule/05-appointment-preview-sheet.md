@@ -56,7 +56,7 @@ Target: the same information as a bottom sheet with a drag handle, patient card 
 | ended (any type) on a previous day, or video ended > 1 h ago | "Appointment Ended" | **no** |
 | video, now < start − 5 min | "Start Appointment" | **no** + hint "You can start 5 minutes before…" |
 | video, start − 5 min ≤ now < end + 1 h | "Start Appointment" | yes |
-| otherwise (upcoming in-person) | "Start Appointment" | yes |
+| otherwise (upcoming in-person) | "Start Appointment" | from 30 min before the start (UIT B71; hint "You can start 30 minutes before the appointment.") |
 | status CANCELLED | "Start Appointment" | button enabled today but the tap is a no-op (bug) → target: hide primary, show "Cancelled" state |
 
 Time rules: "now", "today", "past" and the video window are computed in the practice timezone (clinic TZ for a colleague). An appointment is "past" when its UTC end is before now. Same-day grace for in-person visits is a *date* comparison in practice TZ, so at 00:30 a visit from 23:30 the previous day is already "ended". DST: the window is computed on instants, so a visit across the DST switch has the right window even if the wall clock jumped. Cross-midnight appointments: "today" is the start day; the end instant is used for "past".

@@ -1424,7 +1424,7 @@
     <string name="groupName">Guruh nomi</string>
     <string name="heartDisease">Yurak kasalligi</string>
     <string name="heroInMinutes">%1$s daqiqadan so'ng</string>
-    <string name="heroOpensAt">Tashrifdan 15 daqiqa oldin ochiladi (%1$s).</string>
+    <string name="heroOpensAt">Tashrifdan 30 daqiqa oldin ochiladi (%1$s).</string>
     <string name="heroOpensAtVideo">Qo'ng'iroqdan 5 daqiqa oldin ochiladi (%1$s).</string>
     <string name="hiddenByFilters">Filtrlar bilan yashirilgan</string>
     <string name="hideAiAndFormNotes">Yashirish</string>
@@ -2537,6 +2537,7 @@
     <string name="startAnyway">Baribir boshlash</string>
     <string name="startAppointment">Qabulni boshlash</string>
     <string name="startDate">Boshlanish sanasi</string>
+    <string name="startOpensHint">Qabulni 30 daqiqa oldin boshlash mumkin.</string>
     <string name="startTabHelper">Ilovani ochganda asosiy bo'lim. Bildirishnomalar baribir tegishli ekranni ochadi.</string>
     <string name="startTime">Boshlanish vaqti</string>
     <string name="startVideoCall">Videoqo'ng'iroqni boshlash</string>

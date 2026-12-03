@@ -134,8 +134,9 @@ for its buttons), not a sheet.
   (`PUT /appointments/{id}/change {startAt, slotMinutes}`, used for both a move and a new length) and `remindPayment`
   (`POST /appointments/{id}/notify-payment-reminder`); all three checked against dev's OpenAPI. Every status is checked
   (Flutter didn't). `AppointmentRules.kt`: `ctaFor` (the 04/05 §4 table: Completed → Open Summary, In progress →
-  Continue, cancelled → none, video from 5 minutes before until 1 hour after the end, in-person until the end of the
-  practice day), `changeable`, `durationOptions` (shorter by the grain: the GCD of the free-slot lengths at its location,
+  Continue, cancelled → none, video from 5 minutes before until 1 hour after the end, in-person from 30 minutes before (UIT B71, the
+  owner's call 2026-12-03; "You can start 30 minutes before the appointment." until then, the same `startOpensAt` as
+  Home) until the end of the practice day), `changeable`, `durationOptions` (shorter by the grain: the GCD of the free-slot lengths at its location,
   5–240, never under 5 minutes; longer by chaining the free slots right after it at the same location), and `fits` (a
   slot can take the move only when free slots chained without a gap cover the visit's whole length).
 - **Panel** (`ui/calendar/AppointmentPanel.kt`): patient and time with status and payment chips (video, or an in-person visit with a payment: SVC-03); Date and Time →

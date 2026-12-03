@@ -1424,7 +1424,7 @@
     <string name="groupName">Название группы</string>
     <string name="heartDisease">Болезнь сердца</string>
     <string name="heroInMinutes">Через %1$s мин</string>
-    <string name="heroOpensAt">Откроется за 15 минут до визита (%1$s).</string>
+    <string name="heroOpensAt">Откроется за 30 минут до визита (%1$s).</string>
     <string name="heroOpensAtVideo">Откроется за 5 минут до звонка (%1$s).</string>
     <string name="hiddenByFilters">Скрыто фильтрами</string>
     <string name="hideAiAndFormNotes">Скрыть</string>
@@ -2537,6 +2537,7 @@
     <string name="startAnyway">Всё равно начать</string>
     <string name="startAppointment">Начать прием</string>
     <string name="startDate">Дата начала</string>
+    <string name="startOpensHint">Начать можно за 30 минут до приёма.</string>
     <string name="startTabHelper">Главная вкладка при открытии приложения. Уведомления по-прежнему открывают нужный экран.</string>
     <string name="startTime">Время начала</string>
     <string name="startVideoCall">Начать видеозвонок</string>

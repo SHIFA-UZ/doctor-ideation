@@ -2648,7 +2648,7 @@
   "nextAppointment": "Next appointment",
   "startVideoCall": "Start Video Call",
   "heroInMinutes": "In {n} min",
-  "heroOpensAt": "Opens 15 minutes before the visit ({time}).",
+  "heroOpensAt": "Opens 30 minutes before the visit ({time}).",
   "doneForToday": "Done for today",
   "doneForTodayBody": "All of today's visits are finished. Nothing is booked for the next 14 days.",
   "noUpcomingBody": "New bookings will show here as soon as patients make them.",
@@ -2977,5 +2977,6 @@
   "servicePaymentFreeHint": "Patients book without paying, in person or by video.",
   "servicePaymentOnlineHint": "Patients pay online when they book, in person or by video.",
   "servicePaymentInClinicHint": "Patients pay at the visit. They can book this service only in person, not by video.",
-  "locationUnavailable": "Couldn't get your location. Allow location access for Shifa in Settings, or tap the map."
+  "locationUnavailable": "Couldn't get your location. Allow location access for Shifa in Settings, or tap the map.",
+  "startOpensHint": "You can start 30 minutes before the appointment."
 }

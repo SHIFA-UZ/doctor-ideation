@@ -1,8 +1,8 @@
 package shifa.doctor.data.home
 
 import kotlinx.datetime.Instant
+import shifa.doctor.data.appointments.startOpensAt
 import shifa.doctor.data.model.CalendarEntry
-import kotlin.time.Duration.Companion.minutes
 
 /** The hero's status pill (board `DaHome`): in its slot, requested, starting within the hour ("In 12 min"), or later. */
 enum class HeroPill { Now, Waiting, Soon, Confirmed }
@@ -16,14 +16,10 @@ data class HeroLook(
     val opensAt: Instant?,
 )
 
-/** Start opens this long before the visit (flow 02/02 §7); a video call only 5 minutes before (the backend's join window). */
-val START_EARLY = 15.minutes
-val START_EARLY_VIDEO = 5.minutes
-
 /**
  * The hero card at [now] (HOME-03, flow 02/02 §4, §7; board `DaHome`). Start: a visit today, not merely requested,
- * in progress or at most 15 minutes away (5 for video). Recomputed by the screen's ticker, so Start opens without a refresh (Flutter
- * never ticked).
+ * in progress or at most 30 minutes away (5 for video; [startOpensAt], shared with the panel). Recomputed by the
+ * screen's ticker, so Start opens without a refresh (Flutter never ticked).
  */
 fun heroLook(
     schedule: HomeSchedule,
@@ -34,7 +30,7 @@ fun heroLook(
     val status = hero.status?.uppercase()
     val inProgress = status == "IN_PROGRESS"
     val requested = status == "REQUESTED"
-    val opens = hero.start - if (hero.isVideo) START_EARLY_VIDEO else START_EARLY
+    val opens = startOpensAt(hero.start, hero.isVideo)
     val canStart = today && !requested && (inProgress || now >= opens)
     val minutes = (hero.start - now).inWholeMinutes
     val pill =

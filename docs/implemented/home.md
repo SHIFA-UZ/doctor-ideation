@@ -82,8 +82,8 @@ Built 2026-11-05. Spec 02 §1.4, ticket HOME-03, flow 02/02, board `DaHome` (her
     "Age 36" once the patient's record is read (worked out from the birth date on the practice date at each draw, so
     a birthday turns it over), the reason.
   - Start Appointment / Start Video Call / Continue Appointment, full width; Open chart opens the patient in Home's
-    stack. Start opens 15 minutes before a visit today (5 before a video call: the backend's join window), not for a
-    requested one; while closed, "Opens 15 minutes before the visit (09:45)." or "Opens 5 minutes before the call
+    stack. Start opens 30 minutes before a visit today (UIT B71; was 15) (5 before a video call: the backend's join window), not for a
+    requested one; while closed, "Opens 30 minutes before the visit (09:30)." or "Opens 5 minutes before the call
     (09:55)." The visit screen warns about a chronic disease itself, so Home doesn't ask twice; it now waits
     up to 3 s for the patient's record before its workspace opens, so the warning comes first (Codex HOME-03 P1).
   - Read out as "Next patient: <name>".

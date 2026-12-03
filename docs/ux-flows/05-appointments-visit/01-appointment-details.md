@@ -50,7 +50,7 @@ Scroll: regions 4–10 scroll; 1–3 and 11 stay fixed.
 **Time windows (practice timezone):**
 - In-clinic: *Start* enabled any time on the appointment day, including after the slot ended; blocked (label "Appointment Ended") once the day is over.
 - Video: *Start* enabled from **5 minutes before start** until **1 hour after end** ("cold-join grace"); outside that the button is disabled with a hint. The backend's own token window is 5 min before → **15 min after end**, so between 15 and 60 min after end the button is enabled but the call screen shows the "join window closed" error (§12).
-- Home "Next patient" card enables *Start* from **15 minutes before start** for both kinds (and always while the visit is "now"). Target: one rule — 15 min early for in-clinic, 5 min early for video, matching the backend.
+- Home "Next patient" card enables *Start* from **15 minutes before start** for both kinds (and always while the visit is "now"). Target: one rule — 15 min early for in-clinic, 5 min early for video, matching the backend. **Built (UIT B71, the owner's call 2026-12-03): 30 min early for in-clinic on Home and in the panel, 5 min for video.**
 - IN_PROGRESS / COMPLETED ignore all windows.
 
 ## 5. Primary flow (happy path)

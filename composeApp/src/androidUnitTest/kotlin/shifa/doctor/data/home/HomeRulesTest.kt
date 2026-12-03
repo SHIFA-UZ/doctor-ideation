@@ -25,14 +25,14 @@ class HomeRulesTest {
     ) = HomeSchedule(today, emptyList(), LocalDate(2026, 11, 5), hero, heroDay = heroDay)
 
     @Test
-    fun `Start opens 15 minutes before, the pill counts down within the hour`() {
+    fun `Start opens 30 minutes before, the pill counts down within the hour`() {
         val s = schedule(visit(1, "05:00", "05:30"))
-        val early = heroLook(s, at("04:40"))!!
+        val early = heroLook(s, at("04:20"))!!
         assertThat(early.canStart).isFalse()
-        assertThat(early.opensAt).isEqualTo(at("04:45"))
+        assertThat(early.opensAt).isEqualTo(at("04:30"))
         assertThat(early.pill).isEqualTo(HeroPill.Soon)
-        assertThat(early.minutes).isEqualTo(20)
-        val open = heroLook(s, at("04:45"))!!
+        assertThat(early.minutes).isEqualTo(40)
+        val open = heroLook(s, at("04:30"))!!
         assertThat(open.canStart).isTrue()
         assertThat(open.opensAt).isNull()
         assertThat(heroLook(s, at("05:05"))!!.pill).isEqualTo(HeroPill.Now)

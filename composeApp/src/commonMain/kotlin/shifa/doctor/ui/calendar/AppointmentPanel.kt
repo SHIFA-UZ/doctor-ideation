@@ -118,6 +118,7 @@ import shifa.doctor.generated.resources.saveFailed
 import shifa.doctor.generated.resources.startAnyway
 import shifa.doctor.generated.resources.startAppointment
 import shifa.doctor.generated.resources.unknownPatient
+import shifa.doctor.generated.resources.startOpensHint
 import shifa.doctor.generated.resources.videoCall
 import shifa.doctor.generated.resources.videoEndedHint
 import shifa.doctor.generated.resources.videoStartHint
@@ -823,6 +824,7 @@ private fun ActionBox(
                 color = ShifaColors.Text.Secondary,
             )
         }
+                        CtaHint.TooEarly -> Res.string.startOpensHint
     }
     if (state.changeable) {
         ShifaSecondaryButton(
