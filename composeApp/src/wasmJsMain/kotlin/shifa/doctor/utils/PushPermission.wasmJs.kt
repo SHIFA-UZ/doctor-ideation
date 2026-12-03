@@ -48,6 +48,9 @@ private fun notificationPermission(): String =
 
 actual fun askBrowserNotifications(done: (String) -> Unit) = requestPermission(done)
 
+// The web can't open the browser's settings; the Settings row says where they are instead.
+actual fun openNotificationSettings() = Unit
+
 // Answers "unsupported" without the API, "denied" if the request itself fails.
 private fun requestPermission(done: (String) -> Unit): Unit =
     js(

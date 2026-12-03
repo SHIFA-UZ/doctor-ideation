@@ -2950,6 +2950,7 @@
   "notificationsOn": "Yoqilgan",
   "notificationsTapToAllow": "O'chiq · ruxsat berish uchun bosing",
   "notificationsBlocked": "Bu brauzerda bloklangan",
+  "notificationsBlockedSystem": "Tizim sozlamalarida bloklangan",
   "notificationsUnsupported": "Bu brauzer bildirishnomalarni ko'rsata olmaydi",
   "editDocument": "Hujjatni tahrirlash",
   "deleteDocument": "Hujjatni o'chirish",

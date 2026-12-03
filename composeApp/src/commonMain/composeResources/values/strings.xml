@@ -1963,6 +1963,7 @@
     <string name="notificationViewResult">View Result</string>
     <string name="notifications">Notifications</string>
     <string name="notificationsBlocked">Blocked in this browser</string>
+    <string name="notificationsBlockedSystem">Blocked in system settings</string>
     <string name="notificationsLoadFailed">Couldn't load notifications</string>
     <string name="notificationsMarkFailed">Couldn't mark as read. Try again.</string>
     <string name="notificationsOn">On</string>

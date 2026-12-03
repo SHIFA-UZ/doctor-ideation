@@ -1963,6 +1963,7 @@
     <string name="notificationViewResult">Natijani ko'rish</string>
     <string name="notifications">Bildirishnomalar</string>
     <string name="notificationsBlocked">Bu brauzerda bloklangan</string>
+    <string name="notificationsBlockedSystem">Tizim sozlamalarida bloklangan</string>
     <string name="notificationsLoadFailed">Bildirishnomalarni yuklab bo'lmadi</string>
     <string name="notificationsMarkFailed">O'qilgan deb belgilab bo'lmadi. Qayta urinib ko'ring.</string>
     <string name="notificationsOn">Yoqilgan</string>

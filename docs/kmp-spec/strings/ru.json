@@ -2950,6 +2950,7 @@
   "notificationsOn": "Включены",
   "notificationsTapToAllow": "Выключены · нажмите, чтобы разрешить",
   "notificationsBlocked": "Заблокированы в этом браузере",
+  "notificationsBlockedSystem": "Заблокированы в настройках системы",
   "notificationsUnsupported": "Этот браузер не показывает уведомления",
   "editDocument": "Изменить документ",
   "deleteDocument": "Удалить документ",
