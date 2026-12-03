@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -87,6 +88,7 @@ import shifa.doctor.ui.notifications.NotificationGo
 import shifa.doctor.ui.schedule.dayName
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaDimens
+import shifa.doctor.ui.theme.ShifaFontSize
 import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaShadow
 import shifa.doctor.ui.theme.ShifaSize
@@ -563,11 +565,14 @@ private fun Metric(
         }
         Text(
             label,
+            Modifier.weight(1f),
             style = ShifaTextStyles.legend(),
             color = ShifaColors.Text.Secondary,
-            // One line, cut with "…" like the board (two lines broke "Follow-up" mid-word on Android).
+            // One line like the board (two lines broke "Follow-up" mid-word on Android); a third of a phone's row is
+            // too narrow for it at 12, so it shrinks to 10 before it is cut with "…" (UIT B153).
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = ShifaFontSize.F10, maxFontSize = ShifaFontSize.F12),
         )
     }
     if (value == null) {
