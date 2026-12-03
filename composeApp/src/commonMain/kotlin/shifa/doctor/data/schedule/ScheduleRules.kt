@@ -1,7 +1,11 @@
 package shifa.doctor.data.schedule
 
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
+import shifa.doctor.data.model.DateSpecificRuleDto
 import shifa.doctor.data.model.RuleDto
 
 /** One bookable range of a day, cut into [slotMinutes] slots by the backend. */
@@ -66,6 +70,37 @@ fun rangeProblem(
         others.any { range.start < it.end && it.start < range.end } -> RangeProblem.Overlaps
         else -> null
     }
+
+/**
+ * Extra hours [range] on [from]..[to] (flow 04/11), checked like the backend's `validateNoOverrides`: [rangeProblem]
+ * against, on each date, the saved weekly [week] (only on dates inside one of [periods], inclusive) and the location's
+ * other extra hours [dates] that cover it. The backend refuses an overlap with a plain 400 that no retry can fix.
+ */
+fun dateHoursProblem(
+    from: LocalDate,
+    to: LocalDate,
+    range: TimeRange,
+    week: WeeklySchedule,
+    periods: List<Pair<LocalDate, LocalDate>>,
+    dates: List<DateSpecificRuleDto>,
+): RangeProblem? {
+    rangeProblem(range, emptyList())?.let { return it }
+    val extra =
+        dates.mapNotNull { r ->
+            val f = runCatching { LocalDate.parse(r.startDate) }.getOrNull() ?: return@mapNotNull null
+            val u = runCatching { LocalDate.parse(r.endDate) }.getOrNull() ?: return@mapNotNull null
+            val start = time(r.startTime) ?: return@mapNotNull null
+            val end = time(r.endTime) ?: return@mapNotNull null
+            (f..u) to TimeRange(start, end, r.slotMinutes)
+        }
+    var day = from
+    while (day <= to) {
+        val weekly = if (periods.any { (f, u) -> day in f..u }) week.ranges(day.dayOfWeek.isoDayNumber) else emptyList()
+        rangeProblem(range, weekly + extra.filter { day in it.first }.map { it.second })?.let { return it }
+        day = day.plus(DatePeriod(days = 1))
+    }
+    return null
+}
 
 private fun minutes(r: TimeRange) = (r.end.toSecondOfDay() - r.start.toSecondOfDay()) / 60
 

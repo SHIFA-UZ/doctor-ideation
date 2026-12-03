@@ -55,6 +55,7 @@ import shifa.doctor.data.schedule.SLOT_SIZES
 import shifa.doctor.data.schedule.ScheduleRepository
 import shifa.doctor.data.schedule.TimeRange
 import shifa.doctor.data.schedule.WeeklySchedule
+import shifa.doctor.data.schedule.dateHoursProblem
 import shifa.doctor.data.schedule.periodFits
 import shifa.doctor.data.schedule.rangeProblem
 import shifa.doctor.data.schedule.scheduleRepository
@@ -73,6 +74,7 @@ import shifa.doctor.generated.resources.bookableUntil
 import shifa.doctor.generated.resources.bookingEndTime
 import shifa.doctor.generated.resources.copyFrom
 import shifa.doctor.generated.resources.dateHoursFailed
+import shifa.doctor.generated.resources.dateHoursOverlap
 import shifa.doctor.generated.resources.dateSpecificHours
 import shifa.doctor.generated.resources.endTimeMustBeAfterStartTime
 import shifa.doctor.generated.resources.friday
@@ -206,15 +208,16 @@ data class ScheduleUiState(
         get() =
             newPeriod?.let { (from, until) ->
                 until <= periodRange.endInclusive &&
-                    periodFits(
-                        from,
-                        until,
-                        periods.mapNotNull {
-                                p ->
-                            date(p.validFrom)?.let { f -> date(p.validUntil)?.let { f to it } }
-                        },
-                    )
+                    periodFits(from, until, periodSpans)
             } ?: true
+
+    /** The saved validity periods as dates (an unreadable one is left out). */
+    val periodSpans: List<Pair<LocalDate, LocalDate>>
+        get() = periods.mapNotNull { p -> date(p.validFrom)?.let { f -> date(p.validUntil)?.let { f to it } } }
+
+    /** Why the extra hours being typed can't be added: checked against what is stored, as the backend does. */
+    val dateProblem: RangeProblem?
+        get() = dateDraft?.let { dateHoursProblem(it.from, it.to, it.hours.range(), saved ?: week, periodSpans, dates) }
 
     val dirty: Boolean get() = (saved != null && week != saved) || newUntil != null
 
@@ -510,7 +513,7 @@ class ScheduleViewModel(
         val d = s.dateDraft ?: return
         val locationId = s.locationId ?: return
         val range = d.hours.range()
-        if (rangeProblem(range, emptyList()) != null || d.to < d.from || s.dateBusy) return
+        if (s.dateProblem != null || d.to < d.from || s.dateBusy) return
         _state.update { it.copy(dateBusy = true, banner = null) }
         viewModelScope.launch {
             val rule =
@@ -1057,15 +1060,19 @@ private fun DateHoursSheet(
                 )
             }
             RangeFields(d.hours, { change -> actions.editDateHours { it.copy(hours = change(it.hours)) } })
-            rangeProblem(d.hours.range(), emptyList())?.let {
-                Text(tr(problemText(it)), style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Error)
+            state.dateProblem?.let {
+                Text(
+                    tr(if (it == RangeProblem.Overlaps) Res.string.dateHoursOverlap else problemText(it)),
+                    style = ShifaTextStyles.metaSmall(),
+                    color = ShifaColors.Text.Error,
+                )
             }
         }
         ShifaPrimaryButton(
             tr(Res.string.add),
             actions.addDateHours,
             Modifier.fillMaxWidth(),
-            enabled = rangeProblem(d.hours.range(), emptyList()) == null && !state.dateBusy,
+            enabled = state.dateProblem == null && !state.dateBusy,
             loading = state.dateBusy,
         )
     }

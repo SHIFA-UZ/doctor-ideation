@@ -996,7 +996,8 @@
     <string name="dataExportSaved">Ваши данные сохранены: %1$s</string>
     <string name="date">Дата</string>
     <string name="dateAndTime">Дата и время</string>
-    <string name="dateHoursFailed">Не удалось сохранить эти часы. Попробуйте снова.</string>
+    <string name="dateHoursFailed">Не удалось сохранить эти часы.</string>
+    <string name="dateHoursOverlap">Эти часы пересекаются с вашими часами в один из выбранных дней.</string>
     <string name="dateOfBirth">Дата рождения</string>
     <string name="dateSpecificHours">Дополнительные часы по датам</string>
     <string name="dayAppointments">Приёмов: %1$s</string>

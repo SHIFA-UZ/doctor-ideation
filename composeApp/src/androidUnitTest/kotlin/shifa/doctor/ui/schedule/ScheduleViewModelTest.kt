@@ -258,6 +258,19 @@ class ScheduleViewModelTest {
     }
 
     @Test
+    fun `extra hours over the saved weekly hours are refused before anything is sent`() {
+        val classToTest = opened()
+        classToTest.openDateHours()
+        // Monday 28 December works 09-13 at this location, inside the period.
+        classToTest.editDateHours { it.copy(from = LocalDate(2026, 12, 28), to = LocalDate(2026, 12, 28)) }
+        assertThat(classToTest.state.value.dateProblem).isEqualTo(RangeProblem.Overlaps)
+        classToTest.addDateHours()
+        assertThat(writes).isEmpty()
+        classToTest.editDateHours { it.copy(hours = RangeDraft(13 * 60, 17 * 60)) }
+        assertThat(classToTest.state.value.dateProblem).isNull()
+    }
+
+    @Test
     fun `an older read can't fill the form after a newer one - A to B to A`() {
         val classToTest = opened() // location 2
         hold1 = CompletableDeferred()
@@ -385,7 +398,10 @@ class ScheduleViewModelTest {
     fun `extra hours and discarded edits are tracked`() {
         val classToTest = opened()
         classToTest.openDateHours()
-        classToTest.editDateHours { it.copy(from = LocalDate(2026, 12, 27), to = LocalDate(2026, 12, 29)) }
+        // 13-17: Monday 28 December works 09-13 (inside the period), so the default 09-17 would overlap.
+        classToTest.editDateHours {
+            it.copy(from = LocalDate(2026, 12, 27), to = LocalDate(2026, 12, 29), hours = RangeDraft(13 * 60, 17 * 60))
+        }
         classToTest.addDateHours()
         settle { classToTest.state.value.dates.isNotEmpty() }
         classToTest.deleteDateHours(7)

@@ -996,7 +996,8 @@
     <string name="dataExportSaved">Your data was saved: %1$s</string>
     <string name="date">Date</string>
     <string name="dateAndTime">Date and Time</string>
-    <string name="dateHoursFailed">Couldn't save these hours. Try again.</string>
+    <string name="dateHoursFailed">Couldn't save these hours.</string>
+    <string name="dateHoursOverlap">These hours overlap hours you already have on one of these dates.</string>
     <string name="dateOfBirth">Date of Birth</string>
     <string name="dateSpecificHours">Extra hours on dates</string>
     <string name="dayAppointments">%1$s appointments</string>
