@@ -200,6 +200,11 @@ class CalendarViewModelTest {
         classToTest.month(1)
         assertThat(classToTest.state.value.selected).isEqualTo(selected)
         assertThat(classToTest.state.value.month.monthNumber).isNotEqualTo(selected.monthNumber)
+        // The phone's Today: shown once the month is paged away, and it brings both back.
+        assertThat(classToTest.state.value.awayFromToday).isTrue()
+        classToTest.select(classToTest.state.value.today)
+        assertThat(classToTest.state.value.awayFromToday).isFalse()
+        assertThat(classToTest.state.value.month).isEqualTo(classToTest.state.value.today)
     }
 
     @Test

@@ -94,6 +94,17 @@ private fun state(details: Boolean) =
 @Composable
 internal fun CalendarDayPreview() = PreviewTheme { CalendarContent(state(false), CalendarActions()) }
 
+// UIT B27 / B144: the month paged to December brings Today into the phone header; the filters hide every row, so
+// only "Hidden by filters · Reset" shows (no Show details).
+@Composable
+internal fun CalendarAwayFilteredPreview() =
+    PreviewTheme {
+        CalendarContent(
+            state(false).copy(month = LocalDate(2026, 12, 1), filter = AgendaFilter(false, false, false)),
+            CalendarActions(),
+        )
+    }
+
 // Design review D10: Day picked: the day's time grid over the whole width (no side month card).
 @androidx.compose.runtime.Composable
 internal fun CalendarWidePreview() =

@@ -112,7 +112,10 @@ Built 2026-11-04. Flows `04/01-calendar-tab.md`, `04/02-day-agenda-item.md`, `04
   within the 60 s throttle), and prefetches the shown month for the shading. Changes made elsewhere arrive through the
   shared cache.
 - **Not built:** the "Update schedule" / "Day off" card (SCHED), Block time in the header (CAL-8), pull-to-refresh (the
-  resume read covers it), a "Today" button, push and quick-book intents (CAL-9).
+  resume read covers it), push and quick-book intents (CAL-9).
+- **Today (phone, UIT B27, 2026-12-03):** a compact "Today" first in the header's actions while the selected day or
+  the month shown is not today's (board DaCalendar `notToday`); wide panes keep theirs in `CalendarNav`. "Show
+  details" shows only when rows are listed, not above "Hidden by filters" (UIT B144). Screenshot `Calendar_awayFiltered`.
 - **Verified on the emulator against dev (2026-11-04):** today's 16 free slots at Shifa Dev Clinic, the month, and the
   mismatch banner (emulator on Berlin time).
 - **Tests:** `CalendarViewModelTest` (6: practice today with the day and month read, filters and "hidden", failure with

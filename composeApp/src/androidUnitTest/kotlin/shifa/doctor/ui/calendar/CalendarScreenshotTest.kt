@@ -19,6 +19,9 @@ class CalendarScreenshotTest {
     fun day() = captureRoboImage("screenshots/Calendar_day.png") { CalendarDayPreview() }
 
     @Test
+    fun awayFiltered() = captureRoboImage("screenshots/Calendar_awayFiltered.png") { CalendarAwayFilteredPreview() }
+
+    @Test
     fun colleague() = captureRoboImage("screenshots/Calendar_colleague.png") { ClinicDoctorSchedulePreview() }
 
     @Test

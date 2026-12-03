@@ -112,6 +112,7 @@ import shifa.doctor.generated.resources.statusInProgress
 import shifa.doctor.generated.resources.statusNoShow
 import shifa.doctor.generated.resources.statusPendingPayment
 import shifa.doctor.generated.resources.statusRequested
+import shifa.doctor.generated.resources.today
 import shifa.doctor.generated.resources.tzMismatchZones
 import shifa.doctor.generated.resources.videoCall
 import shifa.doctor.ui.clinic.calendars
@@ -131,12 +132,14 @@ import shifa.doctor.ui.widgets.ShifaAvatar
 import shifa.doctor.ui.widgets.ShifaBackButton
 import shifa.doctor.ui.widgets.ShifaBanner
 import shifa.doctor.ui.widgets.ShifaBannerType
+import shifa.doctor.ui.widgets.ShifaButtonSize
 import shifa.doctor.ui.widgets.ShifaCheckboxRow
 import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaListSkeleton
 import shifa.doctor.ui.widgets.ShifaLoadError
 import shifa.doctor.ui.widgets.ShifaPageToolbar
 import shifa.doctor.ui.widgets.ShifaPrimaryButton
+import shifa.doctor.ui.widgets.ShifaSecondaryButton
 import shifa.doctor.ui.widgets.ShifaToolbarAction
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.ui.widgets.rememberRootScrollState
@@ -200,6 +203,10 @@ data class CalendarUiState(
     val view: CalendarView = CalendarView.Week,
 ) {
     val today: LocalDate get() = clock.today()
+
+    /** The selected day or the month shown is not today's: the phone header offers Today (board DaCalendar `notToday`). */
+    val awayFromToday: Boolean
+        get() = selected != today || month.year != today.year || month.monthNumber != today.monthNumber
 
     private fun key(date: LocalDate) = DayKey(date, scope?.doctorId)
 
@@ -474,7 +481,7 @@ fun CalendarContent(
             verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Stack.Md),
         ) {
             if (state.showMismatch) MismatchBanner(state.clock) { actions.ui { it.copy(mismatchDismissed = true) } }
-            Header(state, actions)
+            Header(state, actions, showToday = !wide && state.awayFromToday)
             if (state.scope != null) {
                 Text(
                     tr(Res.string.clinicSchedulePreviewHint),
@@ -540,6 +547,7 @@ fun CalendarContent(
 private fun Header(
     state: CalendarUiState,
     actions: CalendarActions,
+    showToday: Boolean,
 ) = ShifaPageToolbar(
     // A colleague's calendar is titled with the doctor's name (the board's calDoctor).
     state.scope?.let { it.name ?: tr(Res.string.clinicMemberFallback, it.doctorId.toString()) }
@@ -549,7 +557,11 @@ private fun Header(
         actions.back?.let { { ShifaBackButton(it) } },
 ) {
     // The same quick actions, in the same order, as every page's toolbar (design review D8); the page's own action,
-    // Block time, comes last. Blocks are created on one's own calendar only (flow 04/14 §3 B).
+    // Block time, comes last. Blocks are created on one's own calendar only (flow 04/14 §3 B). Phones get Today first
+    // (wide panes have it in CalendarNav).
+    if (showToday) {
+        ShifaSecondaryButton(tr(Res.string.today), { actions.select(state.today) }, size = ShifaButtonSize.Compact)
+    }
     ShifaToolbarAction(Res.drawable.ic_refresh_22, tr(Res.string.refresh), actions.retry)
     ShifaToolbarAction(
         Res.drawable.ic_sliders_22,
@@ -592,15 +604,17 @@ private fun Agenda(
         day == null && state.loading -> ShifaListSkeleton(count = 4)
         day == null -> Unit
         else -> {
-            if (day.isNotEmpty()) {
+            val rows = state.rows
+            // Nothing listed (all hidden by the filters): nothing to show details of.
+            if (rows.isNotEmpty()) {
                 ShifaLink(
                     tr(if (state.details) Res.string.hideDetails else Res.string.showDetails),
                     { actions.ui { it.copy(details = !it.details) } },
                     Modifier.align(Alignment.End),
                 )
             }
-            state.rows.forEach { AgendaRow(it, state.clock, state.details) { actions.open(it) } }
-            if (state.rows.isEmpty()) {
+            rows.forEach { AgendaRow(it, state.clock, state.details) { actions.open(it) } }
+            if (rows.isEmpty()) {
                 // Empty because of the filters says so and offers a reset (flow 04/01 §6).
                 val hidden = day.isNotEmpty()
                 Row(
