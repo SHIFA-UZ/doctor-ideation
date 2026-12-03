@@ -53,6 +53,7 @@ import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.ShifaSkeleton
+import shifa.doctor.utils.displayDayMonth
 import shifa.doctor.utils.tr
 import shifa.doctor.utils.trPlural
 import kotlin.math.abs
@@ -120,10 +121,7 @@ internal fun TrendBlock(
                     }
                 TrendChart(
                     drawn.map { it.second },
-                    drawn.map {
-                            (d, _) ->
-                        "${two(d.monthNumber)}/${two(d.dayOfMonth)}"
-                    },
+                    drawn.map { (d, _) -> displayDayMonth(d) },
                     visits,
                     summary,
                 )
@@ -131,8 +129,6 @@ internal fun TrendBlock(
         }
     }
 }
-
-private fun two(n: Int) = n.toString().padStart(2, '0')
 
 @Composable
 private fun TrendChart(

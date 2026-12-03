@@ -49,8 +49,8 @@ Group B1: splash, sign-in, e-mail and SMS codes, password reset, registration, s
 | `boot_gate_failed` | `reason`: String | `SplashViewModel` | The gate couldn't be read; launch went on without it. [reason]: a `toFailureReason()` word. |
 | `sign_in_succeeded` | `method`: String<br>`role`: TrackingRole | `ResetPasswordScreen` (ResetPasswordViewModel), `EmailCodeViewModels` (CodeViewModel), `LoginViewModel` | A session was opened. [method]: `password` / `email_code` / `sms_code` / `password_reset`; [role]: `doctor` / `staff`. (Registration has its own `registration_completed`.) |
 | `sign_in_failed` | `method`: String<br>`reason`: String | `ResetPasswordScreen` (ResetPasswordViewModel), `EmailCodeViewModels` (CodeViewModel), `LoginViewModel` | [method] as in [SignInSucceeded]. [reason]: `invalid_input` (checked on the device) / `invalid_credentials` / `not_doctor_account` / `wrong_code` (a wrong or expired code) / `unusable_token` / a `toFailureReason()` word. |
-| `auth_code_sent` | `mode`: String<br>`is_resend`: Boolean<br>`is_email_fallback`: Boolean | `EmailCodeViewModels` (CodeViewModel) | A sign-in or reset code went out. [mode]: `sign_in` / `reset` / `sms_sign_in` (as the `email_code` screen's mode). [isResend]: from the code screen. [isEmailFallback]: an SMS sign-in code went to the e-mail instead. |
-| `auth_code_failed` | `mode`: String<br>`is_resend`: Boolean<br>`reason`: String | `EmailCodeViewModels` (EmailEntryViewModel), `EmailCodeViewModels` (CodeViewModel) | [mode], [isResend] as in [AuthCodeSent]. [reason]: `invalid_input` / `no_account` / `sms_unavailable` / a `toFailureReason()` word (`rate_limited`, `network`, …). |
+| `auth_code_sent` | `mode`: String<br>`is_resend`: Boolean | `EmailCodeViewModels` (CodeViewModel) | A sign-in or reset code went out. [mode]: `sign_in` / `reset` / `sms_sign_in` (as the `email_code` screen's mode). [isResend]: from the code screen. (`is_email_fallback` was dropped by UIT B101.) |
+| `auth_code_failed` | `mode`: String<br>`is_resend`: Boolean<br>`reason`: String | `EmailCodeViewModels` (EmailEntryViewModel), `EmailCodeViewModels` (CodeViewModel) | [mode], [isResend] as in [AuthCodeSent]. [reason]: `invalid_input` / `sms_unavailable` / a `toFailureReason()` word (`rate_limited`, `network`, …). |
 | `invite_key_verified` | `kind`: String | `VerifyKeyScreen` (VerifyKeyViewModel) | The invitation key was accepted. [kind]: `doctor` / `receptionist`. |
 | `invite_key_failed` | `reason`: String | `VerifyKeyScreen` (VerifyKeyViewModel) | [reason]: `invalid_input` (empty) / `invalid_key` / a `toFailureReason()` word. |
 | `registration_form_submitted` | `is_existing_patient`: Boolean | `RegisterViewModel` | Step 1 (the doctor's form) passed its checks and moved on. [isExistingPatient]: the address or phone has a patient account, so the confirmation view opened instead of step 2. |
@@ -292,6 +292,7 @@ Group B9: profile, settings, subscription and billing, security, legal, privacy 
 | `contract_opened` | — | `AboutViewModel` |  |
 | `contract_pdf_failed` | `reason`: String | `AboutViewModel` |  |
 | `diagnostics_copied` | — | `AboutScreen` |  |
+| `support_contacted` | — | `AboutScreen` | Contact support opened the mail app (UIT B38). |
 | `data_export_saved` | — | `PrivacyViewModel` |  |
 | `data_export_failed` | `reason`: String | `PrivacyViewModel` | [reason]: `daily_limit` / `save_failed` (the file could not be written) / a `toFailureReason()` word. |
 | `account_deletion_code_sent` | — | `PrivacyViewModel` | The deletion code e-mailed (Continue on the question). |

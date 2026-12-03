@@ -61,6 +61,7 @@ import shifa.doctor.data.model.PatientOption
 import shifa.doctor.data.model.SignatureState
 import shifa.doctor.data.model.VisitKind
 import shifa.doctor.data.model.stripScribeTranscript
+import shifa.doctor.data.model.summaryOf
 import shifa.doctor.data.profile.profileRepository
 import shifa.doctor.data.subscription.DoctorFeature
 import shifa.doctor.generated.resources.Res
@@ -69,6 +70,7 @@ import shifa.doctor.generated.resources.afterTreatment
 import shifa.doctor.generated.resources.aiNote
 import shifa.doctor.generated.resources.aiNotesHeading
 import shifa.doctor.generated.resources.aiNotesNeedPro
+import shifa.doctor.generated.resources.aiNotesNotInSummary
 import shifa.doctor.generated.resources.aiSuggestedDiagnoses
 import shifa.doctor.generated.resources.allergyChip
 import shifa.doctor.generated.resources.apply
@@ -158,6 +160,7 @@ import shifa.doctor.generated.resources.notes
 import shifa.doctor.generated.resources.notesNotSavedBody
 import shifa.doctor.generated.resources.notesNotSavedTitle
 import shifa.doctor.generated.resources.openForm0252
+import shifa.doctor.generated.resources.openSummary
 import shifa.doctor.generated.resources.patient
 import shifa.doctor.generated.resources.patientAgeYears
 import shifa.doctor.generated.resources.patientId
@@ -219,6 +222,7 @@ import shifa.doctor.ui.documents.UploadStatus
 import shifa.doctor.ui.documents.UploadUiState
 import shifa.doctor.ui.documents.documentTitle
 import shifa.doctor.ui.documents.rememberUploadSources
+import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.emailcode.codeBanner
 import shifa.doctor.ui.navigation.Notice
 import shifa.doctor.ui.navigation.ShellNotice
@@ -242,13 +246,16 @@ import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.DialogTone
 import shifa.doctor.ui.widgets.EmptyState
+import shifa.doctor.ui.widgets.OptionItem
 import shifa.doctor.ui.widgets.SegmentedTabs
+import shifa.doctor.ui.widgets.ShifaBackButton
 import shifa.doctor.ui.widgets.ShifaButtonSize
 import shifa.doctor.ui.widgets.ShifaDialogSheet
 import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
 import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaLoadError
+import shifa.doctor.ui.widgets.ShifaOptionList
 import shifa.doctor.ui.widgets.ShifaPrimaryButton
 import shifa.doctor.ui.widgets.ShifaSecondaryButton
 import shifa.doctor.ui.widgets.ShifaSettingsItem
@@ -260,7 +267,7 @@ import shifa.doctor.utils.KeepScreenOn
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.currentInstant
 import shifa.doctor.utils.displayDate
-import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.rememberCallPermissions
 import shifa.doctor.utils.rememberCameraLauncher
 import shifa.doctor.utils.rememberImagePickerLauncher
@@ -400,13 +407,7 @@ fun VisitScreen(
         }
         if (videoState?.live == true) KeepScreenOn()
     }
-    viewModel.notes.labels =
-        SoapLabels(
-            tr(Res.string.soapSubjective),
-            tr(Res.string.soapObjective),
-            tr(Res.string.soapAssessment),
-            tr(Res.string.soapPlan),
-        )
+    viewModel.notes.labels = soapLabels()
     viewModel.endLabels = rememberEndLabels()
     LaunchedEffect(viewModel) { viewModel.load() }
     LaunchedEffect(state.left) {
@@ -623,6 +624,8 @@ fun VisitScreen(
                 tr(Res.string.leaveAnyway),
                 { viewModel.leave(to, force = true) },
                 body = tr(if (photos) Res.string.leaveUnsavedBody else Res.string.notesNotSavedBody),
+                // Leaving loses the photos, ticks or unsaved notes (UIT B92).
+                tone = DialogTone.Destructive,
                 cancelText = tr(Res.string.stay),
                 onCancel = { viewModel.ui { it.copy(askLeave = null) } },
             )
@@ -654,7 +657,12 @@ fun VisitScreen(
                 retrySummary = viewModel::retrySummary,
                 finish = {
                     ShellNotice.pending.value =
-                        if (end.summaryFailed) Notice(Res.string.summaryNotSaved) else Notice(doneText, success = true)
+                        when {
+                            end.summaryFailed -> Notice(Res.string.summaryNotSaved)
+                            // The return notice says the AI notes aren't in the summary, as the sheet did.
+                            end.aiLater -> Notice(Res.string.aiNotesNotInSummary, success = true)
+                            else -> Notice(doneText, success = true)
+                        }
                     viewModel.leave(force = true)
                 },
                 openSummary = { end.summary?.let { d -> patientId?.let { onOpenDocument(it, d, title.orEmpty()) } } },
@@ -821,6 +829,17 @@ internal fun VisitContent(
             val heard = dictation?.state?.collectAsStateWithLifecycle()?.value?.banner
             val scribed = scribe?.banner
             val gap = Modifier.padding(horizontal = ShifaSpacing.Inset.Md)
+            // Pinned under the header, not in the list: a message for an action far down (Start AI Notes) is seen
+            // wherever the list is scrolled.
+            // Each banner closes only itself: a success timing out must not take an error with it.
+            listOf<Pair<CodeBanner?, () -> Unit>>(
+                state.banner to { actions.ui { it.copy(banner = null) } },
+                notes.banner to actions.dismissNotesBanner,
+                heard to { dictation?.dismiss() },
+                scribed to actions.dismissScribe,
+            ).forEach { (b, dismiss) ->
+                if (b != null) Box(gap.padding(top = ShifaSpacing.Inset.Md)) { codeBanner(b, dismiss)?.invoke() }
+            }
             LazyColumn(
                 Modifier.weight(1f).imePadding(),
                 contentPadding = PaddingValues(vertical = ShifaSpacing.Inset.Md),
@@ -830,26 +849,34 @@ internal fun VisitContent(
                 video?.let { v ->
                     item { Box(gap) { VideoPane(visit.patientName.orEmpty(), v.state, v.call, actions.video, now) } }
                 }
-                listOfNotNull(state.banner, notes.banner, heard, scribed).forEach { b ->
-                    item {
-                        Box(gap) {
-                            codeBanner(b) {
-                                actions.ui { it.copy(banner = null) }
-                                actions.dismissNotesBanner()
-                                dictation?.dismiss()
-                                actions.dismissScribe()
-                            }?.invoke()
-                        }
-                    }
-                }
-                facts?.let { panel -> item { Box(gap) { panel() } } }
+                // UIT B06: a completed visit is read only; documenting facts would still append to its filed note.
+                if (!state.readOnly) facts?.let { panel -> item { Box(gap) { panel() } } }
                 item { Box(gap) { NotesCard(state, notes, dental, plan, actions, scribe, scribeAllowed) } }
-                documentRows(documents, upload, actions.documents, gap, hasPatient = visit.patientId != null)
+                documentRows(
+                    documents,
+                    upload,
+                    actions.documents,
+                    gap,
+                    hasPatient = visit.patientId != null,
+                    readOnly = state.readOnly,
+                )
             }
-            Footer(state, actions)
+            // The completed visit's filed summary: this session's, or the one listed under the patient.
+            val summary =
+                state.end.summary ?: documents.documents?.summaryOf(visit.id)
+            Footer(state, actions, summary)
         }
     }
 }
+
+@Composable
+private fun soapLabels() =
+    SoapLabels(
+        tr(Res.string.soapSubjective),
+        tr(Res.string.soapObjective),
+        tr(Res.string.soapAssessment),
+        tr(Res.string.soapPlan),
+    )
 
 @Composable
 private fun Header(
@@ -861,10 +888,10 @@ private fun Header(
     val visit = state.visit ?: return
     val patient = state.patient
     val name = visit.patientName ?: patient?.name.orEmpty()
-    // The visit's clock, every second: time since the start, or until it.
+    // The visit's clock, every second: time since the start, or until it; none once the visit is completed.
     var tick by remember { mutableStateOf(now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
+    LaunchedEffect(visit.completed) {
+        while (!visit.completed) {
             delay(1.seconds)
             tick = now()
         }
@@ -881,12 +908,7 @@ private fun Header(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ShifaSize.S10),
         ) {
-            ShifaIconButton(
-                Res.drawable.ic_chev_l_16,
-                tr(Res.string.back),
-                actions.back,
-                variant = ShifaIconButtonVariant.Secondary,
-            )
+            ShifaBackButton(actions.back)
             Column(Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -914,7 +936,7 @@ private fun Header(
                 if (start != null && end != null) {
                     Text(
                         listOfNotNull(
-                            "${displayTime(clock.local(start).time)} – ${displayTime(clock.local(end).time)}",
+                            displayTimeRange(clock.local(start).time, clock.local(end).time),
                             state.reason,
                             if (state.kind == VisitKind.Video) tr(Res.string.videoCall) else visit.location,
                         ).joinToString(" · "),
@@ -925,7 +947,7 @@ private fun Header(
                     )
                 }
             }
-            visit.start?.let { start ->
+            visit.start?.takeIf { !visit.completed }?.let { start ->
                 val elapsed = tick - start
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
@@ -1018,7 +1040,7 @@ private fun NotesCard(
             style = ShifaTextStyles.panelTitle(),
             color = ShifaColors.Text.Primary,
         )
-        if (state.mode == VisitMode.General) {
+        if (state.mode == VisitMode.General && !state.readOnly) {
             ShifaIconButton(
                 Res.drawable.ic_eye_16,
                 tr(Res.string.focusMode),
@@ -1044,16 +1066,17 @@ private fun NotesCard(
     if (state.visit?.completed != true) PlanPanel(plan, state.mode == VisitMode.Dental, state.dental, actions.plan)
     when (state.helper) {
         VisitHelper.Ai -> AiHelper(state, notes, actions)
-        VisitHelper.Form -> FormHelper(state.forms.firstOrNull(), actions)
+        VisitHelper.Form -> FormHelper(state.forms.firstOrNull(), actions, addable = !state.readOnly)
         null -> Unit
     }
     when (state.mode) {
         VisitMode.General -> General(state, notes, actions, scribe, scribeAllowed)
-        VisitMode.Dental -> DentalPanel(dental, state.dentalTooth, actions.dental, plan, actions.plan)
+        VisitMode.Dental ->
+            DentalPanel(dental, state.dentalTooth, actions.dental, plan, actions.plan, readOnly = state.readOnly)
         VisitMode.Form0252 -> Form0252(state.forms, state.visit?.patientId != null, state.icd, actions)
     }
     if (state.cameraDenied) CameraDeniedBanner { actions.ui { it.copy(cameraDenied = false) } }
-    if (state.mode != VisitMode.Form0252) Photos(state.photos, actions)
+    if (state.mode != VisitMode.Form0252) Photos(state.photos, actions, removable = !state.readOnly)
 }
 
 /** APPT-05: the photos taken, "Before Treatment · IMG_0012.jpg", each removable (board `DaVisit` photo chips). */
@@ -1062,6 +1085,7 @@ private fun NotesCard(
 private fun Photos(
     photos: List<VisitPhoto>,
     actions: VisitActions,
+    removable: Boolean = true,
 ) {
     if (photos.isEmpty()) return
     val before = tr(Res.string.beforeTreatment)
@@ -1088,12 +1112,14 @@ private fun Photos(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
-                    painterResource(Res.drawable.ic_x_16),
-                    remove,
-                    Modifier.clip(ShifaRadius.Full).clickable(role = Role.Button) { actions.removePhoto(i) },
-                    tint = ShifaColors.Icon.Secondary,
-                )
+                if (removable) {
+                    Icon(
+                        painterResource(Res.drawable.ic_x_16),
+                        remove,
+                        Modifier.clip(ShifaRadius.Full).clickable(role = Role.Button) { actions.removePhoto(i) },
+                        tint = ShifaColors.Icon.Secondary,
+                    )
+                }
             }
         }
     }
@@ -1136,6 +1162,23 @@ private fun General(
     scribeAllowed: Boolean,
 ) {
     val text = notes.text
+    // A completed visit's notes are read, not edited (05/04 §8): the saved note as one text.
+    if (state.readOnly) {
+        ReadNotes(text.body(soapLabels()), label = null)
+        notes.loadError?.let {
+            Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
+                codeBanner(it)?.invoke()
+                ShifaLink(tr(Res.string.retry), actions.retryNotes)
+            }
+        }
+        return
+    }
+    // A saved note with SOAP sections opens with them shown (they read back into their fields).
+    LaunchedEffect(notes.notes != null) {
+        if (listOf(text.subjective, text.objective, text.assessment, text.plan).any { it.isNotBlank() }) {
+            actions.ui { it.copy(soapOpen = true) }
+        }
+    }
     // A SOAP field recording keeps the section open (flow 05/05 §8: its pill would go with it).
     val recordingSoap =
         LocalDictation.current?.state?.collectAsStateWithLifecycle()?.value?.field?.startsWith("soap-") == true
@@ -1246,6 +1289,8 @@ private fun AiHelper(
                 }
             }
             val busy = d.id in notes.busy
+            // Kept on a completed visit on purpose: AI notes that came after End are saved or dropped here, outside the
+            // filed summary (UIT B68, BE-44).
             Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8)) {
                 ShifaSecondaryButton(tr(Res.string.discard), {
                     actions.discardDraft(d)
@@ -1278,12 +1323,15 @@ private fun AiHelper(
                     actions.ui { it.copy(savedIndex = (i + 1) % saved.size) }
                 }, variant = ShifaIconButtonVariant.Secondary)
             }
-            ShifaIconButton(
-                Res.drawable.ic_plus_16,
-                tr(Res.string.addToNotes),
-                { actions.addToNotes(saved[i].displayText) },
-                variant = ShifaIconButtonVariant.Secondary,
-            )
+            // A completed visit's notes take nothing more (05/04 §8).
+            if (!state.readOnly) {
+                ShifaIconButton(
+                    Res.drawable.ic_plus_16,
+                    tr(Res.string.addToNotes),
+                    { actions.addToNotes(saved[i].displayText) },
+                    variant = ShifaIconButtonVariant.Secondary,
+                )
+            }
         }
         Text(saved[i].displayText, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Primary)
     }
@@ -1293,6 +1341,8 @@ private fun AiHelper(
 private fun FormHelper(
     form: PatientForm?,
     actions: VisitActions,
+    // False on a completed visit: the form is read, nothing goes into the notes (05/04 §8).
+    addable: Boolean = true,
 ) = HelperBox(tr(Res.string.lastForm0252), Res.drawable.ic_clipboard_22, actions) {
     form ?: return@HelperBox
     listOf(
@@ -1310,12 +1360,14 @@ private fun FormHelper(
                 Text(labelText, style = ShifaTextStyles.caption(), color = ShifaColors.Text.Secondary)
                 Text(text, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Primary)
             }
-            ShifaIconButton(
-                Res.drawable.ic_plus_16,
-                tr(Res.string.addToNotes),
-                { actions.addToNotes("$labelText: $text") },
-                variant = ShifaIconButtonVariant.Secondary,
-            )
+            if (addable) {
+                ShifaIconButton(
+                    Res.drawable.ic_plus_16,
+                    tr(Res.string.addToNotes),
+                    { actions.addToNotes("$labelText: $text") },
+                    variant = ShifaIconButtonVariant.Secondary,
+                )
+            }
         }
     }
 }
@@ -1396,6 +1448,8 @@ private fun LazyListScope.documentRows(
     actions: DocumentsActions,
     gap: Modifier,
     hasPatient: Boolean,
+    // A completed visit takes no more uploads (05/04 §8); its documents still open.
+    readOnly: Boolean = false,
 ) {
     item { Text(tr(Res.string.documents), gap, style = ShifaTextStyles.panelTitle(), color = ShifaColors.Text.Primary) }
     // A visit without a patient (flow 05/04 §8): no documents to read, nothing to upload to.
@@ -1443,6 +1497,7 @@ private fun LazyListScope.documentRows(
                 ) { d -> Box(gap) { DocumentCard(d, d.id in state.requesting, actions) } }
             }
     }
+    if (readOnly) return
     item {
         Column(gap, verticalArrangement = Arrangement.spacedBy(ShifaSize.S8)) {
             ShifaSecondaryButton(
@@ -1477,6 +1532,8 @@ private fun <V> Map<DocBucket, V>.toSortedMapByOrdinal(): List<Pair<DocBucket, V
 private fun Footer(
     state: VisitUiState,
     actions: VisitActions,
+    // The filed summary of a completed visit (Open Summary, flow 05/04 §8).
+    summary: PatientDocument? = null,
 ) = Column(Modifier.fillMaxWidth().background(ShifaColors.Bg.Surface).navigationBarsPadding()) {
     HorizontalDivider(color = ShifaColors.Border.Default)
     Row(
@@ -1486,10 +1543,13 @@ private fun Footer(
     ) {
         // End appointment (APPT-07) for a visit still open; the signature state or request beside it.
         if (state.visit?.completed != true) {
-            ShifaPrimaryButton(tr(Res.string.endAppointment), actions.openEnd, Modifier.weight(1f), destructive = true)
+            // The teal primary, as on the board; only the confirm inside the End sheet is red (UIT B91).
+            ShifaPrimaryButton(tr(Res.string.endAppointment), actions.openEnd, Modifier.weight(1f))
         } else if (state.end.summaryFailed) {
             // Completed, but its summary wasn't saved: try again from here (flow 05/12 §6).
             ShifaPrimaryButton(tr(Res.string.retrySummary), actions.retrySummary, Modifier.weight(1f))
+        } else if (summary != null) {
+            ShifaPrimaryButton(tr(Res.string.openSummary), { actions.documents.open(summary) }, Modifier.weight(1f))
         }
         when (state.signature) {
             SignatureState.Signed ->
@@ -1506,14 +1566,17 @@ private fun Footer(
                     style = ShifaTextStyles.buttonCompact(),
                     color = ShifaColors.Text.Secondary,
                 )
+            // A completed visit asks for no signature any more.
             SignatureState.None ->
-                ShifaSecondaryButton(
-                    tr(Res.string.requestSignature),
-                    actions.requestSignature,
-                    Modifier.weight(1f),
-                    loading = state.signing,
-                    enabled = !state.signing,
-                )
+                if (!state.readOnly) {
+                    ShifaSecondaryButton(
+                        tr(Res.string.requestSignature),
+                        actions.requestSignature,
+                        Modifier.weight(1f),
+                        loading = state.signing,
+                        enabled = !state.signing,
+                    )
+                }
         }
     }
 }
@@ -1538,6 +1601,7 @@ private fun FocusMode(
         { t -> actions.edit { it.copy(free = appendTranscript(it.free, t)) } },
         Modifier.fillMaxWidth().weight(1f).padding(ShifaSpacing.Inset.Md).imePadding(),
         multiline = true,
+        fillHeight = true,
     )
 }
 
@@ -1579,39 +1643,41 @@ private fun NotesMenu(
     actions: VisitActions,
 ) {
     val close = { actions.ui { it.copy(menu = false) } }
-    ProfileSheet(close) {
-        ShifaTray(tr(Res.string.notes), close) {
-            ShifaSettingsItem(
-                tr(Res.string.fromShifaAi),
+    ProfileSheet(close) { NotesMenuTray(state, actions, close) }
+}
+
+/** The notes menu's tray: the helpers (and photos), then the modes. */
+@Composable
+internal fun NotesMenuTray(
+    state: VisitUiState,
+    actions: VisitActions,
+    close: () -> Unit,
+) = ShifaTray(tr(Res.string.notes), close) {
+    // APPT-05: before/after photos (General and Dental modes, as on the board), while the visit is open.
+    val photos = state.mode != VisitMode.Form0252 && !state.readOnly
+    val helpers =
+        listOfNotNull(
+            OptionItem(tr(Res.string.fromShifaAi), Res.drawable.ic_sparkles_22) to
                 { actions.helper(VisitHelper.Ai) },
-                icon = Res.drawable.ic_sparkles_22,
-            )
-            ShifaSettingsItem(tr(Res.string.fromLast0252Form), {
-                actions.helper(VisitHelper.Form)
-            }, icon = Res.drawable.ic_clipboard_22)
-            // APPT-05: before/after photos (General and Dental modes, as on the board).
-            if (state.mode != VisitMode.Form0252) {
-                ShifaSettingsItem(
-                    tr(Res.string.beforeTreatment),
-                    { actions.photo(PhotoKind.Before) },
-                    icon = Res.drawable.ic_camera_22,
-                )
-                ShifaSettingsItem(
-                    tr(Res.string.afterTreatment),
-                    { actions.photo(PhotoKind.After) },
-                    icon = Res.drawable.ic_camera_22,
-                )
-            }
-            VisitMode.entries.filter { it != VisitMode.Dental || state.dental }.forEach { m ->
-                ShifaSettingsItem(
-                    tr(modeLabel(m)),
-                    { actions.mode(m) },
-                    selected = m == state.mode,
-                    divider = m != VisitMode.Form0252,
-                )
-            }
+            OptionItem(tr(Res.string.fromLast0252Form), Res.drawable.ic_clipboard_22) to
+                { actions.helper(VisitHelper.Form) },
+            (
+                OptionItem(tr(Res.string.beforeTreatment), Res.drawable.ic_camera_22) to
+                    { actions.photo(PhotoKind.Before) }
+            ).takeIf { photos },
+            (
+                OptionItem(tr(Res.string.afterTreatment), Res.drawable.ic_camera_22) to
+                    { actions.photo(PhotoKind.After) }
+            ).takeIf { photos },
+        )
+    // The modes are a one-of choice: their own group, the current one bold with a check (UIT B165).
+    val modes =
+        VisitMode.entries.filter { it != VisitMode.Dental || state.dental }.mapIndexed { i, m ->
+            OptionItem(tr(modeLabel(m)), selected = m == state.mode, separatorBefore = i == 0) to
+                { actions.mode(m) }
         }
-    }
+    val rows = helpers + modes
+    ShifaOptionList(rows.map { it.first }, { rows[it].second() })
 }
 
 /**
@@ -1753,5 +1819,5 @@ private fun scheduleOf(
 ): String {
     val start = state.visit?.start ?: return ""
     val end = state.visit.end ?: return ""
-    return "${displayTime(clock.local(start).time)}–${displayTime(clock.local(end).time)}"
+    return displayTimeRange(clock.local(start).time, clock.local(end).time)
 }

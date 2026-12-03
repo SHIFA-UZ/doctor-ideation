@@ -36,14 +36,16 @@ data class IntelligenceUiState(
     val banner: CodeBanner? = null,
     // A reply is streaming in the open chat (INTEL-04 sets it): deleting that chat asks to stop it first.
     val busy: Boolean = false,
+    // The thread shows with nothing stored yet: the first question running or failed, or the voice panel (UIT B78).
+    val threadShowing: Boolean = false,
     // The doctor's first and last name for the welcome's greeting; null until the profile is there.
     val doctorFirst: String? = null,
     val doctorLast: String? = null,
 ) {
     val active: ChatSession? get() = store.active
 
-    /** A conversation is open (it has messages); otherwise the welcome shows. */
-    val conversationOpen: Boolean get() = active?.messages?.isNotEmpty() == true
+    /** A conversation is open (it has messages, or its thread shows); otherwise the welcome shows (02 §317). */
+    val conversationOpen: Boolean get() = threadShowing || active?.messages?.isNotEmpty() == true
 
     /** The history list: every chat, newest first, those matching the search. */
     val listed: List<ChatSession> get() = store.sessions.filter { it.matchesQuery(query) }
@@ -135,6 +137,8 @@ class IntelligenceViewModel(
 
     fun busy(on: Boolean) = _state.update { it.copy(busy = on) }
 
+    fun threadShowing(on: Boolean) = _state.update { it.copy(threadShowing = on) }
+
     /** The open chat as a `.txt` for the share sheet; null (with a message) when there is nothing to export yet. */
     fun export(): ChatExport? {
         _state.update { it.copy(menu = false) }
@@ -162,5 +166,10 @@ class IntelligenceViewModel(
     fun dismissBanner() = _state.update { it.copy(banner = null) }
 }
 
-// The rename field starts with the title the doctor sees ("New chat" stays empty: it isn't a title to edit).
-private fun ChatSession.displayTitleText(): String = displayTitle.takeUnless { it == ChatSession.UNTITLED }.orEmpty()
+// The rename field starts with the title the doctor sees ("New chat" stays empty: it isn't a title to edit), without
+// the "…" the app added when it shortened the first question (UIT B159); a title the doctor typed stays as typed.
+private fun ChatSession.displayTitleText(): String =
+    displayTitle
+        .takeUnless { it == ChatSession.UNTITLED }
+        ?.let { if (titleCustom) it else it.removeSuffix("…") }
+        .orEmpty()

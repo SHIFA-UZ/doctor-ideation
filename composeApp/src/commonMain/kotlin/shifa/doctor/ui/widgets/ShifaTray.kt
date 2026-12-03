@@ -169,8 +169,7 @@ internal fun TraySheet(
         .background(ShifaColors.Bg.Surface, shape)
         .padding(horizontal = ShifaSpacing.Inset.Md, vertical = ShifaSpacing.Stack.Md),
     verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md),
-    content = content,
-)
+) { CompositionLocalProvider(LocalCardOnSurface provides true) { content() } }
 
 @Composable
 internal fun TrayHeader(

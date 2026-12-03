@@ -9,14 +9,17 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import shifa.doctor.data.api.createHttpClient
+import shifa.doctor.data.calendar.AppointmentChanges
 import shifa.doctor.data.calendar.CalendarRepository
 import shifa.doctor.data.home.HomeRepository
 import shifa.doctor.data.home.RefreshGate
@@ -95,6 +98,17 @@ class HomeViewModelTest {
         // An unchanged answer still counts as a read (the analytics card's KPIs follow each one).
         assertThat(classToTest.state.value.reads).isEqualTo(readsBefore + 1)
         assertThat(classToTest.state.value.schedule?.today).hasSize(1)
+    }
+
+    @Test
+    fun `an appointment changed elsewhere reads again inside the minute (UIT B64)`() {
+        val classToTest = opened()
+        classToTest.practiceZone("Asia/Tashkent")
+        settle { !classToTest.state.value.loading }
+        val readsBefore = classToTest.state.value.reads
+        runBlocking { AppointmentChanges.emit(setOf(LocalDate(2026, 11, 5))) }
+        settle { classToTest.state.value.reads > readsBefore }
+        assertThat(classToTest.state.value.reads).isEqualTo(readsBefore + 1)
     }
 
     @Test

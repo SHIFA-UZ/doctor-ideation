@@ -161,6 +161,16 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun `a closed sign-out note stays closed on the next sign-in screen, an open one shows again`() {
+        sessions.signIn(jwt(4_000_000_000L))
+        sessions.signOut()
+        vm()
+        assertThat(vm().state.value.banner).isNotNull()
+        vm().dismissBanner()
+        assertThat(vm().state.value.banner).isNull()
+    }
+
+    @Test
     fun `an inactivity sign-out explains itself`() {
         sessions.signIn(jwt(4_000_000_000L))
         sessions.end(SessionEndReason.Inactivity, sessions.session.value!!.token)

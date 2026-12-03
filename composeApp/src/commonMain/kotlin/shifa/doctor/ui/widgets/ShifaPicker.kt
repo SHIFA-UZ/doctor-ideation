@@ -28,15 +28,12 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import org.jetbrains.compose.resources.painterResource
 import shifa.doctor.generated.resources.Res
-import shifa.doctor.generated.resources.close
 import shifa.doctor.generated.resources.couldNotLoadRetry
 import shifa.doctor.generated.resources.ic_chev_d_20
-import shifa.doctor.generated.resources.ic_x_16
 import shifa.doctor.generated.resources.noResults
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaRadius
@@ -146,20 +143,7 @@ fun ShifaPickerSheet(
             .padding(horizontal = ShifaSpacing.Inset.Md, vertical = ShifaSpacing.Inset.Sm),
         verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = ShifaColors.Text.Primary,
-            )
-            ShifaActionButton(
-                onClose,
-                icon = Res.drawable.ic_x_16,
-                contentDescription = tr(Res.string.close),
-                variant = ShifaActionVariant.Secondary,
-            )
-        }
+        TrayHeader(title, onClose)
         ShifaSearchField(query, onQuery, searchPlaceholder)
         if (onRetry != null && items.isNotEmpty()) ShifaLink(tr(Res.string.couldNotLoadRetry), onRetry)
         Box(Modifier.fillMaxWidth().heightIn(min = ShifaSize.S120, max = ShifaSize.S320)) {

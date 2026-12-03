@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -60,10 +61,13 @@ import shifa.doctor.data.calendar.CalendarRepository
 import shifa.doctor.data.calendar.DayKey
 import shifa.doctor.data.calendar.calendarRepository
 import shifa.doctor.data.calendar.changed
+import shifa.doctor.data.documents.DocumentsRepository
+import shifa.doctor.data.documents.documentsRepository
 import shifa.doctor.data.model.ApiException
 import shifa.doctor.data.model.CalendarEntry
 import shifa.doctor.data.model.DayOccupancy
 import shifa.doctor.data.model.PatientDocument
+import shifa.doctor.data.model.summaryOf
 import shifa.doctor.data.profile.profileRepository
 import shifa.doctor.data.tracking.Tracker
 import shifa.doctor.data.tracking.Tracking
@@ -76,7 +80,9 @@ import shifa.doctor.generated.resources.appointmentCancelled
 import shifa.doctor.generated.resources.appointmentDetails
 import shifa.doctor.generated.resources.appointmentMoved
 import shifa.doctor.generated.resources.appointmentOver
+import shifa.doctor.generated.resources.attachedDocumentsCount
 import shifa.doctor.generated.resources.blockReason
+import shifa.doctor.generated.resources.bookingEndTime
 import shifa.doctor.generated.resources.cancelAppointment
 import shifa.doctor.generated.resources.cancelAppointmentTitle
 import shifa.doctor.generated.resources.cancelReasonDoctorUnavailable
@@ -89,6 +95,7 @@ import shifa.doctor.generated.resources.currentSlot
 import shifa.doctor.generated.resources.dateAndTime
 import shifa.doctor.generated.resources.durationChanged
 import shifa.doctor.generated.resources.encouragePayment
+import shifa.doctor.generated.resources.failedToLoad
 import shifa.doctor.generated.resources.ic_sparkles_22
 import shifa.doctor.generated.resources.ic_trash_22
 import shifa.doctor.generated.resources.keepAppointment
@@ -96,24 +103,27 @@ import shifa.doctor.generated.resources.markNoShow
 import shifa.doctor.generated.resources.moveTo
 import shifa.doctor.generated.resources.noShowMarked
 import shifa.doctor.generated.resources.noSlotsAvailable
+import shifa.doctor.generated.resources.noSummaryYet
 import shifa.doctor.generated.resources.openSummary
 import shifa.doctor.generated.resources.other
 import shifa.doctor.generated.resources.pastAppointmentsCannotBeChanged
+import shifa.doctor.generated.resources.patientIdNotAvailable
 import shifa.doctor.generated.resources.patientNotArrived
 import shifa.doctor.generated.resources.patientWillBeNotified
 import shifa.doctor.generated.resources.paymentReminderSent
 import shifa.doctor.generated.resources.place
 import shifa.doctor.generated.resources.placeReadOnlyHint
+import shifa.doctor.generated.resources.reason
 import shifa.doctor.generated.resources.reschedule
 import shifa.doctor.generated.resources.saveFailed
 import shifa.doctor.generated.resources.startAnyway
 import shifa.doctor.generated.resources.startAppointment
+import shifa.doctor.generated.resources.startOpensHint
 import shifa.doctor.generated.resources.unknownPatient
 import shifa.doctor.generated.resources.videoCall
 import shifa.doctor.generated.resources.videoEndedHint
 import shifa.doctor.generated.resources.videoStartHint
 import shifa.doctor.generated.resources.visitBriefingPending
-import shifa.doctor.generated.resources.visitBriefingRowDocs
 import shifa.doctor.generated.resources.visitBriefingRowFailed
 import shifa.doctor.generated.resources.visitBriefingTitle
 import shifa.doctor.ui.emailcode.CodeBanner
@@ -152,6 +162,7 @@ import shifa.doctor.ui.widgets.ShifaTertiaryButton
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.tr
 import shifa.doctor.utils.trPlural
 import kotlin.time.Duration.Companion.minutes
@@ -186,6 +197,8 @@ data class PanelUiState(
     val days: Map<DayKey, List<CalendarEntry>> = emptyMap(),
     // A colleague's appointment (CAL-10): their days; the visit is theirs to start, so no main button.
     val doctorId: Long? = null,
+    // Open Summary found the visit's filed summary: the screen opens it in the viewer, then clears it.
+    val summary: PatientDocument? = null,
 ) {
     val current: Int get() = (appointment.end - appointment.start).inWholeMinutes.toInt()
     val changeable: Boolean get() = appointment.changeable(now)
@@ -214,6 +227,7 @@ class AppointmentPanelViewModel(
     // A colleague's appointment from the clinic doctor schedule (CAL-10).
     private val doctorId: Long? = null,
     private val tracker: Tracker = Tracking,
+    private val documents: DocumentsRepository = documentsRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(PanelUiState(appointment, clock, doctorId = doctorId))
     private val onBehalf = doctorId != null
@@ -429,6 +443,41 @@ class AppointmentPanelViewModel(
         ) { appointments.noShow(s.appointment.appointmentId, s.notifyNoShow) }
     }
 
+    /**
+     * Open Summary (flow 05/01 §4-5): the visit's filed summary ([summaryOf]) for the viewer, or "No saved appointment
+     * documentation found."
+     */
+    fun openSummary() {
+        val s = _state.value
+        if (s.busy) return
+        val patientId =
+            s.appointment.patientId
+                ?: return _state.update { it.copy(banner = CodeBanner(Res.string.patientIdNotAvailable)) }
+        _state.update { it.copy(busy = true, banner = null) }
+        viewModelScope.launch {
+            val result = documents.list(patientId)
+            val day = s.clock.local(s.appointment.start).date
+            _state.update {
+                result.fold(
+                    onSuccess = { docs ->
+                        val found = docs.summaryOf(s.appointment.appointmentId, day)
+                        it.copy(
+                            busy = false,
+                            summary = found,
+                            banner = if (found == null) CodeBanner(Res.string.noSummaryYet, error = false) else null,
+                        )
+                    },
+                    onFailure = { e ->
+                        it.copy(
+                            busy = false,
+                            banner = CodeBanner(e.toUserMessage(Res.string.failedToLoad), requestId = e.requestId),
+                        )
+                    },
+                )
+            }
+        }
+    }
+
     private companion object {
         val TICK = 30.seconds
         const val NO_SHOW = "NO_SHOW"
@@ -516,8 +565,8 @@ fun AppointmentPanelScreen(
             primary = { kind ->
                 when (kind) {
                     CtaKind.Start, CtaKind.Continue -> onStart(appointment)
-                    // The finished visit's own screen: its notes and its filed summary; never its call again.
-                    CtaKind.OpenSummary -> onStart(appointment.copy(videoFlag = false))
+                    // The finished visit's filed summary in the document viewer (flow 05/01 §4).
+                    CtaKind.OpenSummary -> viewModel.openSummary()
                     CtaKind.Ended -> Unit
                 }
             },
@@ -532,6 +581,12 @@ fun AppointmentPanelScreen(
             patient = onOpenPatient,
         ),
     )
+    state.summary?.let { d ->
+        LaunchedEffect(d) {
+            viewModel.ui { it.copy(summary = null) }
+            appointment.patientId?.let { onOpenDocument(it, d) }
+        }
+    }
     if (briefingOpen) {
         BriefingSheet(
             appointment.appointmentId,
@@ -603,7 +658,7 @@ fun AppointmentPanel(
                                 Text(name, style = ShifaTextStyles.panelTitle(), color = ShifaColors.Text.Primary)
                             }
                             Text(
-                                "${longDate(start.date)} · ${displayTime(start.time)} – ${displayTime(end.time)}",
+                                "${longDate(start.date)} · ${displayTimeRange(start.time, end.time)}",
                                 style = ShifaTextStyles.metaSmall(),
                                 color = ShifaColors.Text.Secondary,
                             )
@@ -624,9 +679,29 @@ fun AppointmentPanel(
                             when (briefing) {
                                 "PENDING", "GENERATING" -> tr(Res.string.visitBriefingPending)
                                 "FAILED" -> tr(Res.string.visitBriefingRowFailed)
-                                else -> trPlural(Res.plurals.visitBriefingRowDocs, a.attachmentCount, a.attachmentCount)
+                                // Everything attached, the doctor's visit summary too (UIT B60); the AI read only the
+                                // patient's uploads, so no "AI summary of N" here: the sheet's meta line gives its count.
+                                else ->
+                                    trPlural(
+                                        Res.plurals.attachedDocumentsCount,
+                                        a.attachmentCount,
+                                        a.attachmentCount,
+                                    )
                             },
                         divider = false,
+                    )
+                }
+            }
+            // The patient's reason for the visit (flow 05/01 §3 item 7), read-only: no route changes it yet.
+            a.reason.trim().takeIf { it.isNotEmpty() }?.let { reason ->
+                ShifaSection(tr(Res.string.reason)) {
+                    Text(
+                        reason,
+                        Modifier.fillMaxWidth(),
+                        style = ShifaTextStyles.dialogBody(),
+                        color = ShifaColors.Text.Primary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -699,7 +774,7 @@ private fun DurationCard(
                 "${displayTime(state.clock.local(state.appointment.start + it.minutes).time)} · ${duration(it)}"
             }
         ShifaDropdown(
-            tr(Res.string.adjustDuration),
+            tr(Res.string.bookingEndTime),
             labels,
             labels.getOrNull(options.indexOf(state.minutes)),
             onSelect = { i ->
@@ -741,12 +816,14 @@ private fun ActionBox(
             { actions.primary(cta.kind) },
             Modifier.fillMaxWidth(),
             enabled = cta.enabled,
+            loading = state.busy && cta.kind == CtaKind.OpenSummary,
         )
         cta.hint?.let { hint ->
             Text(
                 tr(
                     when (hint) {
                         CtaHint.Past -> Res.string.pastAppointmentsCannotBeChanged
+                        CtaHint.TooEarly -> Res.string.startOpensHint
                         CtaHint.VideoTooEarly -> Res.string.videoStartHint
                         CtaHint.VideoEnded -> Res.string.videoEndedHint
                     },
@@ -762,6 +839,7 @@ private fun ActionBox(
             { actions.ui { it.copy(askCancel = true, cancelError = null) } },
             Modifier.fillMaxWidth(),
             enabled = !state.busy,
+            destructive = true,
         )
     }
 }

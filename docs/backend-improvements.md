@@ -389,6 +389,9 @@ has `stripeConnectAccountId` only; "onboarding incomplete" cannot be shown.
 
 **App until then:** KPI cards are labelled "Today"; the period picker drives the trend and SMS usage only.
 
+**Trend (UIT B74, 2026-12-03):** the app sends `from`/`to` (ISO dates) on `appointments-trend` too, beside `days`; a
+backend that ignores them answers the last `days`, and the CSV's Period follows the rows returned.
+
 ## BE-20 `followUpOf` on booking
 
 **Needed by:** flow `05/14`; follow-up booking after a visit.
@@ -514,7 +517,7 @@ still open to direct calls.
 |---|---|---|
 | C-1 | Does clinic membership authorise `PUT /appointments/{id}/change`, `DELETE /appointments/{id}` and `DELETE /schedule/blocks/{id}?doctorId` for receptionists and colleagues? Which roles? | `04` README §4.3, `04/08`, `04/09`; CAL-10 |
 | C-2 | Server rules for clinic catalogue edits, invitations, plan status changes, revenue-share edits per membership role (`OWNER, CLINIC_ADMIN, DOCTOR, RECEPTIONIST, STAFF, NURSE`)? | `09` README §4; CLINIC-05/07/08, TP-02 |
-| C-3 | What sets `IN_PROGRESS` (video token issued? first notes save?) | `05` README §2; APPT-01 |
+| C-3 | What sets `IN_PROGRESS` (video token issued? first notes save?) — **answered 2026-12-03 (UIT B64, the owner's call):** a video visit on its first call token; an in-person visit when its workspace opens inside the start window (`POST /appointments/{id}/start`, additive). A notes save sets nothing. | `05` README §2; APPT-01 |
 | C-4 | Is `emailSentTo` always present on `verify-key` for receptionist keys? | `01/10`; AUTH-08 |
 | C-5 | May a member doctor see other doctors' earnings and shares? | `09/12`; FIN-06 |
 | C-6 | How are `GET /tasks/templates` derived (from past tasks? curated)? | `07/14`; TASK-05 |
@@ -719,3 +722,20 @@ doctor's, without `location`, `isVideo`, `reason` and without cancelled visits.
 **Change:** the clinic route with the same fields and statuses as the doctor's.
 
 **App until then:** from a clinic's workspace both are read and merged (the doctor's fuller rows over the clinic's).
+
+## BE-44 Notes on a completed visit
+
+**Needed by:** the visit workspace (flow 05/04 §8); found by the 2026-12-03 UI test (UIT B06).
+
+**Now:** `PUT /appointments/{id}/consultation-notes` (`upsertManualConsultationNote`) and `request-signature` refuse
+only CANCELLED, NO_SHOW and already-signed visits, so a COMPLETED visit's note can change while its filed summary PDF
+keeps the old text.
+
+**Change:** a product decision first (the Shifa AI assistant and older store builds also write notes): either refuse
+notes on a COMPLETED visit, or regenerate the summary when they change.
+
+**App until then:** a completed visit is read-only in the workspace (`VisitUiState.readOnly`), with one deliberate
+exception: a Shifa AI draft that arrived after End can still be saved as a note or discarded (`VisitNotes.confirm` /
+`discard`), as the end-of-visit message promises (UIT B68). That note is not in the filed summary PDF; whichever way
+BE-44 is decided, the AI's notes on a completed visit need the same rule.
+

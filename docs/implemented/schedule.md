@@ -123,3 +123,26 @@ Built 2026-11-04. Flow `04/13` §3 (the address block) with `08/04-map-pin-picke
 - **Tests:** `LocationsViewModelTest` (+1: the pin goes into the form and the request, Back with a moved pin asks),
   `ProfileFormsViewModelTest` (the contact picker unchanged), `ScheduleScreenshotTest` (`Schedule_locationEditor`
   re-recorded with Pick on map).
+
+## UI test fixes (2026-12-03)
+
+- **Location editor (UIT B23, B92, B26).** Save is only the form's bar (the inline Save is gone; it also ignored the
+  address lookup). "Delete location" is destructive (red). The Locations screen drops a "Location saved / deleted"
+  left from an earlier visit when it is shown again (`LocationsViewModel.shown`): the ViewModel outlives the screen.
+
+## UI test fixes (2026-12-03, branch `fix/uit-web-calendar-schedule-strings`)
+
+- **Bookable period (B22):** at a year ahead "Add a period" gives way to "Already bookable a year ahead."; the month
+  picker takes a `selectable` range and dims days outside it (the new period's picker: today to a year ahead; extra
+  hours: from today). Screenshot `Schedule_yearAhead`.
+- **Extra hours (B25, B28):** `dateHoursProblem` (ScheduleRules) checks the range on every date against the saved
+  weekly hours (dates inside a validity period) and the location's other extra hours, like the backend's
+  `validateNoOverrides`; an overlap shows inline with Add off. The trash asks "Remove extra hours?" and is labelled
+  with the date; adding and removing raise a success notice. Overlaps with another location's hours still come back
+  as the backend's plain 400 ("Couldn't save these hours."). The sheet opens with `nextFreeRange` over today's saved
+  weekly hours, so it doesn't start on an overlap. The confirmation has a preview and the `Schedule_removeDateHours`
+  golden.
+- **Day sheet (B29):** `nextFreeRange` starts the next range at the end of the day's last one (four hours, by 23:45),
+  or falls back to 09:00–17:00 when less than one slot is left.
+- **Tests:** `ScheduleViewModelTest` (+5), `ScheduleRulesTest` (+2).
+

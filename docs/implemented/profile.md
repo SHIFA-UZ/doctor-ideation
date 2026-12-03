@@ -243,7 +243,7 @@ Built 2026-11-04. Flow `08/07-extended-profile.md`; board `DaProfile.dc.html` (`
   - Service tags: input + Add (or the keyboard's Done), chips with ×. Each add or remove saves at once as the JSON
     string the backend keeps (`ProfileRepository.saveServiceTags`); trimmed, inner spaces collapsed, 1–40 characters,
     no duplicate in any case, at most 30. A failed write puts the list back with the error and request id.
-  - Certificates: the file names (tap opens the file in the in-app browser), delete with "Delete certificate?" (PATCH
+  - Certificates: "Certificate 1 · PDF" by place and type (2026-12-03, UIT B149: the stored name is the server's) (tap opens the file in the in-app browser), delete with "Delete certificate?" (PATCH
     of the remaining URLs, reverted on failure), "No certificates yet", and Upload certificate → tray with Take photo,
     Choose from gallery (both JPEG ≤ 1600 px via `utils/ImagePicker`) or Choose file (PDF, `utils/DocumentPicker`) →
     `POST /doctors/me/certificate` (multipart `file`; the backend adds the URL to the list). A refused camera shows the
@@ -373,8 +373,11 @@ Built 2026-11-04. Flow `08/10-settings-root.md`; spec `08 §1.8`; board `DaProfi
     the shell's tabs; Tasks only when the plan has remote-care tasks) with the helper line.
   - Security: the Security screen (PROF-04: password and app lock), Two-factor Authentication and Encrypted Documents
     switches (stored flags only; no helper text promising behaviour the backend may not have, as the flow asks).
-  - Notifications → the OS settings for the app (no in-app preferences), About (LEGAL-01), and in
-    debug builds the debug menu.
+  - Notifications → the app's notification settings in the OS (Android 8+ its notification page; iOS the app's
+    Settings page; no in-app preferences), its preview the OS permission ("On" / "Blocked in system settings",
+    re-read every second while Settings is open, so it is right on return), About (LEGAL-01), and in debug builds
+    the debug menu (UIT B37, 2026-12-03). Left on purpose: on Android 13+ a permission never asked reads as blocked
+    (the shell asks on start, so it is rare); iOS shows a not-asked permission as "Manage in system settings".
 - **Writes:** every change shows at once and `PATCH /doctors/me/settings` sends the whole block (`country, language,
   twoFA, encryptedDocs, defaultStartTab`), built from the latest state when its turn comes in one queue, so two quick
   toggles never overwrite each other; `language` is the app language's backend code (Cyrillic Uzbek is `uz`). A
@@ -382,8 +385,7 @@ Built 2026-11-04. Flow `08/10-settings-root.md`; spec `08 §1.8`; board `DaProfi
   and request id. A spinner shows while a write is in flight; a start tab the plan no longer allows is saved as Home;
   the Tasks choice follows the plan when the profile refreshes.
 - **Clinic staff:** no doctor settings (the route is doctor-only): Language, Security, Notifications, About.
-- **Not built:** Privacy & data (LEGAL), the app-lock preview on the Security row ("App lock on · Face ID"), the
-  notification-permission state ("Allowed" / "Blocked").
+- **Not built:** Privacy & data (LEGAL), the app-lock preview on the Security row ("App lock on · Face ID").
 - **Tests:** `SettingsViewModelTest` (6: whole-block payload with the language code, quick toggles in order, revert
   on failure, Tasks gating and staff, partial revert, start-tab repair), `ProfileScreenshotTest` (+1: `Settings_doctor`).
 
@@ -455,9 +457,14 @@ Built 2026-11-06. Spec 08 §8, flow 08/13, tickets LEGAL-01, LEGAL-02; BE-16. Bo
   board's gesture): "Shifa Doctor 1.0.1 (12) · android release · production · uz-Cyrl · Asia/Tashkent" (version and
   build, platform and build type, backend or demo, the app's language, practice zone; no names, ids or patient data) →
   "Diagnostics copied".
-- **Left out, not invented:** terms of service, open-source licences, support contacts, Report a problem and Rate the
-  app (no published URLs or contacts; BE-16 asks for the legal URLs, support contacts need product). The version line shows
-  the version name (the build number is in the diagnostics).
+- **Support (UIT B38, the owner's call 2026-12-03):** a "Support" card (board `DaProfile` legalAbout) with "Contact
+  support" (subtitle `contact@shifa.uz`, the address both store listings give) opening the mail app with `mailto:`, the
+  way the patient app opens a doctor's e-mail, then Copy diagnostics. Only e-mail: the board's Telegram and phone have
+  no published values, so the row opens the mail app directly instead of the board's channel sheet. "Couldn't open the
+  page" when no mail app takes it. Tracked as `support_contacted`.
+- **Left out, not invented:** terms of service, open-source licences, Report a problem and Rate the app (no published
+  URLs; BE-16 asks for the legal URLs). The version line shows the version name (the build number is in the
+  diagnostics).
 - **Codex review:** build number and environment in the diagnostics, the app's language tag, the tap counter in the
   screen (answers in `codex/LEGAL-01.md`).
 - **Checked:** emulator: Profile → About, Copy diagnostics ("Diagnostics copied"), Privacy policy opened shifa.uz in a
@@ -484,4 +491,26 @@ and a Save button that is always in view and off while nothing changed or a save
 check, which showed only once something changed and was easy to miss. On wide screens the form column and the bar's
 content keep to `layout-form-wide` (760), the note at the left and Save at the right. The earlier notes above that
 mention "the Save check" describe the header as it was before this change.
+- 2026-12-03 (UIT B23): Billing's invoicing details and Security's password are saved from the bar too, not from a
+  second button in the card. `ProfileForm` takes `saveLabel` ("Change password"), `saving` (the bar's spinner) and
+  `changed` (Security says "Unsaved changes" as soon as something is typed, while Change password waits for a valid
+  form).
+
+## UI test fixes (2026-12-03)
+
+- **Services: a price error is seen (UIT B31).** Save with no valid price outlines the price fields and brings the
+  Price section (with "Add at least one valid price", or a row's or the duplicate error) into view; a missing title
+  keeps the form where it is. Saving again with the same error doesn't scroll again. Screenshot
+  `Services_editorNoPrice` (a short phone).
+- **Legal pages in the app's language (UIT B36).** `legalUrl` puts `lang=en|uz|ru` (the app's language; Ўзбекча as uz)
+  before the `#fragment` of a shifa.uz page, so the site doesn't pick German or Russian from the IP. About's links and
+  Privacy & data's privacy policy go through it; a URL that names a language or is on another host stays as it is.
+- **The profession picker shows the current picks first (UIT B39).** The professions ticked when the sheet opens are on
+  top of the catalogue (`pickedFirst`, both Personal information and registration); ticks made in the sheet don't move
+  rows.
+- **Profile completeness rounds (UIT B145).** `completePercent` rounds half up: 7 of 8 checks is 88 %, as flow 08/01 §8
+  says (plain division showed 87).
+- **Certificates by number (UIT B149).** The backend stores only a URL whose name it makes itself
+  (`<doctor>-<id>-<time>.<ext>`), so rows, the delete button's label and the delete sheet say "Certificate {n} · PDF"
+  (`certificateLabel`, new string `certificateNumbered`). Keeping the uploaded name needs an additive backend change.
 

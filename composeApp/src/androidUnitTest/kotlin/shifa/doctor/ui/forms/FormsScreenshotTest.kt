@@ -21,4 +21,7 @@ class FormsScreenshotTest {
     @Test
     @Config(qualifiers = "w402dp-h1400dp-xhdpi")
     fun editorTop() = captureRoboImage("screenshots/FormEditor_top.png") { FormEditorTopPreview() }
+
+    @Test
+    fun dentalChart() = captureRoboImage("screenshots/FormEditor_dentalChart.png") { FormDentalChartPreview() }
 }

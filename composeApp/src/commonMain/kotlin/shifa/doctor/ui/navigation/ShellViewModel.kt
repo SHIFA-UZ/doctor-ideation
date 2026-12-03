@@ -226,6 +226,8 @@ sealed interface ShellRoute {
         // Home's Video Call chip (HOME-03): the booking starts as a video call.
         val video: Boolean = false,
         val scope: shifa.doctor.ui.calendar.CalendarScope? = null,
+        // A visit's Book follow-up (flow 05/14).
+        val followUp: Boolean = false,
     ) : ShellRoute
 
     /** A patient's 025-2 form, new ([formId] null) or existing (FORM-04); [opened] as for [Appointment]. */
@@ -258,6 +260,8 @@ data class ShellUiState(
     val staff: Boolean = false,
     val tab: ShellTab = if (staff) ShellTab.Clinic else ShellTab.Home,
     val stacks: Map<ShellTab, List<ShellRoute>> = emptyMap(),
+    // Re-taps of the current tab at its root: the tab's screen scrolls to the top on each (flow 01/16 §7).
+    val rootTaps: Int = 0,
     val moreOpen: Boolean = false,
     // SHELL-05: Shifa Intelligence replaces the tab's content while the bar stays (01 §5.4, §6.6).
     val intelligence: Boolean = false,
@@ -533,8 +537,8 @@ class ShellViewModel(
     }
 
     /**
-     * A bar or More tap. Another tab: switch, its stack kept. The current tab again: back to its root (flow 01/16 §7
-     * target; scrolling to the top is the screen's).
+     * A bar or More tap. Another tab: switch, its stack kept. The current tab again: back to its root, or at its root
+     * a [ShellUiState.rootTaps] the screen scrolls to the top for (flow 01/16 §7).
      */
     fun select(tab: ShellTab) {
         switched = true
@@ -560,7 +564,9 @@ class ShellViewModel(
         }
         _state.update { s ->
             val target = clamp(tab, s)
-            if (target == s.tab) {
+            if (target == s.tab && s.stack.size == 1) {
+                s.copy(rootTaps = s.rootTaps + 1, moreOpen = false)
+            } else if (target == s.tab) {
                 s.copy(stacks = s.stacks - target, moreOpen = false)
             } else {
                 s.copy(tab = target, moreOpen = false)

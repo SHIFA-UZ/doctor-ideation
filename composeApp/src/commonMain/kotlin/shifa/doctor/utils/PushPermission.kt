@@ -11,11 +11,14 @@ import androidx.compose.runtime.Composable
 expect fun AskPushPermission()
 
 /**
- * The web's notification permission for this site: "granted", "default" (not asked yet), "denied" or "unsupported" (no
- * notifications in this browser, e.g. Safari on an iPhone outside a home-screen app). Null on the phones: the OS
- * settings decide there.
+ * Whether this app may show notifications. The web, for this site: "granted", "default" (not asked yet), "denied" or
+ * "unsupported" (no notifications in this browser, e.g. Safari on an iPhone outside a home-screen app). The phones:
+ * "granted" or "denied" as the OS settings have it (iOS: null until its first answer arrives, and while never asked).
  */
 expect fun browserNotificationPermission(): String?
+
+/** The phones: the OS's notification settings for this app (Android 8+ its notification page, else its App info). */
+expect fun openNotificationSettings()
 
 /** Web: asks the browser now (needs a tap) and hands back the answer; the push bridge picks up a grant itself. */
 expect fun askBrowserNotifications(done: (String) -> Unit)

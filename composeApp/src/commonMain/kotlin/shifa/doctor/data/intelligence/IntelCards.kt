@@ -214,8 +214,10 @@ sealed interface IntelCard {
         val openKey: String get() = "$appointmentId|${if (video) "video" else "inPerson"}|$status|$startAt"
     }
 
+    /** [patientName] is optional: older backends and stored chats send none (UIT B77). */
     data class Brief(
         val text: String,
+        val patientName: String? = null,
     ) : IntelCard
 
     /**
@@ -390,7 +392,8 @@ sealed interface IntelCard {
                         Failed(type, hint ?: payload.text("error").orEmpty())
                     }
                 // Fix (ticket): rendered as a briefing (headings, bullets, bold), not plain text.
-                "patient_brief", "brief_patient" -> Brief(payload.text("briefing") ?: hint.orEmpty())
+                "patient_brief", "brief_patient" ->
+                    Brief(payload.text("briefing") ?: hint.orEmpty(), payload.text("patientName"))
                 else -> Other(type, hint ?: payload.text("error") ?: payload.text("statusMessage"))
             }
         }

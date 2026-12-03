@@ -58,6 +58,7 @@ import shifa.doctor.generated.resources.language
 import shifa.doctor.generated.resources.legalAndSupport
 import shifa.doctor.generated.resources.notifications
 import shifa.doctor.generated.resources.notificationsBlocked
+import shifa.doctor.generated.resources.notificationsBlockedSystem
 import shifa.doctor.generated.resources.notificationsOn
 import shifa.doctor.generated.resources.notificationsSystemSettings
 import shifa.doctor.generated.resources.notificationsTapToAllow
@@ -89,10 +90,11 @@ import shifa.doctor.ui.widgets.ShifaSection
 import shifa.doctor.ui.widgets.ShifaSettingsItem
 import shifa.doctor.ui.widgets.ShifaSpinner
 import shifa.doctor.ui.widgets.ShifaSubHeader
-import shifa.doctor.ui.widgets.ShifaSwitch
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.utils.askBrowserNotifications
 import shifa.doctor.utils.browserNotificationPermission
+import shifa.doctor.utils.openNotificationSettings
+import shifa.doctor.utils.platformName
 import shifa.doctor.utils.tr
 
 /** The country values the backend stores (English words, 08 §1.8) with their labels. */
@@ -372,7 +374,7 @@ fun SettingsContent(
                         tr(Res.string.usageData),
                         { actions.usageData(!state.usageData) },
                         divider = false,
-                        trailing = { ShifaSwitch(state.usageData, actions.usageData) },
+                        checked = state.usageData,
                     )
                     Text(
                         tr(Res.string.usageDataHint),
@@ -434,20 +436,21 @@ fun SettingsContent(
 }
 
 /**
- * No in-app notification preferences. The phones: the OS settings decide (flow 08/10 §3.4). The web: this site's
- * permission in the browser, asked from here while it hasn't been, else where the browser keeps it.
+ * No in-app notification preferences. The phones: the OS settings decide (flow 08/10 §3.4); the row shows them and
+ * opens the app's notification settings. The web: this site's permission in the browser, asked from here while it
+ * hasn't been, else where the browser keeps it.
  */
 @Composable
 private fun NotificationsItem() {
     var permission by remember { mutableStateOf(browserNotificationPermission()) }
-    // The browser can change it behind the row (the push prompt on a click, the site's settings): read it again.
+    val web = platformName == "web"
+    // The browser or the OS settings can change it behind the row (the push prompt, the site's or app's settings):
+    // read it again, so it is right on return from the settings (flow 08/10 §10).
     // ponytail: a 1 s poll while Settings is open; navigator.permissions' change event if it ever matters.
-    if (permission != null) {
-        LaunchedEffect(Unit) {
-            while (true) {
-                delay(1000)
-                permission = browserNotificationPermission()
-            }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000)
+            permission = browserNotificationPermission()
         }
     }
     ShifaSettingsItem(
@@ -456,7 +459,7 @@ private fun NotificationsItem() {
             when (permission) {
                 "default" -> askBrowserNotifications { permission = it }
                 "unsupported" -> Unit
-                else -> openPermissionSettings()
+                else -> if (web) openPermissionSettings() else openNotificationSettings()
             }
         },
         subtitle =
@@ -465,7 +468,7 @@ private fun NotificationsItem() {
                     null -> Res.string.notificationsSystemSettings
                     "granted" -> Res.string.notificationsOn
                     "default" -> Res.string.notificationsTapToAllow
-                    "denied" -> Res.string.notificationsBlocked
+                    "denied" -> if (web) Res.string.notificationsBlocked else Res.string.notificationsBlockedSystem
                     else -> Res.string.notificationsUnsupported
                 },
             ),

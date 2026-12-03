@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.After
 import org.junit.Before
@@ -47,6 +48,9 @@ class NotificationsViewModelTest {
     // NOTIF-04: page 0 is a document-access request only; its decision answers [decisionStatus].
     private var requestOnly = false
     private var decisionStatus = HttpStatusCode.OK
+
+    // UIT B75: the cancelled row (102) with or without its start.
+    private var cancelledStart = ""
 
     private fun row(
         id: Long,
@@ -93,7 +97,7 @@ class NotificationsViewModelTest {
                         )},${row(
                             2,
                             "APPOINTMENT_CANCELLED_BY_PATIENT",
-                            ""","appointmentId":102""",
+                            ""","appointmentId":102$cancelledStart""",
                         )},${row(3, "TASK_COMPLETED", ""","taskId":1""")}],"number":0,"last":false}""",
                         HttpStatusCode.OK,
                         json,
@@ -204,6 +208,18 @@ class NotificationsViewModelTest {
         assertThat(ShellNotice.pending.value?.text).isEqualTo(Res.string.appointmentGone)
         assertThat(classToTest.state.value.go).isNull()
         assertThat(classToTest.state.value.opening).isNull()
+    }
+
+    @Test
+    fun `a cancelled appointment opens the calendar on its practice day, without a gone notice`() {
+        cancelledStart = ""","appointmentStartAt":"2026-11-06T20:00:00Z""""
+        val classToTest = loaded()
+        classToTest.open(classToTest.state.value.items!![1], staff = false, clock)
+        settle { classToTest.state.value.go != null }
+        // 20:00 UTC is 01:00 the next day in Tashkent; the day lists no cancelled visit, so it isn't read.
+        assertThat(classToTest.state.value.go).isEqualTo(NotificationGo.CalendarDay(LocalDate(2026, 11, 7)))
+        assertThat(asked.none { it.startsWith("GET calendar") }).isTrue()
+        assertThat(ShellNotice.pending.value).isNull()
     }
 
     @Test

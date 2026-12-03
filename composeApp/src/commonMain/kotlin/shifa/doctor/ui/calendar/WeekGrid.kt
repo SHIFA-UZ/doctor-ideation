@@ -78,7 +78,9 @@ import shifa.doctor.ui.widgets.ShifaSkeleton
 import shifa.doctor.ui.widgets.TabItem
 import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.tr
+import shifa.doctor.utils.trPlural
 
 /** Monday of [date]'s week (the board's week starts on Monday in every language). */
 internal fun weekStart(date: LocalDate): LocalDate = date.plus(DatePeriod(days = -(date.dayOfWeek.ordinal)))
@@ -353,7 +355,7 @@ private fun MonthCell(
     val label =
         listOfNotNull(
             displayDate(date),
-            visits.size.takeIf { it > 0 }?.let { tr(Res.string.dayAppointments, it) },
+            visits.size.takeIf { it > 0 }?.let { trPlural(Res.plurals.dayAppointments, it, it.toString()) },
             tr(Res.string.dayBlocked).takeIf { occupancy?.fullDayBlock == true },
         ).joinToString(", ")
     Column(
@@ -466,7 +468,7 @@ private fun DayColumn(
                 is CalendarEntry.FreeSlot -> "+ ${displayTime(clockTime(s))}"
                 is CalendarEntry.Blocked -> e.reason?.takeIf { it.isNotBlank() } ?: tr(Res.string.blocked)
             }
-        val time = "${displayTime(clockTime(s))}–${displayTime(clockTime(end))}"
+        val time = displayTimeRange(clockTime(s), clockTime(end))
         Column(
             Modifier
                 // Rows at the same time (two locations' slots) sit side by side, each one reachable.

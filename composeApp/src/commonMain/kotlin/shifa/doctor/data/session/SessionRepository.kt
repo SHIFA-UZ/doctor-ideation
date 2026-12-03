@@ -57,6 +57,9 @@ class SessionRepository(
     /** The last reason a session ended (sign-out included); the sign-in screen shows its banner once. */
     val ended: SharedFlow<SessionEndReason> = _ended.asSharedFlow()
 
+    /** The doctor closed the reason's banner: a later sign-in screen doesn't show it again (flow 01/14 §5). */
+    fun reasonSeen() = _ended.resetReplayCache()
+
     // LOCK-02 (01 §7.2): the last touch, in memory, and when it was last written to the store (at most every 5 min).
     private var lastActivity: Long? = null
     private var lastSaved: Long? = null

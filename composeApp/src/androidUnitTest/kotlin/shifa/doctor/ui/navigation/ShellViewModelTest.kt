@@ -259,6 +259,19 @@ class ShellViewModelTest {
     }
 
     @Test
+    fun `re-tapping a tab at its root asks its screen to scroll up, with a screen pushed it only pops`() {
+        val classToTest = vm()
+        classToTest.settle()
+        classToTest.select(ShellTab.Patients)
+        classToTest.select(ShellTab.Patients)
+        assertThat(classToTest.state.value.rootTaps).isEqualTo(1)
+        classToTest.push(ShellRoute.Debug)
+        classToTest.select(ShellTab.Patients)
+        assertThat(classToTest.state.value.route).isEqualTo(ShellRoute.Root(ShellTab.Patients))
+        assertThat(classToTest.state.value.rootTaps).isEqualTo(1)
+    }
+
+    @Test
     fun `a search result closes the search and opens the patient over the directory`() {
         val classToTest = vm()
         classToTest.settle()

@@ -74,6 +74,18 @@ class StringsTest {
     }
 
     @Test
+    fun `no emoji in the app's own texts`() {
+        // CLAUDE.md: the web draws emoji only once its emoji font has loaded; U+FE0F turns a plain ⚠ into one.
+        val emoji = Regex("[\\uFE0F\\x{1F300}-\\x{1FAFF}]")
+        (listOf("values") + locales).forEach { dir ->
+            listOf("strings.xml", "strings_kit.xml", "plurals.xml").forEach { file ->
+                val found = emoji.findAll(File("$res/$dir/$file").readText()).map { it.value }.toList()
+                assertWithMessage("$dir/$file").that(found).isEmpty()
+            }
+        }
+    }
+
+    @Test
     fun `every letter of every language, Uzbek Cyrillic too, is in the app's fonts`() {
         // The web has no system font to fall back to: a letter Manrope lacks is drawn as nothing (Ўзбекча's Қ Ғ Ҳ were).
         val fonts =

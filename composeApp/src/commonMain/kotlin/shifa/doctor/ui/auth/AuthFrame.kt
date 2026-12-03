@@ -36,8 +36,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import shifa.doctor.data.storage.AppLanguage
 import shifa.doctor.generated.resources.Res
-import shifa.doctor.generated.resources.back
-import shifa.doctor.generated.resources.ic_arrow_l_20
 import shifa.doctor.generated.resources.language
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaDimens
@@ -49,8 +47,7 @@ import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.LanguageToggle
 import shifa.doctor.ui.widgets.OptionItem
 import shifa.doctor.ui.widgets.ShifaAppIcon
-import shifa.doctor.ui.widgets.ShifaIconButton
-import shifa.doctor.ui.widgets.ShifaIconButtonVariant
+import shifa.doctor.ui.widgets.ShifaBackButton
 import shifa.doctor.ui.widgets.ShifaOptionList
 import shifa.doctor.utils.tr
 
@@ -85,12 +82,7 @@ fun AuthFrame(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
-                ShifaIconButton(
-                    Res.drawable.ic_arrow_l_20,
-                    tr(Res.string.back),
-                    onBack,
-                    variant = ShifaIconButtonVariant.Secondary,
-                )
+                ShifaBackButton(onBack)
             } else {
                 Spacer(Modifier.size(ShifaSize.S40))
             }

@@ -96,4 +96,12 @@ class ProfileViewModelTest {
         assertThat(classToTest.state.value.staffMe?.firstName).isEqualTo("Dilfuza")
         assertThat(paths.none { it.endsWith("doctors/me") }).isTrue()
     }
+
+    @Test
+    fun `profile completeness rounds half up`() {
+        assertThat(completePercent(7, 8)).isEqualTo(88)
+        assertThat(completePercent(1, 8)).isEqualTo(13)
+        assertThat(completePercent(4, 8)).isEqualTo(50)
+        assertThat(completePercent(0, 8)).isEqualTo(0)
+    }
 }

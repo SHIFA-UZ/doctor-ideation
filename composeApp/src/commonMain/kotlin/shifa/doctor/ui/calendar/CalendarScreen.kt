@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -90,7 +89,6 @@ import shifa.doctor.generated.resources.freeSlots
 import shifa.doctor.generated.resources.hiddenByFilters
 import shifa.doctor.generated.resources.hideDetails
 import shifa.doctor.generated.resources.ic_alert_circle_16
-import shifa.doctor.generated.resources.ic_arrow_l_16
 import shifa.doctor.generated.resources.ic_block_16
 import shifa.doctor.generated.resources.ic_block_22
 import shifa.doctor.generated.resources.ic_refresh_22
@@ -114,6 +112,7 @@ import shifa.doctor.generated.resources.statusInProgress
 import shifa.doctor.generated.resources.statusNoShow
 import shifa.doctor.generated.resources.statusPendingPayment
 import shifa.doctor.generated.resources.statusRequested
+import shifa.doctor.generated.resources.today
 import shifa.doctor.generated.resources.tzMismatchZones
 import shifa.doctor.generated.resources.videoCall
 import shifa.doctor.ui.clinic.calendars
@@ -129,23 +128,25 @@ import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.LocalWideLayout
-import shifa.doctor.ui.widgets.ShifaActionButton
-import shifa.doctor.ui.widgets.ShifaActionVariant
 import shifa.doctor.ui.widgets.ShifaAvatar
+import shifa.doctor.ui.widgets.ShifaBackButton
 import shifa.doctor.ui.widgets.ShifaBanner
 import shifa.doctor.ui.widgets.ShifaBannerType
+import shifa.doctor.ui.widgets.ShifaButtonSize
 import shifa.doctor.ui.widgets.ShifaCheckboxRow
 import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaListSkeleton
 import shifa.doctor.ui.widgets.ShifaLoadError
 import shifa.doctor.ui.widgets.ShifaPageToolbar
 import shifa.doctor.ui.widgets.ShifaPrimaryButton
+import shifa.doctor.ui.widgets.ShifaSecondaryButton
 import shifa.doctor.ui.widgets.ShifaToolbarAction
 import shifa.doctor.ui.widgets.ShifaTray
+import shifa.doctor.ui.widgets.rememberRootScrollState
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.TimeZones
 import shifa.doctor.utils.currentInstant
-import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.tr
 
 /**
@@ -202,6 +203,10 @@ data class CalendarUiState(
     val view: CalendarView = CalendarView.Week,
 ) {
     val today: LocalDate get() = clock.today()
+
+    /** The selected day or the month shown is not today's: the phone header offers Today (board DaCalendar `notToday`). */
+    val awayFromToday: Boolean
+        get() = selected != today || month.year != today.year || month.monthNumber != today.monthNumber
 
     private fun key(date: LocalDate) = DayKey(date, scope?.doctorId)
 
@@ -453,7 +458,7 @@ fun CalendarContent(
             .fillMaxSize()
             .background(ShifaColors.Bg.Canvas)
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberRootScrollState()),
     ) {
         Column(
             Modifier
@@ -476,7 +481,7 @@ fun CalendarContent(
             verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Stack.Md),
         ) {
             if (state.showMismatch) MismatchBanner(state.clock) { actions.ui { it.copy(mismatchDismissed = true) } }
-            Header(state, actions)
+            Header(state, actions, showToday = !wide && state.awayFromToday)
             if (state.scope != null) {
                 Text(
                     tr(Res.string.clinicSchedulePreviewHint),
@@ -542,25 +547,21 @@ fun CalendarContent(
 private fun Header(
     state: CalendarUiState,
     actions: CalendarActions,
+    showToday: Boolean,
 ) = ShifaPageToolbar(
     // A colleague's calendar is titled with the doctor's name (the board's calDoctor).
     state.scope?.let { it.name ?: tr(Res.string.clinicMemberFallback, it.doctorId.toString()) }
         ?: tr(Res.string.calendar),
     subtitle = longDate(state.selected),
     leading =
-        actions.back?.let {
-            {
-                ShifaActionButton(
-                    it,
-                    icon = Res.drawable.ic_arrow_l_16,
-                    contentDescription = tr(Res.string.back),
-                    variant = ShifaActionVariant.Secondary,
-                )
-            }
-        },
+        actions.back?.let { { ShifaBackButton(it) } },
 ) {
     // The same quick actions, in the same order, as every page's toolbar (design review D8); the page's own action,
-    // Block time, comes last. Blocks are created on one's own calendar only (flow 04/14 §3 B).
+    // Block time, comes last. Blocks are created on one's own calendar only (flow 04/14 §3 B). Phones get Today first
+    // (wide panes have it in CalendarNav).
+    if (showToday) {
+        ShifaSecondaryButton(tr(Res.string.today), { actions.select(state.today) }, size = ShifaButtonSize.Compact)
+    }
     ShifaToolbarAction(Res.drawable.ic_refresh_22, tr(Res.string.refresh), actions.retry)
     ShifaToolbarAction(
         Res.drawable.ic_sliders_22,
@@ -585,7 +586,7 @@ private fun MismatchBanner(
     fun label(zone: String) = TimeZones.utcLabel(zone)?.let { "$zone ($it)" } ?: zone
     // Both zones on their own line (flow 04/03 §4 target); the banner's detail line is for request ids only.
     ShifaBanner(
-        tr(Res.string.calendarTimezoneMismatchHint, clock.zoneId.orEmpty()) + "\n" +
+        tr(Res.string.calendarTimezoneMismatchHint) + "\n" +
             tr(Res.string.tzMismatchZones, label(clock.zoneId.orEmpty()), label(clock.deviceZoneId())),
         Res.drawable.ic_alert_circle_16,
         ShifaBannerType.Warning,
@@ -603,15 +604,17 @@ private fun Agenda(
         day == null && state.loading -> ShifaListSkeleton(count = 4)
         day == null -> Unit
         else -> {
-            if (day.isNotEmpty()) {
+            val rows = state.rows
+            // Nothing listed (all hidden by the filters): nothing to show details of.
+            if (rows.isNotEmpty()) {
                 ShifaLink(
                     tr(if (state.details) Res.string.hideDetails else Res.string.showDetails),
                     { actions.ui { it.copy(details = !it.details) } },
                     Modifier.align(Alignment.End),
                 )
             }
-            state.rows.forEach { AgendaRow(it, state.clock, state.details) { actions.open(it) } }
-            if (state.rows.isEmpty()) {
+            rows.forEach { AgendaRow(it, state.clock, state.details) { actions.open(it) } }
+            if (rows.isEmpty()) {
                 // Empty because of the filters says so and offers a reset (flow 04/01 §6).
                 val hidden = day.isNotEmpty()
                 Row(
@@ -652,7 +655,7 @@ internal fun AgendaRow(
     val start = clock.local(entry.start)
     val end = clock.local(entry.end)
     val allDay = entry is CalendarEntry.Blocked && start.time == LocalTime(0, 0) && end.date > start.date
-    val time = if (allDay) tr(Res.string.allDay) else "${displayTime(start.time)} – ${displayTime(end.time)}"
+    val time = if (allDay) tr(Res.string.allDay) else displayTimeRange(start.time, end.time)
     val blocked = entry is CalendarEntry.Blocked
     val cancelled = (entry as? CalendarEntry.Appointment)?.cancelled == true
     Row(
@@ -680,23 +683,24 @@ internal fun AgendaRow(
                 overflow = TextOverflow.Ellipsis,
             )
             val place = place(entry)
-            // Compact: one line with the place, the status and (video, pay in clinic) the payment, like the board's summary.
+            // Compact: the status, (video, pay in clinic) the payment and the place, like the board's summary.
+            // The states come first and the line may wrap once, so a long place or locale cuts the place, never a state.
             val summary =
                 listOfNotNull(
-                    place,
                     (entry as? CalendarEntry.Appointment)?.let { status(it.status)?.first },
                     (entry as? CalendarEntry.Appointment)?.takeIf { it.showsPayment }?.let {
                         payment(
                             it.paymentStatus,
                         )?.first
                     },
+                    place,
                 ).joinToString(" · ").ifEmpty { null }
             if (!details && summary != null) {
                 Text(
                     summary,
                     style = ShifaTextStyles.metaSmall(),
                     color = ShifaColors.Text.Secondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -826,19 +830,28 @@ private fun FilterSheet(
     }
 }
 
-/** The status chip (flow 04/02 §3): label and colours; null when the backend sent none. */
+/**
+ * The status chip: label and colours (board DaApp `status` tones: requested info, confirmed brand, in progress solid,
+ * completed muted, cancelled error, no-show warning); null when the backend sent none.
+ */
 @Composable
 internal fun status(
     raw: String?,
 ): Triple<String, androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color>? {
     val code = raw?.uppercase()?.takeIf { it.isNotBlank() } ?: return null
     return when (code) {
-        "COMPLETED" -> Triple(tr(Res.string.statusCompleted), ShifaColors.Bg.SuccessSubtle, ShifaColors.Text.Primary)
+        "COMPLETED" -> Triple(tr(Res.string.statusCompleted), ShifaColors.Bg.Canvas, ShifaColors.Text.Secondary)
         "CANCELLED" -> Triple(tr(Res.string.statusCancelled), ShifaColors.Bg.ErrorSubtle, ShifaColors.Text.Error)
-        "IN_PROGRESS" -> Triple(tr(Res.string.statusInProgress), ShifaColors.Bg.InfoSubtle, ShifaColors.Text.Info)
-        "CONFIRMED" -> Triple(tr(Res.string.statusConfirmed), ShifaColors.Bg.WarningSubtle, ShifaColors.Text.Warning)
-        "REQUESTED" -> Triple(tr(Res.string.statusRequested), ShifaColors.Bg.Canvas, ShifaColors.Text.Secondary)
-        "NO_SHOW" -> Triple(tr(Res.string.statusNoShow), ShifaColors.Bg.Canvas, ShifaColors.Text.Secondary)
+        "IN_PROGRESS" ->
+            Triple(tr(Res.string.statusInProgress), ShifaColors.Interactive.Primary, ShifaColors.Text.Inverse)
+        "CONFIRMED" ->
+            Triple(
+                tr(Res.string.statusConfirmed),
+                ShifaColors.Bg.SuccessSubtle,
+                ShifaColors.Text.BrandStrong,
+            )
+        "REQUESTED" -> Triple(tr(Res.string.statusRequested), ShifaColors.Bg.InfoSubtle, ShifaColors.Text.Info)
+        "NO_SHOW" -> Triple(tr(Res.string.statusNoShow), ShifaColors.Bg.WarningSubtle, ShifaColors.Text.WarningStrong)
         // An unpaid video visit holding its slot; released slots (the hold ran out, or the payment failed).
         "PENDING_PAYMENT" ->
             Triple(

@@ -55,7 +55,9 @@ Built 2026-11-04. Flow `01-launch-auth-shell/02-login.md`; board `DaAuth.dc.html
   greets the doctor once (flow 01/14). `forcePasswordReset` is read and ignored (only doctor-created patient accounts
   carry it).
 - **Navigation:** each top-level screen has its own ViewModel store, cleared when it leaves (a finished sign-in can't
-  resurface after a forced logout); the secondary auth screens handle system Back. Sign In → the shell for both roles (the staff shell comes with SHELL-02); "Sign in with Email",
+  resurface after a forced logout); Sign In's store instead lasts the signed-out flow and is cleared whenever a session
+  starts or ends, so the typed address and password survive Email, Forgot Password and Create account (flow §10; UIT
+  B40); the secondary auth screens handle system Back. Sign In → the shell for both roles (the staff shell comes with SHELL-02); "Sign in with Email",
   "Forgot Password?" and "Create account" open a placeholder until AUTH-03…05. Debug builds have a "Debug menu" link.
 - **Verified on the emulator against dev:** debug menu → Development backend, then `seed.doctor1@shifa.dev` /
   `Dev12345!` signs in and reaches the shell placeholder.
@@ -109,8 +111,9 @@ Board `DaAuth`, the `email` and `otp` branches with a phone number; no board of 
   sends sign-in SMS to +998 numbers): otherwise "SMS sign-in works with Uzbek numbers (+998). Sign in with email
   instead." before any request.
 - **Requests:** `POST /auth/send-login-sms-otp {phone}`; when the SMS can't go out the backend sends the code to the
-  account's e-mail and answers `channel: "email"` with a masked `emailHint`: the code screen then says it went there
-  (also after Back and Continue within the minute, and after a resend). 503 (no SMS and no e-mail) → "The SMS couldn't
+  account's e-mail. Since UIT B101 the answer doesn't say so (always `channel: "sms"`, delivery off the request), so
+  the code screen's hint reads "Didn't get a code? Check the phone number you entered, or the email on your
+  account."; before, the answer named the address (masked `emailHint`) and the code screen said where it went. 503 (no SMS and no e-mail) → "The SMS couldn't
   be sent. Sign in with email instead."; other failures as the e-mail flow. `POST /auth/verify-login-sms-otp {phone,
   code}` → token → session → shell; a wrong code clears the field as before. The 60 s resend cooldown is per number.
 - **Back keeps the address:** going back from the code screen now refills the e-mail or phone and keeps where the code
@@ -179,7 +182,8 @@ Built 2026-11-04. Flow `01/07-create-account-step1.md` (and `01/08` for the time
   - *Form:* "Create account", the "Key verified" chip (`ShifaTag` Primary with a check; the board's chip also has a
     teal outline), first and last name, e-mail, "Phone Number (Optional)", password with the live checklist, confirm,
     two progress dots (Flutter had three), Next. Top-aligned like the board (`justify: flex-start`).
-  - *Existing patient (3b):* the patient's photo (brand fallback without one), the teal info card, the practice
+  - *Existing patient (3b):* the patient's photo (brand fallback without one; since UIT B101 the backend sends no photo,
+    so it is always the fallback), the teal info card, the practice
     timezone, the two passwords (prefilled, editable), "Confirm registration". Centred.
   - *Step 2:* only the practice timezone with "Your schedule and bookings use this timezone." and "Create account";
     AUTH-07 adds date of birth, gender, address, clinic and professions above it.
@@ -290,7 +294,8 @@ question.
 - **Confirm:** `SessionRepository.signOut()` clears the token, last activity and the language-sync memory (the PIN
   and the language stay, flow §4) and records `SessionEndReason.SignedOut`; the shell's "no session → Sign In" effect
   is the single navigation, and every shell ViewModel goes with the shell's store. Sign In shows a neutral "You've
-  signed out." (flow §5, NEW) in the design's calm teal banner (the design has no info banner). Works offline: nothing is sent.
+  signed out." (flow §5, NEW) in the design's calm teal banner (the design has no info banner); closing it consumes
+  the reason, so a later Sign In doesn't show it again (UIT B40). Works offline: nothing is sent.
 - **Not built:** `PUT /doctors/me/fcm-token ""` waits for PUSH-01 and the Firebase cleanup (D-15). The extra lines
   for a running upload, recording or call (flow §3, §7) come with the features that own those (chat, documents,
   voice, video).
@@ -373,7 +378,13 @@ Built 2026-11-04. Flow `01/13-inactivity-timeout.md`; `01` §7.2. No screen of i
 - **Tests:** `SessionRepositoryTest` (+5: coming back counts and a late tap can't erase an overdue deadline, expired token on a cold start says why, 30 days on the next start, rare
   writes and the resume check, an expired token on a tap and fail-open), `LoginViewModelTest` (+1).
 
-## No account behind the address (2026-11-07)
+## No account behind the address (2026-11-07; replaced by UIT B101, 2026-12-03)
+
+**Replaced:** since UIT B101 the backend answers every address or number on these three routes like a success (no 404,
+and no 403 for a disabled, locked or wrong-role account; those get no code and are refused only after a valid one), so
+the app no longer tells "no account" apart: the code screen always opens, and under the code field it says "Didn't get
+a code? Check the email (phone number) you entered.". `noAccountForEmail`, `noAccountForPhone` and the `no_account`
+tracking reason are gone. Old text below.
 
 The user's report: a password reset for an address with no account showed only "Failed to send code". The backend
 answers 404 "No account found" on `send-forgot-password-otp`, `send-login-otp` and `send-login-sms-otp` when no account

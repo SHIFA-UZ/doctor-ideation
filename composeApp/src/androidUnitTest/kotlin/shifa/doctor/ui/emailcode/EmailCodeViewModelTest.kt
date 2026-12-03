@@ -33,8 +33,6 @@ import shifa.doctor.generated.resources.enterEmail
 import shifa.doctor.generated.resources.invalidEmail
 import shifa.doctor.generated.resources.invalidOtp
 import shifa.doctor.generated.resources.invalidPhone
-import shifa.doctor.generated.resources.noAccountForEmail
-import shifa.doctor.generated.resources.noAccountForPhone
 import shifa.doctor.generated.resources.otpResent
 import shifa.doctor.generated.resources.phoneNumberRequired
 import shifa.doctor.generated.resources.smsSignInUzbekOnly
@@ -156,7 +154,7 @@ class EmailCodeViewModelTest {
     }
 
     @Test
-    fun `sms sign-in takes an uzbek mobile only, sends it in e164, and says when the code went by e-mail`() {
+    fun `sms sign-in takes an uzbek mobile only and sends it in e164`() {
         val vm = EmailEntryViewModel(EmailCodeMode.SmsSignIn, auth = auth, cooldown = cooldown).also { created += it }
         vm.submit()
         assertThat(vm.state.value.error).isEqualTo(Res.string.phoneNumberRequired)
@@ -173,10 +171,8 @@ class EmailCodeViewModelTest {
         vm.submit()
         waitFor { vm.state.value.sentTo != null }
         assertThat(vm.state.value.sentTo).isEqualTo("+998901234567")
-        assertThat(cooldown.hint("+998901234567", "SmsSignIn")).isNull()
         assertThat(calls.single()).isEqualTo("/api/auth/send-login-sms-otp {\"phone\":\"+998901234567\"}")
-
-        // The SMS couldn't go out: the code went to the account's e-mail, and the code screen says where.
+        // An older backend's e-mail fallback answer still opens the code screen (UIT B101: the address isn't shown).
         body = """{"sent":true,"channel":"email","smsFallbackUsed":true,"emailHint":"d***@shifa.dev"}"""
         val other =
             EmailEntryViewModel(
@@ -187,23 +183,7 @@ class EmailCodeViewModelTest {
         other.onEmail("+998 93 000 00 00")
         other.submit()
         waitFor { other.state.value.sentTo != null }
-        // The code screen (opened now, or again after Back within the minute) says where it went.
-        val code =
-            CodeViewModel(
-                "+998930000000",
-                EmailCodeMode.SmsSignIn,
-                auth,
-                sessions,
-                cooldown,
-            ).also { created += it }
-        assertThat(code.state.value.emailHint).isEqualTo("d***@shifa.dev")
-        // A resend that goes by SMS again is described so too, and is what a later code screen shows.
-        now += 60_000
-        body = """{"sent":true,"channel":"sms"}"""
-        code.resend()
-        waitFor { code.state.value.banner != null }
-        assertThat(code.state.value.emailHint).isNull()
-        assertThat(cooldown.hint("+998930000000", "SmsSignIn")).isNull()
+        assertThat(other.state.value.sentTo).isEqualTo("+998930000000")
     }
 
     @Test
@@ -231,22 +211,21 @@ class EmailCodeViewModelTest {
     }
 
     @Test
-    fun `an address or number without an account says so, in every mode`() {
-        status = HttpStatusCode.NotFound
-        body = """{"status":404,"message":"No account found"}"""
-        for (mode in listOf(EmailCodeMode.Reset, EmailCodeMode.SignIn)) {
+    fun `any address or number goes on to the code screen, whose hint names what to check (UIT B101)`() {
+        // The backend answers an address or number without an account like any other.
+        for (mode in EmailCodeMode.entries) {
+            body = if (mode == EmailCodeMode.SmsSignIn) """{"sent":true,"channel":"sms"}""" else """{"sent":true}"""
             val vm = EmailEntryViewModel(mode, auth = auth, cooldown = cooldown).also { created += it }
-            vm.onEmail("nobody+${mode.name}@shifa.dev")
+            val address = if (mode == EmailCodeMode.SmsSignIn) "+998901112233" else "nobody+${mode.name}@shifa.dev"
+            vm.onEmail(address)
             vm.submit()
-            waitFor { !vm.state.value.loading && vm.state.value.banner != null }
-            assertThat(vm.state.value.banner?.text).isEqualTo(Res.string.noAccountForEmail)
-            assertThat(vm.state.value.sentTo).isNull()
+            waitFor { vm.state.value.sentTo != null }
+            assertThat(vm.state.value.sentTo).isEqualTo(address.lowercase())
+            assertThat(vm.state.value.banner).isNull()
+            // The code screen's "Didn't get a code?" hint follows [CodeUiState.bySms]: the number, else the e-mail.
+            val code = CodeViewModel(address, mode, auth, sessions, cooldown).also { created += it }
+            assertThat(code.state.value.bySms).isEqualTo(mode == EmailCodeMode.SmsSignIn)
         }
-        val sms = EmailEntryViewModel(EmailCodeMode.SmsSignIn, auth = auth, cooldown = cooldown).also { created += it }
-        sms.onEmail("+998901112233")
-        sms.submit()
-        waitFor { !sms.state.value.loading && sms.state.value.banner != null }
-        assertThat(sms.state.value.banner?.text).isEqualTo(Res.string.noAccountForPhone)
     }
 
     @Test
@@ -256,13 +235,8 @@ class EmailCodeViewModelTest {
             EmailEntryViewModel(EmailCodeMode.SmsSignIn, auth = auth, cooldown = cooldown, tracker = tracker)
                 .also { created += it }
         entry.submit()
-        status = HttpStatusCode.NotFound
-        body = """{"code":"NOT_FOUND"}"""
+        body = """{"sent":true,"channel":"sms"}"""
         entry.onEmail("90 123 45 67")
-        entry.submit()
-        waitFor { !entry.state.value.loading }
-        status = HttpStatusCode.OK
-        body = """{"sent":true,"channel":"email","smsFallbackUsed":true,"emailHint":"d***@shifa.dev"}"""
         entry.submit()
         waitFor { entry.state.value.sentTo != null }
         val code =
@@ -279,8 +253,7 @@ class EmailCodeViewModelTest {
         assertThat(tracker.events)
             .containsExactly(
                 AuthEvents.AuthCodeFailed("sms_sign_in", isResend = false, "invalid_input"),
-                AuthEvents.AuthCodeFailed("sms_sign_in", isResend = false, "no_account"),
-                AuthEvents.AuthCodeSent("sms_sign_in", isResend = false, isEmailFallback = true),
+                AuthEvents.AuthCodeSent("sms_sign_in", isResend = false),
                 AuthEvents.SignInFailed("sms_code", "wrong_code"),
                 AuthEvents.SignInSucceeded("sms_code", TrackingRole.Doctor),
             ).inOrder()

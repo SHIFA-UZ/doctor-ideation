@@ -317,6 +317,17 @@ class RegisterViewModelTest {
     }
 
     @Test
+    fun `picking a gender closes its menu (the dropdown's pick, then its close)`() {
+        val vm = vm()
+        vm.setGenderOpen(true)
+        assertThat(vm.state.value.genderOpen).isTrue()
+        vm.pickGender(Gender.Male)
+        vm.setGenderOpen(false)
+        assertThat(vm.state.value.genderOpen).isFalse()
+        assertThat(vm.state.value.gender).isEqualTo(Gender.Male)
+    }
+
+    @Test
     fun `step 2 details are PATCHed once after register, without the timezone again`() {
         val vm = vm()
         vm.toStep2()

@@ -53,9 +53,7 @@ import shifa.doctor.data.tracking.countBucket
 import shifa.doctor.data.tracking.events.HomeEvents
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.addPatient
-import shifa.doctor.generated.resources.back
 import shifa.doctor.generated.resources.failedToLoadPatients
-import shifa.doctor.generated.resources.ic_chev_l_16
 import shifa.doctor.generated.resources.ic_search_24
 import shifa.doctor.generated.resources.noPatientsFound
 import shifa.doctor.generated.resources.noPatientsFoundHint
@@ -71,8 +69,7 @@ import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaTextStyles
-import shifa.doctor.ui.widgets.ShifaIconButton
-import shifa.doctor.ui.widgets.ShifaIconButtonVariant
+import shifa.doctor.ui.widgets.ShifaBackButton
 import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaListSkeleton
 import shifa.doctor.ui.widgets.ShifaLoadError
@@ -193,12 +190,7 @@ internal fun PatientSearchContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
     ) {
-        ShifaIconButton(
-            Res.drawable.ic_chev_l_16,
-            tr(Res.string.back),
-            onBack,
-            variant = ShifaIconButtonVariant.Secondary,
-        )
+        ShifaBackButton(onBack)
         ShifaSearchField(
             state.query,
             onType,

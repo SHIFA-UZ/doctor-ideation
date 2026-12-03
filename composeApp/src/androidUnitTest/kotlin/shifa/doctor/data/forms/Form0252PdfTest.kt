@@ -32,10 +32,11 @@ class Form0252PdfTest {
     private val form =
         PatientForm(
             id = 5,
-            patientId = 14,
+            patientId = 612,
             date = "2026-03-12",
             fullName = "Jasur Aliyev",
             age = 41,
+            gender = "Female",
             doctorName = "Ulugbek Karimov",
             doctorClinic = "Shifa Dev Clinic",
             formNumber = 12,
@@ -61,8 +62,12 @@ class Form0252PdfTest {
         assertThat(pages.first().width to pages.first().height).isEqualTo(842f to 595f)
         assertThat(
             all,
-        ).containsAtLeast("STOMATOLOGIK BEMORNING TIBBIY KARTASI", "Nr. 12", "Sana: 12.03.2026", "Bemor ID: 14")
-        assertThat(all).containsAtLeast("To'liq ism", "Jasur Aliyev", "41 yosh", "Shifokor", "Ulugbek Karimov")
+        ).containsAtLeast("STOMATOLOGIK BEMORNING TIBBIY KARTASI", "Nr. 12", "Sana: 12.03.2026", "Bemor ID: P-00612")
+        val patient =
+            listOf("To'liq ism", "Jasur Aliyev", "Bemor ID", "P-00612", "41 yosh", "Jinsi", "Ayol", "Shifokor", "Ulugbek Karimov")
+        assertThat(all).containsAtLeastElementsIn(patient).inOrder()
+        // The form is Uzbek whatever the stored gender's language, and the raw id never appears.
+        assertThat(all).containsNoneOf("Female", "612")
         val order =
             listOf("SHIKOYATI", "OBYEKTIV TEKSHIRUV", "TASHXIS", "BOSHDAN O'TKAZGAN VA YO'LDOSH KASALLIKLAR", "TISH JIPSLANISHI (PRIPKUS)", "KASALLIK RIVOJLANISHI", "OG'IZ BO'SHLIG'I HOLATI", "RENTGEN VA LABORATOR TEKSHIRUV MA'LUMOTLARI", "TISH DIAGRAMMASI", "DAVOLANISH", "DAVOLANISH NATIJASI (EPIKRIZ)", "KO'RSATMALAR", "QAYTA TASHRIFLAR")
         assertThat(order.map { all.indexOf(it) }).isInOrder()
@@ -77,10 +82,19 @@ class Form0252PdfTest {
         val all = texts(classToTest.pages(form))
         val chartStart = all.indexOf("TISH DIAGRAMMASI")
         val chart = all.subList(chartStart, all.indexOf("DAVOLANISH"))
-        // History row (C), its note, this visit's row (P), the upper numbers, then the lower row (K).
-        assertThat(chart).containsAtLeast("C", "10.01.2026 · Dr. A", "P", "18", "11", "21", "28", "K").inOrder()
+        // History row (C), its note, this visit's row (P), the upper numbers, the lower numbers, then the lower row (K).
+        val rows = listOf("C", "10.01.2026 · Dr. A", "P", "18", "11", "21", "28", "48", "41", "31", "38", "K")
+        assertThat(chart).containsAtLeastElementsIn(rows).inOrder()
+        // K (BOTTOM_0_3) sits in the column of tooth 45 on the lower number line, not under the upper 15.
+        val page = classToTest.pages(form).first { p -> p.ops.any { it is PdfOp.Text && it.text == "K" } }
+        val text = page.ops.filterIsInstance<PdfOp.Text>()
+        val k = text.single { it.text == "K" }
+        val lowerY = text.single { it.text == "45" }.y
+        assertThat(text.single { it.text == "45" }.x).isEqualTo(k.x)
+        assertThat(lowerY).isGreaterThan(text.single { it.text == "15" }.y)
+        assertThat(k.y).isGreaterThan(lowerY)
         val primary = classToTest.pages(form.copy(dentalChart = mapOf("__dentition__" to "primary", "TOP_0_0" to "R")))
-        assertThat(texts(primary)).containsAtLeast("55", "51", "61", "65").inOrder()
+        assertThat(texts(primary)).containsAtLeast("55", "51", "61", "65", "85", "81", "71", "75").inOrder()
         // An older single-value chart: one row per jaw over its own numbers.
         val legacy = texts(classToTest.pages(form.copy(dentalChart = mapOf("UR6" to "C", "LL1" to "O"))))
         assertThat(legacy).containsAtLeast("C", "18", "O", "48").inOrder()

@@ -97,7 +97,7 @@ internal fun RecentActivity(
 
 /**
  * PAT-07 Activity (flow 06/11): upcoming visits apart on top, then the history newest first, grouped by month on the
- * practice clock. Visits only for now; documents and forms join with DOCS-04 and FORM-05.
+ * practice clock. Visits only (the hint says so): documents and forms live in their own tabs until they join the feed.
  */
 internal fun LazyListScope.activityRows(
     state: PatientDetailUiState,

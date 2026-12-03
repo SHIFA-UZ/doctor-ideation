@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
@@ -66,13 +65,9 @@ fun ShifaNavBar(
             .fillMaxWidth()
             .height(ShifaSize.S64)
             .dropShadow(ShifaRadius.Full, ShifaShadow.NavBar)
-            .background(
-                // The glass gradient over the blur fallback (`.sh-nav` without backdrop-filter is Alpha.White70).
-                Brush.linearGradient(
-                    listOf(ShifaColors.Alpha.White65, ShifaColors.Alpha.White35, ShifaColors.Alpha.White55),
-                ),
-                ShifaRadius.Full,
-            ).background(ShifaColors.Alpha.White70, ShifaRadius.Full)
+            // `.sh-nav` reads through `backdrop-filter: blur(24px)`; Compose has no backdrop blur, and the CSS fallback
+            // (White70) let list text show sharp through the labels. So the pill is solid white.
+            .background(ShifaColors.Bg.Surface, ShifaRadius.Full)
             .border(ShifaSize.S1, ShifaColors.Alpha.White70, ShifaRadius.Full)
             .padding(horizontal = ShifaSize.S6),
         horizontalArrangement = Arrangement.SpaceAround,

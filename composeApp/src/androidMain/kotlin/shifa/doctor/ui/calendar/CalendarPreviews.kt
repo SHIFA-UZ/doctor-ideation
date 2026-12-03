@@ -94,6 +94,28 @@ private fun state(details: Boolean) =
 @Composable
 internal fun CalendarDayPreview() = PreviewTheme { CalendarContent(state(false), CalendarActions()) }
 
+// UIT B27 / B144: the month paged to December brings Today into the phone header; the filters hide every row, so
+// only "Hidden by filters · Reset" shows (no Show details).
+@Composable
+internal fun CalendarAwayFilteredPreview() =
+    PreviewTheme {
+        CalendarContent(
+            state(false).copy(month = LocalDate(2026, 12, 1), filter = AgendaFilter(false, false, false)),
+            CalendarActions(),
+        )
+    }
+
+// UIT B143 (flow 04/03): the phone on Berlin time, the practice in Tashkent: the short notice, both zones below.
+@Composable
+internal fun CalendarMismatchPreview() =
+    PreviewTheme {
+        val berlin =
+            shifa.doctor.utils.PracticeClock("Asia/Tashkent", {
+                kotlinx.datetime.Instant.parse("2026-11-04T05:15:00Z")
+            }, { kotlinx.datetime.TimeZone.of("Europe/Berlin") })
+        CalendarContent(state(false).copy(clock = berlin), CalendarActions())
+    }
+
 // Design review D10: Day picked: the day's time grid over the whole width (no side month card).
 @androidx.compose.runtime.Composable
 internal fun CalendarWidePreview() =
@@ -240,6 +262,25 @@ internal fun AppointmentPanelLatePreview() =
         )
     }
 
+// UIT B71 / B60: a clinic visit at 11:00 (now 10:15): Start stays off until 10:30, with the hint; its briefing row
+// counts every attached document ("2 attached documents"), never "AI summary of N".
+@Composable
+internal fun AppointmentPanelTooEarlyPreview() =
+    PreviewTheme {
+        AppointmentPanel(
+            PanelUiState(
+                video.copy(
+                    location = "Shifa Clinic",
+                    paymentStatus = "PAY_IN_CLINIC",
+                    briefingStatus = "READY",
+                    attachmentCount = 2,
+                ),
+                clock,
+            ),
+            PanelActions(durations = { listOf(30) }),
+        )
+    }
+
 // A visit that is over: the summary, no changes, no cancel.
 @Composable
 internal fun AppointmentPanelCompletedPreview() =
@@ -307,6 +348,13 @@ internal fun BlockTimePreview() =
             ),
             BlockActions(),
         )
+    }
+
+// UIT B142: one appointment in the way, the singular forms ("1 appointment will be cancelled", the red Block button).
+@Composable
+internal fun BlockTimeOnePreview() =
+    PreviewTheme {
+        BlockTimeTray(BlockUiState(clock, LocalDate(2026, 11, 4), mode = BlockMode.Day, count = 1), BlockActions())
     }
 
 // The blocked row's panel.

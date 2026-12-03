@@ -21,8 +21,8 @@ import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.english
 import shifa.doctor.generated.resources.russian
 import shifa.doctor.generated.resources.selectLanguage
-import shifa.doctor.generated.resources.uzbek
 import shifa.doctor.generated.resources.uzbekCyrillic
+import shifa.doctor.generated.resources.uzbekLatin
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.widgets.OptionItem
@@ -72,7 +72,7 @@ private val AppLanguage.label: StringResource
     get() =
         when (this) {
             AppLanguage.English -> Res.string.english
-            AppLanguage.Uzbek -> Res.string.uzbek
+            AppLanguage.Uzbek -> Res.string.uzbekLatin
             AppLanguage.UzbekCyrillic -> Res.string.uzbekCyrillic
             AppLanguage.Russian -> Res.string.russian
         }

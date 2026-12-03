@@ -2,11 +2,15 @@
 
 package shifa.doctor.ui.widgets
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
@@ -144,24 +148,30 @@ internal fun InputsPreview() =
 @Composable
 internal fun ChoicesPreview() =
     Gallery {
-        Row(horizontalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Sm)) {
-            ShifaChip("All", selected = true, onClick = {})
-            ShifaChip("Active", selected = false, onClick = {})
-            ShifaChip("09:30", selected = true, onClick = {}, type = ShifaChipType.Slot)
-            ShifaChip("10:00", selected = false, onClick = {}, type = ShifaChipType.Slot)
+        // Inside a white surface (a sheet, a form section) the unselected chip is canvas.
+        CompositionLocalProvider(LocalCardOnSurface provides true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Sm)) {
+                ShifaChip("All", selected = true, onClick = {})
+                ShifaChip("Active", selected = false, onClick = {})
+                ShifaChip("09:30", selected = true, onClick = {}, type = ShifaChipType.Slot)
+                ShifaChip("10:00", selected = false, onClick = {}, type = ShifaChipType.Slot)
+            }
+            val times = listOf("09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30")
+            ShifaChipGrid(times, Modifier.fillMaxWidth()) {
+                ShifaChip(it, selected = it == "10:00", onClick = {}, type = ShifaChipType.Slot)
+            }
         }
-        val times = listOf("09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30")
-        ShifaChipGrid(times, Modifier.fillMaxWidth()) {
-            ShifaChip(it, selected = it == "10:00", onClick = {}, type = ShifaChipType.Slot)
-        }
-        ShifaCarousel {
-            listOf(
-                "All",
-                "Today",
-                "Video",
-                "In clinic",
-                "Unpaid",
-            ).forEach { ShifaChip(it, it == "Today", {}) }
+        // On the page (canvas) it is white.
+        Box(Modifier.fillMaxWidth().background(ShifaColors.Bg.Canvas).padding(vertical = ShifaSpacing.Inset.Sm)) {
+            ShifaCarousel {
+                listOf(
+                    "All",
+                    "Today",
+                    "Video",
+                    "In clinic",
+                    "Unpaid",
+                ).forEach { ShifaChip(it, it == "Today", {}) }
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md)) {
             ShifaSwitch(checked = false, onCheckedChange = {})

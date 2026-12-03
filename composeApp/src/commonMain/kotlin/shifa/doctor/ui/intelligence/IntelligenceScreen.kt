@@ -51,9 +51,7 @@ import shifa.doctor.data.model.VisitKind
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.cancel
 import shifa.doctor.generated.resources.delete
-import shifa.doctor.generated.resources.drMedPrefix
 import shifa.doctor.generated.resources.hoursAgo
-import shifa.doctor.generated.resources.ic_arrow_l_18
 import shifa.doctor.generated.resources.ic_chat_18
 import shifa.doctor.generated.resources.ic_download_18
 import shifa.doctor.generated.resources.ic_edit_18
@@ -98,6 +96,7 @@ import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.DialogTone
 import shifa.doctor.ui.widgets.PressVariant
+import shifa.doctor.ui.widgets.ShifaBackButton
 import shifa.doctor.ui.widgets.ShifaDialogSheet
 import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
@@ -155,12 +154,15 @@ fun IntelligenceScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val turn by thread.state.collectAsStateWithLifecycle()
     val doctorName =
-        doctorDisplayName(state.doctorFirst, state.doctorLast, tr(Res.string.drMedPrefix)).takeIf { it.isNotEmpty() }
+        doctorDisplayName(state.doctorFirst, state.doctorLast).takeIf { it.isNotEmpty() }
     // A running reply stops when the open chat changes (stopped first, below, so a finishing turn can't reopen the old
     // chat) and when Intelligence leaves the screen (Flutter kept the stream open).
     LaunchedEffect(state.active?.id) { thread.stop() }
     DisposableEffect(thread) { onDispose { thread.stop() } }
     LaunchedEffect(turn.busy) { viewModel.busy(turn.busy) }
+    val voice by thread.voice.state.collectAsStateWithLifecycle()
+    // The first turn of a new chat shows the thread before anything is stored: back returns to the welcome (UIT B78).
+    LaunchedEffect(turn.asking != null || voice.panel) { viewModel.threadShowing(turn.asking != null || voice.panel) }
     // INTEL-08: a visit Shifa just opened (a live answer, never a restored one) opens once, over Intelligence.
     LaunchedEffect(turn.autoOpen) {
         turn.autoOpen?.let {
@@ -172,7 +174,6 @@ fun IntelligenceScreen(
     }
     // INTEL-09: the voice. The recorder is the screen's (leaving drops a take); the mic asks for permission before a
     // take starts, and below PRO the buttons only say so.
-    val voice by thread.voice.state.collectAsStateWithLifecycle()
     val recorder = rememberVoiceRecorder()
     DisposableEffect(recorder) {
         thread.voice.attach(recorder)
@@ -370,11 +371,9 @@ private fun AppBar(
     horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
 ) {
     val inThread = state.conversationOpen
-    ShifaIconButton(
-        Res.drawable.ic_arrow_l_18,
-        tr(if (inThread) Res.string.intelBackToWelcome else Res.string.intelBackToClinic),
+    ShifaBackButton(
         actions.back,
-        variant = ShifaIconButtonVariant.Secondary,
+        contentDescription = tr(if (inThread) Res.string.intelBackToWelcome else Res.string.intelBackToClinic),
     )
     Column(Modifier.weight(1f)) {
         Text(

@@ -82,7 +82,6 @@ import shifa.doctor.generated.resources.selectDate
 import shifa.doctor.generated.resources.tajik
 import shifa.doctor.generated.resources.turkmen
 import shifa.doctor.generated.resources.uzbek
-import shifa.doctor.ui.calendar.FieldLabel
 import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.emailcode.codeBanner
 import shifa.doctor.ui.navigation.Notice
@@ -576,7 +575,6 @@ internal fun Choice(
     onSelect: (Int) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    FieldLabel(label)
     ShifaDropdown(
         label,
         options,

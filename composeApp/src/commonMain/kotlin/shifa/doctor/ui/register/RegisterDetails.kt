@@ -70,7 +70,7 @@ internal fun ColumnScope.DetailsStep(
         if (state.gender == null) null else tr(state.gender.label()),
         onSelect = { actions.pickGender(genders[it]) },
         expanded = state.genderOpen,
-        onExpandedChange = { if (enabled) actions.toggleGender() },
+        onExpandedChange = { open -> if (enabled) actions.setGenderOpen(open) },
         modifier = Modifier.fillMaxWidth(),
     )
     TextField(state.address, actions.onAddress, tr(Res.string.address), null, enabled)

@@ -45,7 +45,10 @@ fun ShifaChip(
             .let { if (selected) it.copy(fontWeight = FontWeight.Bold) else it }
     val (bg, content) =
         when {
-            !selected -> ShifaColors.Bg.Canvas to ShifaColors.Text.Primary
+            // `.sh-chip`: white on the page, canvas inside a white surface (a sheet, a form section).
+            !selected ->
+                (if (LocalCardOnSurface.current) ShifaColors.Bg.Canvas else ShifaColors.Bg.Surface) to
+                    ShifaColors.Text.Primary
             slot -> ShifaColors.Interactive.Primary to ShifaColors.Text.Inverse
             else -> ShifaColors.Bg.SuccessSubtle to ShifaColors.Text.Brand
         }

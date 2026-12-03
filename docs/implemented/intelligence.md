@@ -500,7 +500,7 @@ Built 2026-11-06. Spec 02 §3.4–3.5, flows 03/04–06, ticket INTEL-09. Board 
 - **Composer:** the board's record button (dictate → a check while recording, a spinner while transcribing), mic (a
   red stop while listening, "interrupt" while Shifa speaks) and send; the field is replaced by the take's 22-bar wave
   while dictating (focus border), its hint says "Listening…" / "Shifa is speaking… tap the mic to interrupt";
-  "Recording… tap the check…" / "Transcribing your recording…" above the box, with Discard; "Hands-free is on — the
+  "Recording… Tap to stop…" (not the board's "tap the check"; the orb panel says "Recording…" / "Tap to stop", UIT B160) / "Transcribing your recording…" above the box, with Discard; "Hands-free is on — the
   mic opens after each reply · Turn off" in the idle gap; below PRO the line "Speech requires Pro…" and the buttons
   only say so (banner).
 - **Thread:** the orb panel ends the thread while listening, dictating, speaking, or thinking hands-free; the thread
@@ -514,3 +514,16 @@ Built 2026-11-06. Spec 02 §3.4–3.5, flows 03/04–06, ticket INTEL-09. Board 
   (the emulator mic hears nothing; iOS compiled, not run).
 - **Screenshots:** `Intelligence_voice` (orb panel listening and speaking, the composer dictating, hands-free on,
   below PRO); `Intelligence_threadStreaming` / `threadError` re-recorded (the composer's new buttons).
+
+## UIT fixes (2026-12-03)
+
+- **B14:** a failed turn shows the request id under its message, styled like `ShifaLoadError`
+  (`Intelligence_threadError`).
+- **B77:** the briefing card shows the optional `patientName` (bold, above the briefing); without it (old backend, old
+  chats) the briefing alone (`Intelligence_cards`).
+- **B78:** `conversationOpen` also counts a thread that shows with nothing stored (the first question running or
+  failed, the voice panel), so back returns to the welcome and the back label says so (spec 02 §317).
+- **B159:** the rename field starts without the "…" the app added when it shortened the first question.
+- **B160** (the owner's call 2026-12-03): the finish instruction is "Tap to stop" everywhere: the helper line, the orb
+  panel, the record button's screen-reader label (was "Tap to send this recording") and the idle hint ("records until
+  you tap stop"). The button keeps the board's check icon.

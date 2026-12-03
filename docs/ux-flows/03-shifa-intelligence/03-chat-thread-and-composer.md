@@ -41,7 +41,7 @@ structured card (files 07–19). Daily, many times.
    - mic button (mic outline; red stop while listening; filled mic while Shifa speaks = interrupt);
    - send button (brand when there is text and nothing is running, 35 % otherwise).
    - Helper lines above the box: red error caption (idle only), "Transcribing your recording…", or
-     "Recording… tap the check when you are done. Pauses are fine." Helper line below: "Hands-free is on — the mic
+     "Recording… Tap to stop. Pauses are fine." (UIT B160) Helper line below: "Hands-free is on — the mic
      opens after each reply" while the hands-free loop is armed and idle.
 5. **Disclaimer** "AI-generated responses may require review." (caption, centred, tertiary) under the composer.
 
@@ -176,7 +176,7 @@ flowchart TD
 | `intelContextPatient` / `intelPatient` | Patient · {name} / Patient |
 | `intelDisclaimer` | AI-generated responses may require review. |
 | `intelMicTalk` / `intelStopListening` / `intelInterruptSpeak` | Talk with Shifa / Stop listening / Interrupt and speak |
-| `intelDictateHint` / `intelTapToSendRecording` | Dictate — records until you tap send. Pauses are OK. / Tap to send this recording |
+| `intelDictateHint` / `intelTapToSendRecording` | Dictate — records until you tap stop. Pauses are OK. / Tap to stop (UIT B160) |
 | `send` | Send |
 | `today` / `yesterday` / `monthShort` | Today / Yesterday / month abbreviations |
 | **NEW** `aiRateLimit` | You've reached your daily AI usage limit. Try again tomorrow. |

@@ -216,7 +216,7 @@ gaps. "New" marks endpoints the spec did not know (full list in §5). Flow paths
 
 | Ticket | Flow files | Spec | Endpoints (`15` §2.3, §2.4) | Gaps / notes |
 |---|---|---|---|---|
-| HOME-01…03 | `02/01`, `02/02`, `02/08` | `02` §1 | `GET /calendar` (today), `GET /doctors/me` | Start window: 15 min in clinic, 5 min video; refresh cooldown 60 s |
+| HOME-01…03 | `02/01`, `02/02`, `02/08` | `02` §1 | `GET /calendar` (today), `GET /doctors/me` | Start window: 15 min in clinic (30 min since UIT B71, 2026-12-03), 5 min video; refresh cooldown 60 s |
 | HOME-04 | `02/03`, `02/04` | `02` §1.5–1.6 | `GET /notifications/page`, `GET /tasks` | — |
 | HOME-05 | `02/07` | `02` §1.9 | local list | Touch trigger (bug: unreachable on phones) |
 | ANALYTICS-01…03 | `02/05`, `02/06` | `02` §2 | `/doctor/analytics/{overview,appointments-trend?days,consultation-types,engagement,sms-usage}` | BE-19 `from/to` on overview/types (Low): label KPIs "Today" until then; PREMIUM gate on `ADVANCED_ANALYTICS` |

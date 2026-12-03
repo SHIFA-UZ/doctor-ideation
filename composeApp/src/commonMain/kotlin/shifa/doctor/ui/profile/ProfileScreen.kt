@@ -63,7 +63,6 @@ import shifa.doctor.generated.resources.addServices
 import shifa.doctor.generated.resources.appVersionLabel
 import shifa.doctor.generated.resources.clinicAnalyticsAndExports
 import shifa.doctor.generated.resources.contactAndClinicAddress
-import shifa.doctor.generated.resources.drMedPrefix
 import shifa.doctor.generated.resources.errorRequestId
 import shifa.doctor.generated.resources.extendedProfile
 import shifa.doctor.generated.resources.extendedProfileSubtitle
@@ -303,7 +302,7 @@ private fun DoctorProfile(
 ) {
     val me = state.me!!
     val p = me.profile
-    val name = doctorDisplayName(p.firstName, p.lastName, tr(Res.string.drMedPrefix))
+    val name = doctorDisplayName(p.firstName, p.lastName)
     val professions = p.profession?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
     val professionLabel = professions.map { Profession(it, state.uzbekLabels[it]).label() }.joinToString(", ")
     val gate = FeatureGate.of(me.subscription)
@@ -341,7 +340,7 @@ private fun DoctorProfile(
     val done = checks.count { it.first }
     if (done < checks.size) {
         Completeness(
-            done * 100 / checks.size,
+            completePercent(done, checks.size),
             checks.filter { !it.first }.map { it.second to it.third }.distinct(),
             actions,
         )
@@ -617,3 +616,9 @@ private fun Version(onClick: () -> Unit) =
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         ShifaLink(tr(Res.string.appVersionLabel, appVersion), onClick, style = ShifaTextStyles.metaSmall())
     }
+
+/** The share of checks done, rounded half up (7 of 8 is 88 %, flow 08/01 §8; plain division said 87). */
+internal fun completePercent(
+    done: Int,
+    total: Int,
+): Int = (done * 100 + total / 2) / total

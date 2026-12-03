@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
@@ -65,6 +67,8 @@ fun ShifaInputField(
     // A multiline field's starting height (a short field grows from one line).
     areaMinHeight: Dp = ShifaDimens.TextAreaHeight,
     fieldModifier: Modifier = Modifier, // on the editable field itself: focus requesters, autofill content types
+    // A multiline box as tall as [modifier] allows (focus mode's page), not as its text.
+    fillHeight: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
@@ -79,7 +83,7 @@ fun ShifaInputField(
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = fieldModifier.fillMaxWidth(),
+            modifier = fieldModifier.fillMaxWidth().then(if (fillHeight) Modifier.weight(1f) else Modifier),
             enabled = enabled,
             singleLine = !multiline,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = ShifaColors.Text.Primary),
@@ -93,6 +97,7 @@ fun ShifaInputField(
                     modifier =
                         Modifier
                             .then(if (multiline) Modifier.heightIn(min = areaMinHeight) else Modifier)
+                            .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
                             .clip(ShifaRadius.ControlMd)
                             .background(if (enabled) ShifaColors.Bg.Surface else ShifaColors.Bg.Disabled)
                             .border(ShifaSize.S2, border, ShifaRadius.ControlMd)
@@ -129,7 +134,13 @@ fun ShifaInputField(
                         Icon(
                             painterResource(Res.drawable.ic_x_20),
                             contentDescription = tr(Res.string.clear),
-                            modifier = Modifier.clip(ShifaRadius.Full).clickable { onValueChange("") },
+                            // Not a Tab or Enter stop (as a search box's clear): from a filled field the keyboard goes
+                            // to the next field instead of landing here and erasing it. Touch and screen readers keep it.
+                            modifier =
+                                Modifier
+                                    .clip(ShifaRadius.Full)
+                                    .focusProperties { canFocus = false }
+                                    .clickable { onValueChange("") },
                             tint = ShifaColors.Icon.Secondary,
                         )
                     }

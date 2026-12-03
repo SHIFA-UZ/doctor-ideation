@@ -11,6 +11,7 @@ import kotlinx.datetime.LocalDate
 import shifa.doctor.data.api.requestId
 import shifa.doctor.data.api.toFailureReason
 import shifa.doctor.data.api.toUserMessage
+import shifa.doctor.data.calendar.AppointmentChanges
 import shifa.doctor.data.home.HomeRepository
 import shifa.doctor.data.home.HomeSchedule
 import shifa.doctor.data.home.RefreshGate
@@ -49,8 +50,8 @@ data class HomeUiState(
 
 /**
  * The Home tab (HOME-02, 02 §1, flow 02/01): today's schedule and the hero (HOME-01), read on the tab's focus (at most
- * once a minute, never twice at once) and on pull-to-refresh (always). A refresh keeps what is shown until the answer
- * (Flutter dropped back to the skeleton).
+ * once a minute, never twice at once), on pull-to-refresh and on any [AppointmentChanges] (always). A refresh keeps what
+ * is shown until the answer (Flutter dropped back to the skeleton).
  */
 class HomeViewModel(
     private val repo: HomeRepository = homeRepository,
@@ -66,6 +67,14 @@ class HomeViewModel(
     private var agedFor: Long? = null
     private var zoneKnown = false
     private var zone: String? = null
+
+    init {
+        // A visit started, ended, booked or moved elsewhere (calendar, visit workspace; UIT B64): read again now, past
+        // the minute's cooldown. The calendar has re-read the days it touched (today always), so this is a cache read.
+        viewModelScope.launch {
+            AppointmentChanges.events.collect { if (zoneKnown) gate.run(force = true) { read(force = false) } }
+        }
+    }
 
     /** The profile's practice zone, each time it may have changed: the first one, or a different one, reads at once. */
     fun practiceZone(id: String?) {

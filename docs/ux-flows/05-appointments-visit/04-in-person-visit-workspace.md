@@ -17,7 +17,7 @@ The screen the doctor keeps open for the whole consultation: see who the patient
 - Home card → *Start Appointment* (after chronic-disease warning). Pushed inside the Home tab.
 - Intelligence "open appointment" card, clinic plan detail → pushed inside their tab.
 - Arrives with the appointment object: id, patient id (maybe missing), name, location text, start/end, day, status, photo, reason. Everything else (signature state, linked plan, notes, documents, patient record) is fetched on open.
-- Opening does **not** call any "start" endpoint; the client never sets IN_PROGRESS (server-side trigger UNVERIFIED — assumed on first notes save or on the video token).
+- Opening a CONFIRMED in-person visit inside its start window (30 min before, the panel's rule) calls `POST /appointments/{id}/start`, so it becomes IN_PROGRESS and the panel and Home show "Continue Appointment" (UIT B64, C-3 answered 2026-12-03). Best effort: a failure leaves the workspace working. A video visit becomes IN_PROGRESS on its call token.
 
 ## 3. Layout, top to bottom (phone portrait)
 Single scroll column; on tablet two panes (documents | notes).
@@ -31,7 +31,7 @@ Single scroll column; on tablet two panes (documents | notes).
    2. **Helper region** (shown after *From Shifa AI* or *From last 025-2 form*): AI drafts (orange cards with *Discard* / *Save as note* and ICD suggestion rows with *Apply*), saved AI notes carousel "‹ 2/5 ›" with a *+* "Add to notes" button, or the last 025-2 card (Complaints / Diagnosis / Treatment, each with *+*).
    3. **Mode body**: General → SOAP expander + free notes + *Start AI Notes* (05, 06). Dental → FDI chart, services, totals, clinical notes (07) + plan finance card (09). 025-2 → the embedded official form (folder 06 owns the form; here it opens full-screen on phone).
    4. **Before/after photo chips** (general & dental): removable chips "Before Treatment · IMG_0012.jpg".
-6. **Footer** (in-flow on phone; pinned on tablet — target pinned on phone too): signature line ("Patient Signed ✓" green / "Waiting for patient signature..." grey / nothing), *Request Signature* secondary (hidden once requested or signed), **End Appointment** destructive primary full-width.
+6. **Footer** (in-flow on phone; pinned on tablet — target pinned on phone too): signature line ("Patient Signed ✓" green / "Waiting for patient signature..." grey / nothing), *Request Signature* secondary (hidden once requested or signed), **End Appointment** primary (teal, as on the board; the owner's call 2026-12-03) full-width.
 7. **Full-screen overlays**: dental and 025-2 can take over the whole screen (scrim behind, title + "Collapse" icon top-right). General has *focus mode* pushed as a modal page titled with the notes editor.
 
 ## 4. Data and formats
@@ -96,7 +96,7 @@ flowchart TD
 ## 8. Edge cases
 - Visit opened on two devices → both edit; general notes are overwritten by whoever saves last (one text body), dental doc too. Target: banner "Notes were updated on another device" when a save returns a newer body (needs backend version/ETag — backend request).
 - App killed mid-visit → general notes typed since the last leave/switch/end are **lost** today; dental autosaves every 1.2 s. Target: autosave general notes 2 s after typing stops.
-- Status already COMPLETED (opened via Continue after completion race) → plan panel hidden, End still enabled → backend may reject; target: read-only mode with "Open Summary".
+- Status already COMPLETED (opened via Continue after completion race, or Open Summary) → read-only: the saved note as text, no End, no Request signature, no uploads, photos or AI notes; the footer offers "Open Summary" (2026-12-03).
 - Patient id missing on a visit from another day → End fails with "Patient ID not available. Cannot save notes." — the user cannot complete. Target: resolve the patient from the appointment detail endpoint.
 - Two timers for the signature poll (fetch + request) → only one must run; stops on sign, leave, or after 30 min (target cap; today never stops if the patient never signs).
 - Patient signs after the doctor already ended → signature not in the PDF (pipeline re-fetches once right before generation).

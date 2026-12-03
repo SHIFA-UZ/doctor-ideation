@@ -30,6 +30,7 @@ import shifa.doctor.data.appointments.AppointmentsRepository
 import shifa.doctor.data.appointments.CancelReason
 import shifa.doctor.data.calendar.CalendarRepository
 import shifa.doctor.data.calendar.DayKey
+import shifa.doctor.data.documents.DocumentsRepository
 import shifa.doctor.data.model.CalendarEntry
 import shifa.doctor.data.tracking.RecordingTracker
 import shifa.doctor.data.tracking.events.CalendarEvents
@@ -38,6 +39,7 @@ import shifa.doctor.generated.resources.appointmentCancelled
 import shifa.doctor.generated.resources.appointmentMoved
 import shifa.doctor.generated.resources.durationChanged
 import shifa.doctor.generated.resources.noShowMarked
+import shifa.doctor.generated.resources.noSummaryYet
 import shifa.doctor.stopAll
 import shifa.doctor.ui.navigation.ShellNotice
 import shifa.doctor.utils.PracticeClock
@@ -72,7 +74,7 @@ class AppointmentPanelViewModelTest {
                     )
                 }
                 return@MockEngine respond(
-                    """[{"type":"APPOINTMENT","startAt":"${day}T05:00:00Z","endAt":"${day}T05:30:00Z","appointmentId":7,"patientName":"A","status":"CONFIRMED","locationId":1},
+                    """[{"type":"APPOINTMENT","startAt":"${day}T05:00:00Z","endAt":"${day}T05:30:00Z","appointmentId":7,"patientId":14,"patientName":"A","status":"CONFIRMED","locationId":1},
                     {"type":"FREE_SLOT","startAt":"${day}T05:30:00Z","endAt":"${day}T06:00:00Z","locationId":1},
                     {"type":"FREE_SLOT","startAt":"${day}T06:00:00Z","endAt":"${day}T06:30:00Z","locationId":1}]""",
                     HttpStatusCode.OK,
@@ -113,17 +115,49 @@ class AppointmentPanelViewModelTest {
         }
     }
 
-    private fun opened(): AppointmentPanelViewModel {
+    private fun opened(
+        documents: DocumentsRepository = DocumentsRepository({ createHttpClient({ null }, engine) }),
+    ): AppointmentPanelViewModel {
         val entry =
             calendar.state.value.days.getValue(
                 DayKey(today),
             ).filterIsInstance<CalendarEntry.Appointment>().single()
         // The screen runs follow() while it is shown.
-        return AppointmentPanelViewModel(entry, clock, calendar, appointments, tracker = tracker).also {
+        return AppointmentPanelViewModel(
+            entry,
+            clock,
+            calendar,
+            appointments,
+            tracker = tracker,
+            documents = documents,
+        ).also {
                 vm ->
             created += vm
             screen.launch { vm.follow() }
         }
+    }
+
+    @Test
+    fun `Open Summary finds the visit's filed summary, and says so when there is none`() {
+        var docs =
+            """[{"id":30,"title":"Appointment documentation","category":"APPOINTMENT_NOTE","appointmentId":6},
+               {"id":31,"title":"Blood test","category":"BLOOD_TEST","appointmentId":7},
+               {"id":32,"title":"Appointment documentation","category":"APPOINTMENT_NOTE","appointmentId":7}]"""
+        val json = headersOf(HttpHeaders.ContentType, "application/json")
+        val documents =
+            DocumentsRepository({ createHttpClient({ null }, MockEngine { respond(docs, HttpStatusCode.OK, json) }) })
+        val classToTest = opened(documents)
+        classToTest.openSummary()
+        settle { classToTest.state.value.summary != null }
+        assertThat(classToTest.state.value.summary?.id).isEqualTo(32L)
+        assertThat(classToTest.state.value.banner).isNull()
+        classToTest.ui { it.copy(summary = null) }
+        docs = """[{"id":30,"title":"Appointment documentation","category":"APPOINTMENT_NOTE","appointmentId":6}]"""
+        classToTest.openSummary()
+        settle { !classToTest.state.value.busy && classToTest.state.value.banner != null }
+        assertThat(classToTest.state.value.summary).isNull()
+        assertThat(classToTest.state.value.banner?.text).isEqualTo(Res.string.noSummaryYet)
+        assertThat(writes).isEmpty()
     }
 
     @Test

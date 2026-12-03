@@ -84,4 +84,13 @@ class ProfessionCatalogTest {
             assertThat(documentationTemplateFor(it)).isEqualTo(DocumentationTemplate.General)
         }
     }
+
+    @Test
+    fun `the picks a picker opens with come first, the rest keep the catalogue order`() {
+        val catalog =
+            listOf(Profession("Allergist", null), Profession("Cardiologist", null), Profession("Urologist", null))
+        assertThat(catalog.pickedFirst(setOf("Urologist")).map { it.english })
+            .containsExactly("Urologist", "Allergist", "Cardiologist").inOrder()
+        assertThat(catalog.pickedFirst(emptySet())).isEqualTo(catalog)
+    }
 }

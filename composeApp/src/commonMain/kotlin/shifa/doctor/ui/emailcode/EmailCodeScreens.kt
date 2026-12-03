@@ -17,9 +17,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import shifa.doctor.data.session.Session
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.codeNotReceivedEmail
+import shifa.doctor.generated.resources.codeNotReceivedPhone
 import shifa.doctor.generated.resources.`continue`
 import shifa.doctor.generated.resources.email
 import shifa.doctor.generated.resources.enterEmailForOtp
@@ -48,11 +51,16 @@ import shifa.doctor.ui.widgets.ShifaBanner
 import shifa.doctor.ui.widgets.ShifaBannerType
 import shifa.doctor.ui.widgets.ShifaInputField
 import shifa.doctor.ui.widgets.ShifaLink
+import shifa.doctor.ui.widgets.ShifaLinkVariant
 import shifa.doctor.ui.widgets.ShifaPrimaryButton
 import shifa.doctor.utils.PhoneE164
 import shifa.doctor.utils.tr
 
-/** [banner] as a [ShifaBanner]; without [onDismiss] it has no ✕ (one that does nothing would mislead). */
+/**
+ * [banner] as a [ShifaBanner]; without [onDismiss] it has no ✕ (one that does nothing would mislead). A success closes
+ * itself after [SUCCESS_BANNER_MS] (the design's toast rule: a success is done once the doctor moves on); an error
+ * stays until closed.
+ */
 @Composable
 internal fun codeBanner(
     banner: CodeBanner?,
@@ -60,6 +68,13 @@ internal fun codeBanner(
 ): (@Composable () -> Unit)? =
     banner?.let { b ->
         {
+            val dismiss by rememberUpdatedState(onDismiss)
+            LaunchedEffect(b) {
+                if (!b.error) {
+                    delay(SUCCESS_BANNER_MS)
+                    dismiss?.invoke()
+                }
+            }
             ShifaBanner(
                 tr(b.text, *b.args.toTypedArray()),
                 if (b.error) Res.drawable.ic_alert_circle_16 else Res.drawable.ic_check_circle_16,
@@ -69,6 +84,9 @@ internal fun codeBanner(
             )
         }
     }
+
+/** How long a success banner stays (DaApp's 4 s). */
+internal const val SUCCESS_BANNER_MS = 4_000L
 
 /**
  * AUTH-03/04, flow 01/03 (DaAuth "email"): the address the code goes to. AUTH-10 (SMS sign-in) is the same screen with
@@ -173,8 +191,6 @@ fun CodeScreenContent(
     AuthTitle(tr(Res.string.enterOtp), size = ShifaFontSize.F24, align = TextAlign.Start)
     Text(
         when {
-            // SMS sign-in: by SMS to the phone, or to the account's e-mail when the SMS couldn't go out.
-            state.emailHint != null -> tr(Res.string.otpSentToEmail, state.emailHint)
             state.bySms -> tr(Res.string.otpSentToPhone, PhoneE164.display(state.email))
             else -> tr(Res.string.otpSentToEmail, state.email)
         },
@@ -205,7 +221,17 @@ fun CodeScreenContent(
             },
             onResend,
             enabled = state.resendIn == 0 && !state.loading,
+            // The countdown is a label, not a link (DaAuth "otp": no underline while it runs).
+            variant = if (state.resendIn > 0) ShifaLinkVariant.Plain else ShifaLinkVariant.Default,
         )
     }
+    // The backend answers an address or number without an account like any other (UIT B101).
+    Text(
+        tr(if (state.bySms) Res.string.codeNotReceivedPhone else Res.string.codeNotReceivedEmail),
+        Modifier.fillMaxWidth(),
+        style = ShifaTextStyles.bodyText(),
+        color = ShifaColors.Text.Tertiary,
+        textAlign = TextAlign.Center,
+    )
     ShifaPrimaryButton(tr(Res.string.verify), onVerify, Modifier.fillMaxWidth(), loading = state.loading)
 }

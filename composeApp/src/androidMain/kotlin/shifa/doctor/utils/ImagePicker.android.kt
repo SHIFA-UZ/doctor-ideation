@@ -10,6 +10,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -36,7 +37,7 @@ actual fun rememberImagePickerLauncher(onPicked: (PickedImage?) -> Unit): () -> 
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri == null) return@rememberLauncherForActivityResult picked(null)
             scope.launch {
-                val jpeg =
+                val image =
                     withContext(Dispatchers.IO) {
                         runCatching {
                             val file = File(context.cacheDir, "camera/picked.jpg").apply { parentFile?.mkdirs() }
@@ -44,23 +45,26 @@ actual fun rememberImagePickerLauncher(onPicked: (PickedImage?) -> Unit): () -> 
                                     input ->
                                 file.outputStream().use(input::copyTo)
                             }
-                            preparedJpeg(file).also { file.delete() }
+                            val name = runCatching { context.displayName(uri) }.getOrNull()
+                            PickedImage(jpegName(name), preparedJpeg(file).also { file.delete() })
                         }.getOrNull()
                     }
-                picked(jpeg?.let { PickedImage("photo.jpg", it) })
+                picked(image)
             }
         }
     return { launcher.launch("image/*") }
 }
 
 // The manifest declares CAMERA (video calls), and then TakePicture throws unless it's granted, so it's asked for
-// first. Once it is refused for good the OS no longer asks and answers "denied" at once, so the screen offers Settings.
+// first. A first "Don't allow" only closes (the OS asks again next time: it would show a rationale); once it is refused
+// for good the OS no longer asks and answers "denied" at once, and only then does the screen offer Settings.
 @Composable
 actual fun rememberCameraLauncher(
     onTaken: (PickedImage?) -> Unit,
     onDenied: () -> Unit,
 ): () -> Unit {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
     val taken by rememberUpdatedState(onTaken)
     val denied by rememberUpdatedState(onDenied)
@@ -71,7 +75,7 @@ actual fun rememberCameraLauncher(
             scope.launch {
                 val jpeg = withContext(Dispatchers.IO) { runCatching { preparedJpeg(file) }.getOrNull() }
                 file.delete()
-                taken(jpeg?.let { PickedImage("photo.jpg", it) })
+                taken(jpeg?.let { PickedImage(jpegName(), it) })
             }
         }
     val takePicture = {
@@ -84,7 +88,11 @@ actual fun rememberCameraLauncher(
     }
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) takePicture() else denied()
+            when {
+                granted -> takePicture()
+                activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == true -> taken(null)
+                else -> denied()
+            }
         }
     return {
         if (ContextCompat.checkSelfPermission(

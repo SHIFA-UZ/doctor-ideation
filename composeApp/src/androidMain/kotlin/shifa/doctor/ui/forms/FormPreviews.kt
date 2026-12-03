@@ -1,12 +1,16 @@
 package shifa.doctor.ui.forms
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import shifa.doctor.data.model.ClinicalChip
 import shifa.doctor.data.model.ClinicalDisease
 import shifa.doctor.data.model.ClinicalSharedTemplate
 import shifa.doctor.data.model.ClinicalTopDiagnosis
 import shifa.doctor.data.model.LocalizedName
 import shifa.doctor.ui.theme.PreviewTheme
+import shifa.doctor.ui.theme.ShifaSpacing
 
 private fun en(text: String) = LocalizedName(en = text)
 
@@ -124,4 +128,17 @@ internal fun FormEditorTopPreview() =
             FormEditorActions(),
             ClinicalPanelActions(),
         )
+    }
+
+// FORM-04: the dental chart: 40 dp cells, both jaws on one sideways scroll, the far edge fading (UIT B54, B55).
+@Composable
+internal fun FormDentalChartPreview() =
+    PreviewTheme {
+        Column(Modifier.padding(ShifaSpacing.Inset.Md)) {
+            DentalChartEditor(
+                editing,
+                FormEditorUiState(loading = false, form = editing, original = editing),
+                FormEditorActions(),
+            )
+        }
     }

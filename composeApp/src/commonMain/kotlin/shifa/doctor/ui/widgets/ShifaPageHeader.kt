@@ -174,6 +174,20 @@ fun ShifaMainHeader(
     }
 }
 
+/** The one back control (Figma page-header): the arrow in the secondary action button, on every screen. */
+@Composable
+fun ShifaBackButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String = tr(Res.string.back),
+) = ShifaActionButton(
+    onClick,
+    modifier,
+    icon = Res.drawable.ic_arrow_l_16,
+    contentDescription = contentDescription,
+    variant = ShifaActionVariant.Secondary,
+)
+
 /** Figma page-header, page = sub. Each action shows only when its callback is set; [avatar] puts a chat's photo before the title. */
 @Composable
 fun ShifaSubHeader(
@@ -192,14 +206,7 @@ fun ShifaSubHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        onBack?.let {
-            ShifaActionButton(
-                it,
-                icon = Res.drawable.ic_arrow_l_16,
-                contentDescription = tr(Res.string.back),
-                variant = ShifaActionVariant.Secondary,
-            )
-        }
+        onBack?.let { ShifaBackButton(it) }
         if (avatar) {
             Row(
                 Modifier.weight(1f, fill = false),

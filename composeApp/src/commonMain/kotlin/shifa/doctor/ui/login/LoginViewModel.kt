@@ -69,7 +69,10 @@ class LoginViewModel(
 
     fun onPassword(value: String) = _state.update { it.copy(password = value, passwordError = null) }
 
-    fun dismissBanner() = _state.update { it.copy(banner = null) }
+    fun dismissBanner() {
+        sessions.reasonSeen()
+        _state.update { it.copy(banner = null) }
+    }
 
     fun togglePasswordVisible() = _state.update { it.copy(passwordVisible = !it.passwordVisible) }
 

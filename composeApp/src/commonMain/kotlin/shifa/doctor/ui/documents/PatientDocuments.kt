@@ -513,7 +513,7 @@ private fun Details(
 
 /** The byline's who: a name as given; the role words the backend may send in the app's language (flow §4). */
 @Composable
-private fun creator(label: String?): String =
+internal fun creator(label: String?): String =
     when (label?.trim()?.lowercase()) {
         null, "", "unknown" -> tr(Res.string.anotherUser)
         "doctor" -> tr(Res.string.doctor)

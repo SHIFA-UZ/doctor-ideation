@@ -56,6 +56,15 @@ class AppointmentRulesTest {
     }
 
     @Test
+    fun `an in-person visit opens 30 minutes before, as on Home (UIT B71)`() {
+        val v = appt("2026-11-05T06:00:00Z", "2026-11-05T06:30:00Z")
+        // The day before: off, with the hint.
+        assertThat(ctaFor(v, clock("2026-11-04T06:00:00Z"))).isEqualTo(Cta(CtaKind.Start, false, CtaHint.TooEarly))
+        assertThat(ctaFor(v, clock("2026-11-05T05:29:00Z"))).isEqualTo(Cta(CtaKind.Start, false, CtaHint.TooEarly))
+        assertThat(ctaFor(v, clock("2026-11-05T05:30:00Z"))).isEqualTo(Cta(CtaKind.Start, true))
+    }
+
+    @Test
     fun `an in-person visit can still start the same practice day, not the next`() {
         // 23:00–23:30 Tashkent on Nov 3 (18:00–18:30 UTC).
         val late = appt("2026-11-03T18:00:00Z", "2026-11-03T18:30:00Z")
@@ -77,6 +86,13 @@ class AppointmentRulesTest {
             )
         assertThat(durationOptions(a, day)).containsExactly(30, 60, 90, 120).inOrder()
         assertThat(durationOptions(a, emptyList())).containsExactly(60)
+    }
+
+    @Test
+    fun `a video visit without a location can be lengthened into the free slot after it`() {
+        val a = appt("2026-11-04T06:30:00Z", "2026-11-04T07:00:00Z", video = true, locationId = null)
+        val day = listOf(CalendarEntry.FreeSlot(at("2026-11-04T07:00:00Z"), at("2026-11-04T07:30:00Z"), 1))
+        assertThat(durationOptions(a, day)).containsExactly(30, 60).inOrder()
     }
 
     @Test

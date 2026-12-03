@@ -175,6 +175,8 @@ class VisitViewModelTest {
     private fun opened(
         profession: String? = "General practitioner",
         warned: MutableSet<Long> = mutableSetOf(),
+        // The practice clock's now; the default (the real now) is long after the test visit.
+        now: Instant? = null,
     ): VisitViewModel {
         val client = { createHttpClient({ null }, engine) }
         return VisitViewModel(
@@ -193,6 +195,13 @@ class VisitViewModelTest {
             },
             doctor = { "Dr. Karimov" to "Shifa Dev Clinic" },
             completedOn = { _, day -> completedDays += day },
+            clock = {
+                if (now == null) {
+                    shifa.doctor.utils.PracticeClock(null)
+                } else {
+                    shifa.doctor.utils.PracticeClock("Asia/Tashkent", { now })
+                }
+            },
             dentalRepo = shifa.doctor.data.dental.DentalRepository(client),
             services = shifa.doctor.data.services.ServicesRepository(client),
             plans = shifa.doctor.data.treatmentplans.TreatmentPlansRepository(client),
@@ -209,6 +218,26 @@ class VisitViewModelTest {
             it.load()
             settle { it.state.value.patient != null || it.state.value.error != null }
         }
+    }
+
+    @Test
+    fun `opening a confirmed in-person visit in its start window starts it (UIT B64)`() {
+        // 30 minutes before the 10:00 Tashkent visit: Start is open.
+        val classToTest = opened(now = Instant.parse("2026-11-04T04:30:00Z"))
+        settle { classToTest.state.value.visit?.status == "IN_PROGRESS" }
+        assertThat(calls).contains("POST appointments/7/start")
+        assertThat(classToTest.state.value.visit?.status).isEqualTo("IN_PROGRESS")
+        assertThat(completedDays).containsExactly(kotlinx.datetime.LocalDate(2026, 11, 4))
+    }
+
+    @Test
+    fun `a visit opened before its window, a video one or one already started is not started`() {
+        opened(now = Instant.parse("2026-11-04T04:29:00Z"))
+        visit = visit.replace("Shifa Dev Clinic", "Video Consultation")
+        opened(now = Instant.parse("2026-11-04T05:00:00Z"))
+        visit = visit.replace("CONFIRMED", "IN_PROGRESS").replace("Video Consultation", "Shifa Dev Clinic")
+        opened(now = Instant.parse("2026-11-04T05:00:00Z"))
+        assertThat(calls.filter { it.endsWith("/start") }).isEmpty()
     }
 
     @Test
@@ -248,6 +277,27 @@ class VisitViewModelTest {
             "PUT appointments/7/request-signature {}",
         ).inOrder()
         assertThat(classToTest.state.value.banner?.text).isEqualTo(Res.string.patientSignatureRequestSent)
+    }
+
+    @Test
+    fun `a completed visit is read-only - no notes, dental, signature or photo changes reach the server`() {
+        visit = visit.replace("CONFIRMED", "COMPLETED")
+        val classToTest = opened(profession = "Dentist")
+        settle { classToTest.dentalRecord.state.value.loaded }
+        assertThat(classToTest.state.value.readOnly).isTrue()
+        classToTest.notes.edit { it.copy(free = "Addendum") }
+        classToTest.dentalRecord.notes("Addendum")
+        classToTest.requestSignature()
+        classToTest.photo(PhotoKind.Before)
+        classToTest.addToNotes("From the form")
+        assertThat(runBlocking { classToTest.notes.flush() && classToTest.dentalRecord.flush() }).isTrue()
+        assertThat(classToTest.notes.state.value.text.free).isEmpty()
+        assertThat(classToTest.dentalRecord.state.value.record.notes).isEmpty()
+        assertThat(classToTest.state.value.signing).isFalse()
+        assertThat(classToTest.state.value.photoSheet).isNull()
+        // A helper's "Add to notes" neither changes the record nor leaves Dental mode.
+        assertThat(classToTest.state.value.mode).isEqualTo(VisitMode.Dental)
+        assertThat(calls.filter { !it.startsWith("GET") }).isEmpty()
     }
 
     @Test
@@ -587,6 +637,22 @@ class VisitViewModelTest {
         ended(classToTest)
         assertThat(classToTest.state.value.end.done).isTrue()
         assertThat(classToTest.state.value.end.noSummary).isEqualTo(Res.string.aiDocumentationWillAppearShortly)
+    }
+
+    @Test
+    fun `typed notes are filed when the AI notes don't come, and the end says they aren't in the summary`() {
+        scribePending = true
+        completeBody = """{"status":"COMPLETED","scribePending":true}"""
+        val classToTest = opened()
+        runBlocking { classToTest.uploadScribe(byteArrayOf(1), "rec-1") }
+        classToTest.notes.edit { it.copy(free = "Pain") }
+        classToTest.end()
+        settle { classToTest.state.value.end.at == EndStep.Scribe }
+        classToTest.skipScribe()
+        ended(classToTest)
+        assertThat(classToTest.state.value.end.done).isTrue()
+        assertThat(classToTest.state.value.end.summary).isNotNull()
+        assertThat(classToTest.state.value.end.aiLater).isTrue()
     }
 
     @Test

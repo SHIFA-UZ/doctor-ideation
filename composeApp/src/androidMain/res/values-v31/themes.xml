@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ draws its own splash: the launcher icon on the Compose splash's teal. -->
+    <!-- Android 12+ draws its own splash: the app icon as a 96 dp rounded square (as the Compose splash draws it, not the
+         circle-masked launcher icon) on the Compose splash's teal. -->
     <style name="SplashTheme" parent="AppTheme">
         <item name="android:windowBackground">@drawable/splash_background</item>
-        <item name="android:windowSplashScreenBackground">#00BBB0</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_teal</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_inset</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowFullscreen">false</item>

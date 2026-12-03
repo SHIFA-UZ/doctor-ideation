@@ -82,8 +82,8 @@ Built 2026-11-05. Spec 02 §1.4, ticket HOME-03, flow 02/02, board `DaHome` (her
     "Age 36" once the patient's record is read (worked out from the birth date on the practice date at each draw, so
     a birthday turns it over), the reason.
   - Start Appointment / Start Video Call / Continue Appointment, full width; Open chart opens the patient in Home's
-    stack. Start opens 15 minutes before a visit today (5 before a video call: the backend's join window), not for a
-    requested one; while closed, "Opens 15 minutes before the visit (09:45)." or "Opens 5 minutes before the call
+    stack. Start opens 30 minutes before a visit today (UIT B71; was 15) (5 before a video call: the backend's join window), not for a
+    requested one; while closed, "Opens 30 minutes before the visit (09:30)." or "Opens 5 minutes before the call
     (09:55)." The visit screen warns about a chronic disease itself, so Home doesn't ask twice; it now waits
     up to 3 s for the patient's record before its workspace opens, so the warning comes first (Codex HOME-03 P1).
   - Read out as "Next patient: <name>".
@@ -256,3 +256,12 @@ Built 2026-11-05 (it waited for NOTIF-01 and TASK-01). Spec 02 §1.5–1.6, tick
   (unchanged on the shared opener). Screenshots `Home_attention`, `Home_attentionEmpty`.
 - **Emulator:** on dev (reads only) the seed doctor's notifications in both cards; in demo Mark as read took the bell
   from 5 to 4, a task tile opened its details and Back returned to Home. Demo mode is off again.
+
+## UIT fixes (2026-12-03)
+
+- **B72:** a new read of today's schedule reads the types, engagement and the trend (when its range takes in today)
+  with the KPIs, in place.
+- **B74:** the trend call sends the range's `from`/`to` with `days` (BE-19); the CSV's Period line is the days its rows
+  cover, the range only when there are none.
+- **B148:** Reports as a tab root keeps the status-bar inset outside the scroll.
+- **B153:** the KPI label shrinks from 12 to 10 (`TextAutoSize`) before it is cut, so "Follow-up" fits.

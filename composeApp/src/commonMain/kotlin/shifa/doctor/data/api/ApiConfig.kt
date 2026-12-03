@@ -95,6 +95,9 @@ object ApiConfig {
 
         fun appointmentNoShow(id: Long) = "appointments/$id/no-show"
 
+        /** UIT B64: an in-person visit opened in its start window becomes IN_PROGRESS. */
+        fun appointmentStart(id: Long) = "appointments/$id/start"
+
         fun appointmentChange(id: Long) = "appointments/$id/change"
 
         fun appointmentPaymentReminder(id: Long) = "appointments/$id/notify-payment-reminder"

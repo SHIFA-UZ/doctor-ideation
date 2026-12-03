@@ -73,8 +73,8 @@ Built 2026-11-04. Spec 05 §2.2, flow 05/05, ticket APPT-03. No screen yet (APPT
   saving stays unsaved and is saved by its own timer; a failed save keeps the text, marks it unsaved and says "Couldn't save the
   notes. They stay here; try again." Blank text isn't sent: the backend ignores it, so notes **can't be emptied**
   once saved (the backend keeps one manual note per visit and updates it).
-- **Hydration:** the doctor's earlier notes (manual, joined) fill the free notes once, only while all five fields
-  are empty; an edit before they arrive wins. A failed read says "Could not load earlier notes" (Flutter: silent).
+- **Hydration:** the doctor's earlier notes (manual, joined) fill the fields once (`SoapNotes.parse`, the inverse of
+  `body()`: labelled sections back into S/O/A/P, the rest into the free notes), only while all five fields are empty; an edit before they arrive wins. A failed read says "Could not load earlier notes" (Flutter: silent).
 - **Helpers and drafts:** `append` adds a helper's text after a blank line; `confirm` / `discard` a Shifa AI draft,
   one at a time per draft, then the notes and drafts are read again (only the newest read may write the lists).
 - **Tests:** `VisitNotesTest` (5: hydrate once and never over typing; one save 2 s after the last edit with the
@@ -89,6 +89,11 @@ WORKSPACE" (phone: one column), "STAFF CANNOT RUN VISITS", "NOT FOUND", the note
   the visit (`GET /appointments/{id}`), then its patient, the patient's visits (the reason and the last completed
   visit before this one) and 025-2 forms; those extras can fail without blocking the visit. A dentist starts in the
   dental record (profession, on the first open only). The chronic-disease warning once per patient per session.
+  A confirmed in-person visit opened inside its start window (the panel's `ctaFor`: from 30 minutes before) is started
+  with `POST /appointments/{id}/start`, its calendar day read again, so the panel and Home show "Continue Appointment"
+  (UIT B64, C-3; best effort, a failure changes nothing; a late reply never turns a visit ended meanwhile back to In
+  progress). Home reads again on every appointment change (`AppointmentChanges`), past its one-minute cooldown, so its
+  hero shows Continue on return. A video visit starts with its call token.
 - **Screen** (`ui/visit/VisitScreen.kt`): header (back, name, status pill, age · ID, time · reason · place or Video
   call, the visit clock "Visit time" / "Starts in" ticking every second); patient chips (allergy, chronic disease,
   last visit or first visit; tapping opens the patient); the **notes card**: title by mode, focus mode (General), the
@@ -260,7 +265,7 @@ answer); until then it is made in the app, as the 025-2 is (FORM-03).
 Built 2026-11-04. Flow 05/12, spec 05 §2.3, tickets APPT-07 and SCRIBE-02 (the scribe wait is a step of the same
 pipeline, so both are in one change). Board `DaVisit` "end visit" and "end progress".
 
-- **Footer:** End Appointment (destructive) beside the signature, while the visit is open.
+- **Footer:** End Appointment (teal primary, UIT B91) beside the signature, while the visit is open.
 - **Sheet** (`ui/visit/EndVisit.kt`): "End appointment", "{patient} · {time} · visit time {n} min", what will be
   saved: Notes ({n} characters / None), AI notes (Ready / Still processing — up to 2 min / None), Signature (Signed /
   Requested, not signed / Not requested); "Nothing to save…" when so; with a signature awaited, the hint, **Wait for
@@ -388,7 +393,7 @@ uploads with progress, a per-file failure and a refresh (APPT-04, `DocumentUploa
   Each opens Take Photo / Choose from Gallery with the hint "Added to the visit summary as a separate page." The
   pickers already compress (`PickedImage`: JPEG 85, longest side 1600 px). A refused camera shows the existing
   "Camera access is needed" banner with Open settings.
-- **Chips:** "Before Treatment · photo.jpg" under the notes, one line with an ellipsis, each with a remove button that
+- **Chips:** "Before Treatment · ECG_2026-12-01.jpg" (a gallery photo keeps its file name as JPEG; a camera capture is "photo.jpg") under the notes, one line with an ellipsis, each with a remove button that
   has a screen-reader label.
 - **Kept until End:** photos stay in the visit's ViewModel until End, as in Flutter and on the board, at most 20 per
   visit ("Up to 20 photos per visit."). A picker's answer goes to the kind it was opened for, and only one picker can
@@ -695,3 +700,54 @@ Built 2026-11-07. Board DaVisit "rm.alone".
   messages; the window guess stays for an older backend.
 - **Tests:** `VideoVisitTest` (the clock), `VisitViewModelTest` (no-show sent and refused), `VideoRepositoryTest`
   (codes); screenshot `Video_waiting`.
+
+## UI test fixes (2026-12-03)
+
+Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appointment-profile`).
+
+- **A completed visit is read-only (UIT B06, flow 05/04 §8).** `VisitUiState.readOnly` (the visit is COMPLETED) locks
+  the shared entry points: `VisitNotes.edit` and the dental record's `edit`/`discount` take no change, so nothing is
+  autosaved over the filed summary; Request signature and the photo sheet do nothing and the signature isn't polled.
+  The workspace shows the saved note as text (no fields, no dictation, no Start AI Notes, no focus mode), no Upload, no
+  photo add or remove, and the footer offers Open Summary (this session's summary, or the patient's APPOINTMENT_NOTE
+  with this visit's id). Dental mode shows the tooth chart without taps, the totals and the clinical notes as text (no
+  dentition switch, general services, services sheet or discount field). The Shifa AI and last 025-2 helpers still
+  open but have no "Add to notes" (`addToNotes` does nothing). A Shifa AI draft keeps Save as note and Discard on
+  purpose: AI notes that came after End are saved there, outside the filed summary (B68). Retry summary and opening
+  documents still work. The visit facts panel (AI-10) is not drawn: "Document everything" would append to the filed
+  note. The backend still accepts notes on a completed visit (BE-44).
+- **Open Summary opens the summary (UIT B59, flow 05/01 §4-5).** Appointment details' Open Summary reads the patient's
+  documents and opens the APPOINTMENT_NOTE filed for this visit (`summaryOf`: by its `appointmentId`; an older one
+  without an id by the visit's day, only when it is the only one that day) in the document viewer, with a spinner meanwhile; none says "No saved appointment documentation
+  found." It no longer opens the workspace (`AppointmentPanelViewModel.openSummary`).
+- **SOAP reads back into its fields (UIT B63).** A saved note's "Subjective / Objective / Assessment / Plan" sections
+  (in the app's language) reopen in their fields and the SOAP section opens, so editing one no longer saves a second
+  heading. Free notes saved after the last section read back inside that field (nothing is lost or doubled); a note
+  with no label stays in the free notes.
+- **AI notes that didn't come are said (UIT B68, flow 05/12).** `EndUiState.aiLater` is worked out in `summary()` from
+  the re-read notes (the scribe step was awaited, and no AI note or draft is there), so a timeout, a skip or a failed
+  status read all count and a note that landed meanwhile doesn't. The step stays unticked and the done step and the
+  return notice say `aiNotesNotInSummary`.
+- **Workspace polish (UIT B61, B156, B157, B165, B92).** A completed visit's header has no clock (it said "Starts in"
+  next to "Completed" for a visit ended early; the ticker stops too). The visit's messages (the scribe's "Recording
+  uploaded", dictation, notes, the visit's own) are pinned under the header instead of scrolling away with the list.
+  Focus mode's notes box fills the page (`fillHeight` on `ShifaInputField` / `SpeechOrPlainField`). The notes menu is a
+  `ShifaOptionList`: helpers and photos with icons, then the modes as their own group, the current one bold with a
+  check (the plan status picker too). "Leave anyway" (photos, ticks or notes lost) and Appointment details' "Cancel
+  Appointment" are destructive. Screenshots: `Visit_completed`, `Visit_banner`, `Visit_focus`, `Visit_notesMenu`.
+- **Appointment details show the reason (UIT B66, flow 05/01 §3 item 7).** A read-only "Reason for visit" section after
+  the briefing, up to three lines, none when empty. Editing it needs a backend route (not built). The panel goldens also
+  show the destructive Cancel Appointment (B92).
+- **Follow-up booking reads as one (UIT B69, flow 05/14).** `ShellRoute.Booking(followUp = true)` from the visit's Book
+  follow-up: the reason starts as "Follow-up" and the notice says "Appointment booked for {date} {time}". The calendar
+  and the patient record keep "Check-up" and "Patient assigned: {name}".
+- **The briefing lists every document filed with the visit, by who uploaded it (UIT B60, flow 05/02; the owner's call
+  2026-12-03, replacing the earlier "patient uploads only").** The sheet's "Attached documents" are all of the visit's
+  documents, the visit summary PDF the app files at End too; each says "Uploaded by {patient's name}" for the patient's
+  uploads, "Uploaded by the doctor" for a doctor's (creator type `DOCTOR` or none) and "Uploaded by {name}" for anyone
+  else's (clinic staff). With documents but no briefing the sheet says "No AI briefing for this visit." (not "No
+  pre-appointment documents…"). The panel's row always reads "N attached documents" (never "AI summary of N": the
+  briefing reads only the patient's uploads, so its own count is the sheet's meta line). The backend counts the same
+  set (its part of B60). The demo's blood count on visit
+  101 is the patient's upload.
+

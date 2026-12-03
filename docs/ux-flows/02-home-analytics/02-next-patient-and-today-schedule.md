@@ -116,7 +116,7 @@ flowchart TD
 ## 9. Validation and messages
 | Action | Rule | When | Message (English) | Where |
 |---|---|---|---|---|
-| Start Appointment | start ≤ now + 15 min or in progress | continuous | button disabled; target helper **NEW** "Opens 15 minutes before the visit" | under button |
+| Start Appointment | start ≤ now + 15 min or in progress | continuous | button disabled; target helper **NEW** "Opens 15 minutes before the visit" (built as 30 minutes, UIT B71) | under button |
 | Start Appointment | patient has chronic disease | on tap | dialog "Patient with Chronic Disease" … "I Understand" | dialog |
 | Prescription chip | tier PREMIUM | on tap | today "Error"; target **NEW** "Remote-care tasks need a Premium subscription" | top banner |
 | Video Call chip | a free slot exists in 30 days | after calendar scan | "No slots available" | top banner (today toast) |

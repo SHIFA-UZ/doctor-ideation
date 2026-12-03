@@ -5,9 +5,29 @@
         <item quantity="one">%1$s item requires your attention.</item>
         <item quantity="other">%1$s items require your attention.</item>
     </plurals>
+    <plurals name="attachedDocumentsCount">
+        <item quantity="one">%1$s attached document</item>
+        <item quantity="other">%1$s attached documents</item>
+    </plurals>
     <plurals name="attemptsLeft">
         <item quantity="one">%1$s attempt left</item>
         <item quantity="other">%1$s attempts left</item>
+    </plurals>
+    <plurals name="blockOverlapWillCancel">
+        <item quantity="one">%1$s appointment will be cancelled.</item>
+        <item quantity="other">%1$s appointments will be cancelled.</item>
+    </plurals>
+    <plurals name="blockWithAppointments">
+        <item quantity="one">Block time and cancel %1$s appointment</item>
+        <item quantity="other">Block time and cancel %1$s appointments</item>
+    </plurals>
+    <plurals name="briefingAppointments">
+        <item quantity="one">%1$s appointment</item>
+        <item quantity="other">%1$s appointments</item>
+    </plurals>
+    <plurals name="briefingDocuments">
+        <item quantity="one">%1$s document</item>
+        <item quantity="other">%1$s documents</item>
     </plurals>
     <plurals name="consultationUploadSuccess">
         <item quantity="one">Uploaded %1$s file.</item>
@@ -16,6 +36,10 @@
     <plurals name="customTimesCount">
         <item quantity="one">%1$s slot per day</item>
         <item quantity="other">%1$s slots per day</item>
+    </plurals>
+    <plurals name="dayAppointments">
+        <item quantity="one">%1$s appointment</item>
+        <item quantity="other">%1$s appointments</item>
     </plurals>
     <plurals name="dentalHiddenLines">
         <item quantity="one">Hidden: %1$s primary-teeth line</item>
@@ -73,6 +97,10 @@
         <item quantity="one">Show %1$s earlier</item>
         <item quantity="other">Show %1$s earlier</item>
     </plurals>
+    <plurals name="slotsPreviewClipped">
+        <item quantity="one">%1$s slot won't fit before midnight. Pick a smaller interval or earlier start time.</item>
+        <item quantity="other">%1$s slots won't fit before midnight. Pick a smaller interval or earlier start time.</item>
+    </plurals>
     <plurals name="taskDaysCount">
         <item quantity="one">%1$s day</item>
         <item quantity="other">%1$s days</item>
@@ -88,10 +116,6 @@
     <plurals name="visitBriefingMeta">
         <item quantity="one">%1$s document · generated %2$s</item>
         <item quantity="other">%1$s documents · generated %2$s</item>
-    </plurals>
-    <plurals name="visitBriefingRowDocs">
-        <item quantity="one">AI summary of %1$s attached document</item>
-        <item quantity="other">AI summary of %1$s attached documents</item>
     </plurals>
     <plurals name="visitFactsCommitted">
         <item quantity="one">Documented %1$s fact. It is on the patient timeline.</item>

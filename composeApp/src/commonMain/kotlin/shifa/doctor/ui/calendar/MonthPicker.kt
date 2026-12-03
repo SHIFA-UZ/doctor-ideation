@@ -67,6 +67,7 @@ import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
 import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.tr
+import shifa.doctor.utils.trPlural
 
 /** How a day cell is drawn (DaCalendar month grid, CAL-3). */
 enum class DayShade { None, Light, Busy, Blocked }
@@ -102,7 +103,7 @@ fun monthCells(month: LocalDate): List<LocalDate?> {
 /**
  * The month card (flow 04/01 §3.4, DaCalendar `dr-month`): month title with previous / next (and a horizontal swipe),
  * weekday letters, and the days with their shading, a dot when appointments remain, today ringed, the selected day
- * filled. Months stay within [MONTH_RANGE].
+ * filled. Months stay within [MONTH_RANGE]. Days outside [selectable] (when given) are dimmed and can't be tapped.
  */
 @Composable
 fun MonthPicker(
@@ -113,6 +114,7 @@ fun MonthPicker(
     onSelect: (LocalDate) -> Unit,
     onMonth: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    selectable: ClosedRange<LocalDate>? = null,
 ) {
     val canBack = month.year > MONTH_RANGE.start.year || month.monthNumber > 1
     val canForward = month.year < MONTH_RANGE.endInclusive.year || month.monthNumber < 12
@@ -190,6 +192,7 @@ fun MonthPicker(
                                     date < today,
                                     occupancy(date),
                                     onSelect,
+                                    selectable == null || date in selectable,
                                 )
                             }
                         }
@@ -210,13 +213,20 @@ private fun DayCell(
     isPast: Boolean,
     occupancy: DayOccupancy?,
     onSelect: (LocalDate) -> Unit,
+    enabled: Boolean,
 ) {
     val shade = dayShade(occupancy)
     // The date, then what the shading and the dot show, for screen readers (the board's labels).
     val label =
         listOfNotNull(
             displayDate(date),
-            occupancy?.appointments?.takeIf { it > 0 }?.let { tr(Res.string.dayAppointments, it) },
+            occupancy?.appointments?.takeIf { it > 0 }?.let {
+                trPlural(
+                    Res.plurals.dayAppointments,
+                    it,
+                    it.toString(),
+                )
+            },
             tr(Res.string.dayBlocked).takeIf { shade == DayShade.Blocked },
         ).joinToString(", ")
     val fill =
@@ -231,7 +241,7 @@ private fun DayCell(
         when {
             isSelected -> ShifaColors.Text.Inverse
             isToday -> ShifaColors.Text.BrandStrong
-            isPast -> ShifaColors.Text.Tertiary
+            isPast || !enabled -> ShifaColors.Text.Tertiary
             else -> ShifaColors.Text.Primary
         }
     Box(
@@ -250,7 +260,7 @@ private fun DayCell(
                     it
                 }
             }
-            .clickable(role = Role.Button) { onSelect(date) }
+            .clickable(enabled = enabled, role = Role.Button) { onSelect(date) }
             .semantics {
                 selected = isSelected
                 contentDescription = label

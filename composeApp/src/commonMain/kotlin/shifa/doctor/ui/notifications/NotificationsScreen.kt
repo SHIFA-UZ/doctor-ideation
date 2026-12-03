@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.datetime.LocalDate
@@ -140,8 +142,12 @@ fun NotificationsScreen(
     viewModel: NotificationsViewModel = viewModel { NotificationsViewModel() },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Each time the inbox shows (first time, or back from a target): page 0 (flow §10: on return the list refreshes).
-    LaunchedEffect(Unit) { if (state.items == null) viewModel.load() else viewModel.refresh() }
+    // Each time the inbox shows (first time, back from a target, or the app back in front): page 0 (flow §10: on
+    // return the list refreshes; UIT B85: the count was re-read on resume, the list wasn't). ON_START, not ON_RESUME:
+    // shown is enough (a visible web window without focus may never resume).
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        if (state.items == null) viewModel.load() else viewModel.refresh()
+    }
     LaunchedEffect(state.go) {
         state.go?.let {
             viewModel.opened()

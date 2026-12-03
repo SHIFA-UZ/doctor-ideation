@@ -243,7 +243,7 @@ class RegisterViewModel(
 
     fun pickDob(date: LocalDate?) = _state.update { it.copy(dob = date ?: it.dob, pickingDob = false) }
 
-    fun toggleGender() = _state.update { it.copy(genderOpen = !it.genderOpen) }
+    fun setGenderOpen(open: Boolean) = _state.update { it.copy(genderOpen = open) }
 
     fun pickGender(gender: Gender?) = _state.update { it.copy(gender = gender, genderOpen = false) }
 

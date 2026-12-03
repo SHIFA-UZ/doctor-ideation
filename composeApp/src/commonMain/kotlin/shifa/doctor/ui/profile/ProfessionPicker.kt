@@ -3,9 +3,11 @@ package shifa.doctor.ui.profile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import shifa.doctor.data.catalog.Profession
 import shifa.doctor.data.catalog.matching
+import shifa.doctor.data.catalog.pickedFirst
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.clearAll
 import shifa.doctor.generated.resources.current
@@ -51,7 +53,10 @@ internal fun ProfessionPickerSheet(
             }
         }
     val shownLegacy = legacy.matching(query)
-    val options = shownLegacy + catalog.matching(query)
+    // The professions ticked on open come first, so they're seen without searching; picks made here stay in place
+    // (rows don't jump under the finger).
+    val pinned = remember { selected.map { it.english }.toSet() }
+    val options = shownLegacy + catalog.matching(query).pickedFirst(pinned)
     val current = tr(Res.string.current)
     ShifaPickerSheet(
         tr(Res.string.profession),

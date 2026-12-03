@@ -42,6 +42,8 @@ import shifa.doctor.data.tracking.Tracker
 import shifa.doctor.data.tracking.Tracking
 import shifa.doctor.data.tracking.events.PatientsEvents
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.briefingAppointments
+import shifa.doctor.generated.resources.briefingDocuments
 import shifa.doctor.generated.resources.copied
 import shifa.doctor.generated.resources.patientBriefingCopy
 import shifa.doctor.generated.resources.patientBriefingEmpty
@@ -49,7 +51,6 @@ import shifa.doctor.generated.resources.patientBriefingError
 import shifa.doctor.generated.resources.patientBriefingGenerating
 import shifa.doctor.generated.resources.patientBriefingRegenerate
 import shifa.doctor.generated.resources.patientBriefingSources
-import shifa.doctor.generated.resources.patientBriefingSourcesAppointmentsOnly
 import shifa.doctor.generated.resources.patientBriefingSourcesWithAppointments
 import shifa.doctor.generated.resources.patientBriefingTitle
 import shifa.doctor.generated.resources.retryBriefing
@@ -66,6 +67,7 @@ import shifa.doctor.ui.widgets.ShifaSecondaryButton
 import shifa.doctor.ui.widgets.ShifaSkeleton
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.utils.tr
+import shifa.doctor.utils.trPlural
 
 data class PatientBriefingUiState(
     val loading: Boolean = false,
@@ -234,16 +236,16 @@ internal fun PatientBriefingTray(
     }
 }
 
-/** "Based on 4 document(s) and 7 appointment(s).", one side alone, or nothing when both are 0. */
+/** "Based on 4 documents and 1 appointment.", one side alone, or nothing when both are 0. */
 @Composable
 private fun sources(b: PatientBriefing): String? {
-    val docs = b.documentCount.toString()
-    val visits = b.appointmentCount.toString()
+    val docs = trPlural(Res.plurals.briefingDocuments, b.documentCount, b.documentCount.toString())
+    val visits = trPlural(Res.plurals.briefingAppointments, b.appointmentCount, b.appointmentCount.toString())
     return when {
         b.documentCount > 0 && b.appointmentCount > 0 ->
             tr(Res.string.patientBriefingSourcesWithAppointments, docs, visits)
         b.documentCount > 0 -> tr(Res.string.patientBriefingSources, docs)
-        b.appointmentCount > 0 -> tr(Res.string.patientBriefingSourcesAppointmentsOnly, visits)
+        b.appointmentCount > 0 -> tr(Res.string.patientBriefingSources, visits)
         else -> null
     }
 }

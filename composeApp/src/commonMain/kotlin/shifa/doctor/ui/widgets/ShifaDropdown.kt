@@ -6,10 +6,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -46,12 +46,14 @@ import shifa.doctor.ui.theme.ShifaDimens
 import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
+import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.theme.lineBox
 
 /**
  * Figma dropdown. The menu floats over the page with `shadow-dropdown` (design review D13): opening it never changes
- * the form's height. As in Figma, the header shows [label] while expanded and the [selected] option once collapsed.
- * Picking an option collapses it. [onSelect] gets the option's index, so two options may share a label.
+ * the form's height. The header shows [label] while empty or expanded; once collapsed on a [selected] option it keeps
+ * [label] as a small caption above the value, as `ShifaPickField` does, so the field never loses its name (on screen or
+ * read aloud). Picking an option collapses it. [onSelect] gets the option's index, so two options may share a label.
  */
 @Composable
 fun ShifaDropdown(
@@ -88,7 +90,11 @@ fun ShifaDropdown(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val value = selected.takeUnless { expanded }
-            Box(Modifier.weight(1f).height(ShifaSize.S30), contentAlignment = Alignment.CenterStart) {
+            Column(
+                Modifier.weight(1f).defaultMinSize(minHeight = ShifaSize.S30),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                if (value != null) Text(label, style = ShifaTextStyles.caption(), color = ShifaColors.Text.Tertiary)
                 Text(
                     value ?: label,
                     Modifier.lineBox(style),

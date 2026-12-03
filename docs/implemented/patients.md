@@ -193,7 +193,8 @@ Activity (month groups), Overview's Recent activity.
   Call, the location's name, or In Clinic), the calendar's status pill (every status, NO_SHOW too; an unknown one as
   sent). Empty: "No appointments with you yet." Rows aren't tappable yet: the appointment panel needs a calendar
   entry, and the visit details screen comes with folder 05 (APPT tickets).
-- **Activity tab and Recent activity** (latest six, "View full history"): visits as events (Visit completed /
+- **Activity tab and Recent activity** (latest six, "View full history"; the empty hint promises visits only, "Visits
+  will appear here.", until documents and forms join the feed: UIT B48, 2026-12-03): visits as events (Visit completed /
   cancelled / No-show / in progress / requested / Upcoming visit, the board's tints), Today / Yesterday / the date,
   grouped by month in the tab; upcoming visits (ahead and still booked: confirmed, requested, awaiting payment, in
   progress) aren't history: apart under "Upcoming" (soonest first) in
@@ -269,8 +270,9 @@ opened from the Documents tab (DOCS-04).
 - **States:** 403 "You don't have access to this document." with Request access (then back with "Request sent");
   404 "This document is no longer available." with Back (dev answers 404 for a locked document too, see DOCS-01);
   any other failure, or an empty answer, "Could not load document" with Retry and the request id.
-- **Save to device** (`FileSaver`, Downloads on Android): the server's file name, else the title with the type's
-  extension; "Saved to your device" or "Couldn't save the file.". The file stays in memory otherwise; nothing about
+- **Save to device** (`FileSaver`, Downloads on Android): from the header's ⋮ tray once the file is here (a preview
+  too, the appointment summary PDF included: UIT B67), and on the can't-preview state; the server's file name, else
+  the title with the type's extension; "Saved to your device" or "Couldn't save the file.". The file stays in memory otherwise; nothing about
   it is logged.
 - **Zoom** (`ui/widgets/Zoomable.kt`): two fingers zoom, one finger is left to the content at 1× (so PDF pages still
   scroll) and pans once zoomed.
@@ -398,9 +400,11 @@ screen.
 
 - **Layout, shared** (`data/forms/Form0252Pdf.kt`, Flutter's `_build0252PortraitContent`): landscape A4, 40 pt
   margins; the clinic, the order line and "STOMATOLOGIK BEMORNING TIBBIY KARTASI" with Nr., date and patient id; the
-  bordered patient block; every section in the form's order with its grey band (the ICD code and name above the
-  doctor's diagnosis); the dental chart (each history row with its date and doctor, this visit's rows, around the FDI
-  numbers; primary teeth; older single-value charts as one row per jaw); the return visits table; the patient's
+  bordered patient block (the id as P-00612, the gender in Uzbek: Erkak / Ayol / Boshqa); every section in the form's
+  order with its grey band (the ICD code and name above the doctor's diagnosis); the dental chart (each history row
+  with its date and doctor, this visit's rows; the upper jaw's rows above the upper FDI numbers, the lower jaw's below
+  the lower numbers, so a lower-jaw finding never prints under an upper tooth (UIT B05, 2026-12-03); primary teeth;
+  older single-value charts as one row per jaw); the return visits table; the patient's
   signature with its date. The official form's **Uzbek labels in every app language** (as Flutter). Dates dd.MM.yyyy.
   Text flows onto new pages and a section band keeps a line with it; a paragraph longer than the page is split
   between words (Flutter's `MultiPage` did the same), and so is a return visit's finding; the dental chart keeps to
@@ -486,8 +490,10 @@ opened)`, opened from the Forms tab and a form document's Edit (FORM-05).
   language, 20 hits, "No matches"); the **clinical engine** card (CLIN-02; Apply writes its texts into their fields
   and the disease as the diagnosis with its first code, only fields it returned); anamnesis; the **dental chart**
   (adult / primary teeth, the codes legend, per jaw the read-only history rows with their date and doctor, the FDI
-  numbers, editable rows whose cells offer the twelve codes or blank, Add row / Remove row; the grid scrolls sideways
-  on a phone; a tooth's own stored code shows read-only under its number, as Flutter's form; switching the teeth
+  numbers, editable rows whose cells offer the twelve codes or blank, Add row / Remove row; 40 dp cells (the visit
+  chart's tooth height; 48 dp would widen the 16-tooth row further, accepted below the 48 dp target), each read out
+  as "Tooth 36, Pt"; the grid scrolls sideways on a phone, both jaws together, the edge with more teeth beyond it
+  fading (UIT B54, B55); ICD-10 results scroll into view above the keyboard as they arrive (UIT B56); a tooth's own stored code shows read-only under its number, as Flutter's form; switching the teeth
   clears the editable rows); examination and treatment with the doctor ("… · set on save"); **return visits** (a sheet with the
   month and the findings; edit, remove); the **signature** (received with its date and "save again to refresh the
   PDF", requested, or Request patient signature, which saves a new or changed form first).

@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -88,6 +88,7 @@ import shifa.doctor.ui.notifications.NotificationGo
 import shifa.doctor.ui.schedule.dayName
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaDimens
+import shifa.doctor.ui.theme.ShifaFontSize
 import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaShadow
 import shifa.doctor.ui.theme.ShifaSize
@@ -99,6 +100,8 @@ import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaPageToolbar
 import shifa.doctor.ui.widgets.ShifaSkeleton
 import shifa.doctor.ui.widgets.ShifaToolbarAction
+import shifa.doctor.ui.widgets.rememberRootListState
+import shifa.doctor.ui.widgets.rememberRootScrollState
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.displayTime
 import shifa.doctor.utils.tr
@@ -338,7 +341,7 @@ internal fun HomeContent(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // DaHome web: the main column (basis 520) and the side column (360) side by side when both fit.
             if (wide && maxWidth >= ShifaDimens.Basis.B520 + ShifaDimens.Layout.DialogSm + ShifaSpacing.Inset.Lg * 3) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberRootScrollState())) {
                     Row(
                         Modifier
                             .align(Alignment.CenterHorizontally)
@@ -359,6 +362,7 @@ internal fun HomeContent(
             } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),
+                    rememberRootListState(),
                     // The floating tab bar covers the last 120 (as on the other tabs); none on wide screens.
                     contentPadding =
                         PaddingValues(
@@ -561,11 +565,14 @@ private fun Metric(
         }
         Text(
             label,
+            Modifier.weight(1f),
             style = ShifaTextStyles.legend(),
             color = ShifaColors.Text.Secondary,
-            // One line, cut with "…" like the board (two lines broke "Follow-up" mid-word on Android).
+            // One line like the board (two lines broke "Follow-up" mid-word on Android); a third of a phone's row is
+            // too narrow for it at 12, so it shrinks to 10 before it is cut with "…" (UIT B153).
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = ShifaFontSize.F10, maxFontSize = ShifaFontSize.F12),
         )
     }
     if (value == null) {

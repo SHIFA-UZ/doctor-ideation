@@ -13,8 +13,8 @@ PIN, password or name: the method, mode and kind are fixed words.
 | `boot_gate_failed` | `reason` (`toFailureReason()`) | `SplashViewModel.check`, when the gate could not be read (launch goes on) |
 | `sign_in_succeeded` | `method` (`password` / `email_code` / `sms_code` / `password_reset`), `role` (`doctor` / `staff`) | `LoginViewModel.submit`, `CodeViewModel.verify`, `ResetPasswordViewModel.submit` after `sessions.signIn` |
 | `sign_in_failed` | `method`, `reason` (`invalid_input` / `invalid_credentials` / `not_doctor_account` / `wrong_code` / `unusable_token` / `toFailureReason()`) | the same three; `invalid_input` for the on-device checks |
-| `auth_code_sent` | `mode` (`sign_in` / `reset` / `sms_sign_in`), `is_resend`, `is_email_fallback` | `EmailEntryViewModel.submit` (`is_resend` false), `CodeViewModel.resend` (true). A code still fresh (cooldown) sends nothing and is not tracked |
-| `auth_code_failed` | `mode`, `is_resend`, `reason` (`invalid_input` / `no_account` / `sms_unavailable` / `toFailureReason()`, e.g. `rate_limited`) | the same two |
+| `auth_code_sent` | `mode` (`sign_in` / `reset` / `sms_sign_in`), `is_resend` (`is_email_fallback` dropped by UIT B101: the backend no longer says) | `EmailEntryViewModel.submit` (`is_resend` false), `CodeViewModel.resend` (true). A code still fresh (cooldown) sends nothing and is not tracked |
+| `auth_code_failed` | `mode`, `is_resend`, `reason` (`invalid_input` / `sms_unavailable` / `toFailureReason()`, e.g. `rate_limited`) | the same two |
 | `invite_key_verified` | `kind` (`doctor` / `receptionist`) | `VerifyKeyViewModel.submit` |
 | `invite_key_failed` | `reason` (`invalid_input` / `invalid_key` / `toFailureReason()`) | `VerifyKeyViewModel.submit` |
 | `registration_form_submitted` | `is_existing_patient` | `RegisterViewModel.next`, when step 1 moves on (to 3b or step 2) |

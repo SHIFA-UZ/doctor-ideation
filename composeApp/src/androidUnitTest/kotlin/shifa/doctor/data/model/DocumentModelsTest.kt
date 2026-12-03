@@ -1,6 +1,7 @@
 package shifa.doctor.data.model
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.datetime.LocalDate
 import org.junit.Test
 
 class DocumentModelsTest {
@@ -50,5 +51,22 @@ class DocumentModelsTest {
         assertThat(PatientDocument(1, url = " ").openable).isFalse()
         assertThat(PatientDocument(1, url = null).openable).isFalse()
         assertThat(PatientDocument(1, url = "/f", canView = false).openable).isFalse()
+    }
+
+    @Test
+    fun `a visit's summary is the note with its id, or the only older one without an id that day`() {
+        val day = LocalDate(2026, 11, 4)
+
+        fun note(
+            id: Long,
+            appointmentId: Long? = null,
+            date: String = "2026-11-04T10:12:00Z",
+        ) = PatientDocument(id, date = date, category = "APPOINTMENT_NOTE", appointmentId = appointmentId)
+        val lab = PatientDocument(1, date = "2026-11-04", category = "BLOOD_TEST", appointmentId = 7)
+        assertThat(listOf(lab, note(2, 6), note(3, 7)).summaryOf(7, day)?.id).isEqualTo(3L)
+        assertThat(listOf(lab, note(2, 6)).summaryOf(7)).isNull()
+        assertThat(listOf(note(4), note(5, date = "2026-11-03")).summaryOf(7, day)?.id).isEqualTo(4L)
+        // Two older summaries that day: either could be the other visit's, so none is opened.
+        assertThat(listOf(note(4), note(5)).summaryOf(7, day)).isNull()
     }
 }

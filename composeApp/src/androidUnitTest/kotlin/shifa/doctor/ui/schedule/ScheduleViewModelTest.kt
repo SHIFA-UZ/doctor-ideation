@@ -34,6 +34,8 @@ import shifa.doctor.data.storage.ActiveLocationStorage
 import shifa.doctor.data.tracking.RecordingTracker
 import shifa.doctor.data.tracking.events.CalendarEvents
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.dateHoursAdded
+import shifa.doctor.generated.resources.dateHoursRemoved
 import shifa.doctor.generated.resources.scheduleSaved
 import shifa.doctor.generated.resources.scheduleSavedPeriodFailed
 import shifa.doctor.stopAll
@@ -186,6 +188,25 @@ class ScheduleViewModelTest {
     }
 
     @Test
+    fun `Add hours starts after the day's last range, so each tap lands on free time`() {
+        val classToTest = opened()
+        classToTest.openDay(1) // Monday 09-13
+        assertThat(classToTest.state.value.draft).isEqualTo(RangeDraft(13 * 60, 17 * 60, 30))
+        classToTest.addRange()
+        classToTest.addRange()
+        assertThat(classToTest.state.value.problem).isNull()
+        assertThat(classToTest.state.value.week.ranges(1).map { it.start to it.end }).containsExactly(
+            t("09:00") to t("13:00"),
+            t("13:00") to t("17:00"),
+            t("17:00") to t("21:00"),
+        ).inOrder()
+        classToTest.removeRange(1, TimeRange(t("17:00"), t("21:00"), 30))
+        assertThat(classToTest.state.value.draft).isEqualTo(RangeDraft(17 * 60, 21 * 60, 30))
+        classToTest.openDay(2) // empty: the usual 09-17
+        assertThat(classToTest.state.value.draft).isEqualTo(RangeDraft())
+    }
+
+    @Test
     fun `save replaces the location's rules, adds the period after the last one, and closes`() {
         val classToTest = opened()
         classToTest.openDay(2)
@@ -252,9 +273,42 @@ class ScheduleViewModelTest {
             """POST /api/schedule/date-specific? {"startDate":"2026-12-27","endDate":"2026-12-27","startTime":"10:00","endTime":"14:00","slotMinutes":30,"locationId":2}""",
         )
         assertThat(classToTest.state.value.dateDraft).isNull()
-        classToTest.deleteDateHours(7)
+        assertThat(ShellNotice.pending.value?.text).isEqualTo(Res.string.dateHoursAdded)
+        assertThat(ShellNotice.pending.value?.args).containsExactly("27.12.2026")
+        classToTest.deleteDateHours() // nothing asked yet: nothing is sent
+        assertThat(writes).hasSize(1)
+        classToTest.ui { it.copy(dateToDelete = it.dates.single()) } // the trash asks first
+        assertThat(writes).hasSize(1)
+        classToTest.deleteDateHours()
         settle { classToTest.state.value.dates.isEmpty() }
         assertThat(writes.last()).startsWith("DELETE /api/schedule/date-specific/7")
+        assertThat(classToTest.state.value.dateToDelete).isNull()
+        assertThat(ShellNotice.pending.value?.text).isEqualTo(Res.string.dateHoursRemoved)
+    }
+
+    @Test
+    fun `extra hours open after today's saved weekly hours`() {
+        val classToTest = opened()
+        classToTest.openDateHours() // Wednesday has no hours: 09-17
+        assertThat(classToTest.state.value.dateDraft?.hours).isEqualTo(RangeDraft(9 * 60, 17 * 60, 30))
+        // Today (Wednesday, inside the period) works 09-17: the sheet must not open on an overlap (B25).
+        classToTest.ui { it.copy(saved = it.saved!!.with(3, listOf(TimeRange(t("09:00"), t("17:00"), 30)))) }
+        classToTest.openDateHours()
+        assertThat(classToTest.state.value.dateDraft?.hours).isEqualTo(RangeDraft(17 * 60, 21 * 60, 30))
+        assertThat(classToTest.state.value.dateProblem).isNull()
+    }
+
+    @Test
+    fun `extra hours over the saved weekly hours are refused before anything is sent`() {
+        val classToTest = opened()
+        classToTest.openDateHours()
+        // Monday 28 December works 09-13 at this location, inside the period.
+        classToTest.editDateHours { it.copy(from = LocalDate(2026, 12, 28), to = LocalDate(2026, 12, 28)) }
+        assertThat(classToTest.state.value.dateProblem).isEqualTo(RangeProblem.Overlaps)
+        classToTest.addDateHours()
+        assertThat(writes).isEmpty()
+        classToTest.editDateHours { it.copy(hours = RangeDraft(13 * 60, 17 * 60)) }
+        assertThat(classToTest.state.value.dateProblem).isNull()
     }
 
     @Test
@@ -332,6 +386,24 @@ class ScheduleViewModelTest {
     }
 
     @Test
+    fun `once bookable a year ahead no period can be added, and days past the year are refused`() {
+        periodsJson = """[{"validFrom":"2026-09-30","validUntil":"2027-11-04"}]"""
+        val classToTest = opened()
+        assertThat(classToTest.state.value.canAddPeriod).isFalse()
+        assertThat(classToTest.state.value.periodRange).isEqualTo(LocalDate(2026, 11, 4)..LocalDate(2027, 11, 4))
+        classToTest.startPeriod()
+        assertThat(classToTest.state.value.newPeriod).isNull()
+
+        periodsJson = """[{"validFrom":"2026-09-30","validUntil":"2027-11-03"}]"""
+        val open = opened()
+        assertThat(open.state.value.canAddPeriod).isTrue()
+        open.startPeriod()
+        open.ui { it.copy(periodPicking = PeriodField.Until) }
+        open.pickPeriodDate(LocalDate(2027, 11, 5)) // past the year: ignored
+        assertThat(open.state.value.newPeriod).isEqualTo(LocalDate(2027, 11, 4) to LocalDate(2027, 11, 4))
+    }
+
+    @Test
     fun `extra hours that can't be read block the screen with Retry instead of looking empty`() {
         datesFail = true
         val classToTest = opened()
@@ -367,10 +439,14 @@ class ScheduleViewModelTest {
     fun `extra hours and discarded edits are tracked`() {
         val classToTest = opened()
         classToTest.openDateHours()
-        classToTest.editDateHours { it.copy(from = LocalDate(2026, 12, 27), to = LocalDate(2026, 12, 29)) }
+        // 13-17: Monday 28 December works 09-13 (inside the period), so the default 09-17 would overlap.
+        classToTest.editDateHours {
+            it.copy(from = LocalDate(2026, 12, 27), to = LocalDate(2026, 12, 29), hours = RangeDraft(13 * 60, 17 * 60))
+        }
         classToTest.addDateHours()
         settle { classToTest.state.value.dates.isNotEmpty() }
-        classToTest.deleteDateHours(7)
+        classToTest.ui { it.copy(dateToDelete = it.dates.single()) }
+        classToTest.deleteDateHours()
         settle { classToTest.state.value.dates.isEmpty() }
         classToTest.openDay(3)
         classToTest.addRange()

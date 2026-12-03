@@ -103,7 +103,7 @@ Built 2026-11-05. Spec 07 §1.3–1.4, ticket CHAT-04, flows 07/03 and 07/05, bo
 bubble, viewer).
 
 - **Attach:** a paperclip left of the field opens "Attach file": Select Image (the system photo picker, no permission)
-  and Take Photo (asks for the camera; refused → a strip "Camera permission denied" with Open settings). Select Document and Record Voice
+  and Take Photo (asks for the camera; refused for good → a strip "Camera permission denied" with Open settings; a first "Don't allow" on Android only closes, the OS asks again next time). Select Document and Record Voice
   Message join with CHAT-05 and CHAT-06.
 - **Compression:** the shared picker (`utils/ImagePicker`) already gives an upright JPEG, longest side 1600 px,
   quality 85 (HEIC and PNG too), so nothing is compressed again here; Flutter compressed only above 500 KB, to 1920 px.
@@ -216,3 +216,11 @@ Built 2026-11-05. Spec 07 §1.2 (badge), §1.6, ticket CHAT-07, flow 07/07, boar
 The open thread's 5 s polls ask `?after=<newest id held>` and merge the answer (the server's copy of a message wins); a
 full read every sixth poll keeps read ticks on older messages current. A backend that ignores `after` sends everything,
 which merges the same way. Push-driven refresh waits for PUSH-02. Test: `ThreadViewModelTest`.
+
+## UIT fixes (2026-12-03)
+
+- **B09:** the text sent with an image, document or voice note shows in its own bubble under the tile (no footer: the
+  tile has time and tick) and is read out with it. Not in the board: `DaChat` lays an image caption over the photo;
+  one bubble under every attachment type reads better for long text. Screenshots `Chat_thread`, `Chat_threadImages`.
+- **B162:** the message area is set off by top and bottom hairlines only; the four-sided border framed the phone's edges.
+- **B08 (backend):** read ticks come from the backend's `status` ("read" once read); `ChatModels` already maps it.

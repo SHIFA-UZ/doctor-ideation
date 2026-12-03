@@ -113,6 +113,11 @@ class LocationsViewModelTest {
         )
         assertThat(classToTest.state.value.banner?.text).isEqualTo(Res.string.locationSaved)
         assertThat(reads).isAtLeast(2) // the list is read again (primary may have moved)
+        // Opened again later: the old message is gone, the list read again.
+        classToTest.shown()
+        assertThat(classToTest.state.value.banner).isNull()
+        settle { reads >= 3 }
+        assertThat(reads).isAtLeast(3)
     }
 
     @Test

@@ -132,7 +132,9 @@ class ExtendedProfileViewModelTest {
         classToTest.deleteCertificate()
         settle { sent.size == 2 }
         assertThat(sent.last()).isEqualTo("""{"certificates":"[\"https://x/certificates/b.pdf\"]"}""")
-        assertThat(certificateName("https://x/certificates/b.pdf?exp=1&sig=2")).isEqualTo("b.pdf")
+        assertThat(certificateLabel("Certificate 2", "https://x/certificates/karimova-7-1796246292623.pdf?exp=1&sig=2"))
+            .isEqualTo("Certificate 2 · PDF")
+        assertThat(certificateLabel("Certificate 1", "https://x/certificates/noext")).isEqualTo("Certificate 1")
     }
 
     @Test

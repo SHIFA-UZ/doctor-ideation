@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,7 @@ import shifa.doctor.data.tracking.Tracker
 import shifa.doctor.data.tracking.Tracking
 import shifa.doctor.data.tracking.events.CalendarEvents
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.appointmentBookedFor
 import shifa.doctor.generated.resources.assignPatient
 import shifa.doctor.generated.resources.book
 import shifa.doctor.generated.resources.bookingEndTime
@@ -66,6 +68,7 @@ import shifa.doctor.generated.resources.clinicAddress
 import shifa.doctor.generated.resources.defaultVisitReason
 import shifa.doctor.generated.resources.durationLabelShort
 import shifa.doctor.generated.resources.failedToLoadPatients
+import shifa.doctor.generated.resources.followUpReasonDefault
 import shifa.doctor.generated.resources.ic_alert_circle_16
 import shifa.doctor.generated.resources.pastSlotCannotAssign
 import shifa.doctor.generated.resources.patientAssignedName
@@ -95,6 +98,7 @@ import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
+import shifa.doctor.ui.widgets.LocalCardOnSurface
 import shifa.doctor.ui.widgets.ShifaBanner
 import shifa.doctor.ui.widgets.ShifaBannerType
 import shifa.doctor.ui.widgets.ShifaChip
@@ -105,7 +109,9 @@ import shifa.doctor.ui.widgets.ShifaSection
 import shifa.doctor.ui.widgets.ShifaSettingsItem
 import shifa.doctor.ui.widgets.ShifaSubHeader
 import shifa.doctor.utils.PracticeClock
+import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.displayTime
+import shifa.doctor.utils.displayTimeRange
 import shifa.doctor.utils.tr
 import kotlin.time.Duration.Companion.seconds
 
@@ -218,6 +224,8 @@ class BookingViewModel(
     // Booking on a colleague's behalf (CAL-10): their day, `resourceDoctorId`, the clinic as the venue.
     private val scope: CalendarScope? = null,
     private val tracker: Tracker = Tracking,
+    // A visit's Book follow-up (flow 05/14): its success says when it is booked.
+    private val followUp: Boolean = false,
 ) : ViewModel() {
     // ponytail: the shell knows the exact entry (Home's agenda vs the calendar, record vs visit); this is what the form
     // can tell from its own arguments.
@@ -362,7 +370,17 @@ class BookingViewModel(
             result.fold(
                 onSuccess = {
                     tracker.track(CalendarEvents.AppointmentBooked(entry, s.video, scope != null, s.minutes))
-                    ShellNotice.pending.value = Notice(Res.string.patientAssignedName, true, listOf(name(patient)))
+                    ShellNotice.pending.value =
+                        if (followUp) {
+                            val at = s.clock.local(s.start.start)
+                            Notice(
+                                Res.string.appointmentBookedFor,
+                                true,
+                                listOf(displayDate(at.date), displayTime(at.time)),
+                            )
+                        } else {
+                            Notice(Res.string.patientAssignedName, true, listOf(name(patient)))
+                        }
                     _state.update { it.copy(saving = false, closed = true) }
                 },
                 onFailure = { e ->
@@ -414,10 +432,12 @@ fun BookingScreen(
     video: Boolean = false,
     // A colleague's free slot from the clinic doctor schedule (CAL-10).
     scope: CalendarScope? = null,
+    // A visit's Book follow-up (flow 05/14): "Follow-up" as the reason, "Appointment booked for …" when done.
+    followUp: Boolean = false,
 ) {
-    val defaultReason = tr(Res.string.defaultVisitReason)
+    val defaultReason = tr(if (followUp) Res.string.followUpReasonDefault else Res.string.defaultVisitReason)
     val viewModel =
-        viewModel(key = "booking-${slot.start}-${slot.locationId}-${scope?.doctorId}-$opened") {
+        viewModel(key = "booking-${slot.start}-${slot.locationId}-${scope?.doctorId}-$opened-$followUp") {
             BookingViewModel(
                 slot,
                 scope?.let { PracticeClock(it.zone) } ?: PracticeClock(profileRepository.me.value?.profile?.timeZone),
@@ -425,6 +445,7 @@ fun BookingScreen(
                 patient = patient,
                 video = video,
                 scope = scope,
+                followUp = followUp,
             )
         }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -522,7 +543,7 @@ private fun Summary(state: BookingUiState) =
             val start = state.clock.local(state.start.start)
             val end = state.clock.local(state.end)
             Text(
-                "${longDate(start.date)} · ${displayTime(start.time)} – ${displayTime(end.time)}",
+                "${longDate(start.date)} · ${displayTimeRange(start.time, end.time)}",
                 style = ShifaTextStyles.panelTitle(),
                 color = ShifaColors.Text.Primary,
             )
@@ -570,18 +591,21 @@ private fun Form(
     }
     ShifaSection(tr(Res.string.place)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
-                // Locked while the request runs: it already carries the values shown.
-                ShifaChip(
-                    tr(Res.string.clinicAddress),
-                    !state.video,
-                    { if (!state.saving) actions.ui { it.copy(video = false) } },
-                )
-                ShifaChip(
-                    tr(Res.string.videoCall),
-                    state.video,
-                    { if (!state.saving) actions.ui { it.copy(video = true) } },
-                )
+            // A white section: the chips take the canvas fill.
+            CompositionLocalProvider(LocalCardOnSurface provides true) {
+                Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
+                    // Locked while the request runs: it already carries the values shown.
+                    ShifaChip(
+                        tr(Res.string.clinicAddress),
+                        !state.video,
+                        { if (!state.saving) actions.ui { it.copy(video = false) } },
+                    )
+                    ShifaChip(
+                        tr(Res.string.videoCall),
+                        state.video,
+                        { if (!state.saving) actions.ui { it.copy(video = true) } },
+                    )
+                }
             }
             Text(
                 tr(if (state.video) Res.string.willBeBookedAsVideoCall else Res.string.willBeBookedAtClinic),
@@ -613,7 +637,6 @@ private fun TimeCard(
         fun label(at: Instant) = displayTime(state.clock.local(at).time)
         // Only a real choice gets a dropdown (04/06 §6): one start or one end is just the slot.
         if (starts.size > 1) {
-            FieldLabel(tr(Res.string.startTime))
             ShifaDropdown(
                 tr(Res.string.startTime),
                 starts.map { label(it.start) },
@@ -628,7 +651,6 @@ private fun TimeCard(
             )
         }
         if (ends.size > 1) {
-            FieldLabel(tr(Res.string.bookingEndTime))
             ShifaDropdown(
                 tr(Res.string.bookingEndTime),
                 ends.map { "${label(it)} · ${duration((it - state.start.start).inWholeMinutes.toInt())}" },

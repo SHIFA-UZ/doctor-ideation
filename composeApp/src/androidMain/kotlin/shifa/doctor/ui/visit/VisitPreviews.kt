@@ -20,9 +20,11 @@ import shifa.doctor.data.model.PatientForm
 import shifa.doctor.data.model.ServicePrice
 import shifa.doctor.data.model.ToothServiceLine
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.aiNotesUploaded
 import shifa.doctor.generated.resources.videoCallNotYetAvailableMessage
 import shifa.doctor.generated.resources.visitFactsLoadFailed
 import shifa.doctor.ui.documents.PatientDocumentsUiState
+import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.theme.PreviewTheme
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaSize
@@ -130,6 +132,66 @@ internal fun VisitWorkspacePreview() =
         )
     }
 
+// A message (the scribe's upload) pinned under the header, whatever the list's scroll (UIT B156).
+@Composable
+internal fun VisitBannerPreview() =
+    PreviewTheme {
+        VisitContent(
+            state.copy(helper = null, banner = CodeBanner(Res.string.aiNotesUploaded, error = false)),
+            notes,
+            VisitActions(),
+            documents,
+            clock = clock,
+            now = { now },
+        )
+    }
+
+// Focus mode: the free notes' box fills the page below the header (flow 05/05 §2, UIT B157).
+@Composable
+internal fun VisitFocusPreview() =
+    PreviewTheme { VisitContent(state.copy(focus = true), notes, VisitActions(), clock = clock, now = { now }) }
+
+// The notes menu: the helpers and photos with their icons, then the modes as a one-of group (UIT B165).
+@Composable
+internal fun NotesMenuPreview() = PreviewTheme { NotesMenuTray(state, VisitActions()) {} }
+
+// A completed visit (05/04 §8): read-only notes, no clock (it ended before its slot), no upload, Open Summary.
+@Composable
+internal fun VisitCompletedPreview() =
+    PreviewTheme {
+        VisitContent(
+            state.copy(
+                visit =
+                    visit.copy(
+                        status = "COMPLETED",
+                        startAt = "2026-11-04T09:00:00Z",
+                        endAt = "2026-11-04T09:30:00Z",
+                        signatureRequested = false,
+                    ),
+                helper = null,
+                photos = emptyList(),
+            ),
+            notes.copy(text = SoapNotes(subjective = "Night pain in 36 for three days", free = "Pulp removal.")),
+            VisitActions(),
+            documents.copy(
+                documents =
+                    documents.documents.orEmpty() +
+                        PatientDocument(
+                            40,
+                            "Appointment documentation 04.11.2026 10:12",
+                            "2026-11-04",
+                            url = "f",
+                            category = "APPOINTMENT_NOTE",
+                            appointmentId = 102,
+                        ),
+            ),
+            clock = clock,
+            now = { now },
+            // UIT B06: draft facts are not offered on a completed visit (documenting them would change its note).
+            facts = { VisitFactsCard(VisitFactsUiState(visitFacts), VisitFactsActions()) },
+        )
+    }
+
 // APPT-04: Form 025-2 mode, the patient's signed form and Open Form 025-2; no helper.
 @Composable
 internal fun VisitForm0252Preview() =
@@ -197,6 +259,28 @@ internal fun VisitDentalPreview() =
     PreviewTheme {
         VisitContent(
             state.copy(mode = VisitMode.Dental, dental = true, helper = null, soapOpen = false),
+            notes,
+            VisitActions(),
+            documents,
+            clock = clock,
+            now = { now },
+            dental = dental,
+        )
+    }
+
+// A completed dentist's visit (05/04 §8, UIT B06): the chart without taps, the totals and the clinical notes as text;
+// Shifa AI's draft keeps Save as note / Discard (B68), its saved note has no Add to notes.
+@Composable
+internal fun VisitCompletedDentalPreview() =
+    PreviewTheme {
+        VisitContent(
+            state.copy(
+                visit = visit.copy(status = "COMPLETED", signatureRequested = false),
+                mode = VisitMode.Dental,
+                dental = true,
+                soapOpen = false,
+                photos = emptyList(),
+            ),
             notes,
             VisitActions(),
             documents,
@@ -460,7 +544,7 @@ internal fun DentalServicesSheetPreview() = PreviewTheme { DentalServicesSheet("
 @Composable
 internal fun VisitStaffPreview() = PreviewTheme { StaffCannotRunVisits {} }
 
-// APPT-06: a ready briefing with its meta line, the attached original, Copy.
+// APPT-06: a ready briefing with its meta line, the attached originals by who uploaded them (UIT B60), Copy.
 @Composable
 internal fun BriefingReadyPreview() =
     PreviewTheme {
@@ -475,7 +559,22 @@ internal fun BriefingReadyPreview() =
                 ),
                 documents =
                     listOf(
-                        PatientDocument(5, "Complete blood count", "2026-10-22", url = "f", category = "BLOOD_TEST"),
+                        PatientDocument(
+                            5,
+                            "Complete blood count",
+                            "2026-10-22",
+                            url = "f",
+                            creatorLabel = "Dilnoza Rahimova",
+                            category = "BLOOD_TEST",
+                            uploadedByPatient = true,
+                        ),
+                        PatientDocument(
+                            6,
+                            "Appointment documentation",
+                            "2026-11-04",
+                            url = "f",
+                            category = "APPOINTMENT_NOTE",
+                        ),
                     ),
             ),
             false,

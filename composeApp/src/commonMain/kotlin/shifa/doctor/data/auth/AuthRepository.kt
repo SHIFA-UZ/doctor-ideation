@@ -22,7 +22,6 @@ import shifa.doctor.data.model.SendEmailOtpRequest
 import shifa.doctor.data.model.SendForgotPasswordOtpRequest
 import shifa.doctor.data.model.SendLoginOtpRequest
 import shifa.doctor.data.model.SendLoginSmsOtpRequest
-import shifa.doctor.data.model.SendOtpChannelResponse
 import shifa.doctor.data.model.TokenResponse
 import shifa.doctor.data.model.VerifyEmailOtpRequest
 import shifa.doctor.data.model.VerifyKeyRequest
@@ -60,16 +59,16 @@ class AuthRepository(
         }
 
     /**
-     * `POST /auth/send-login-sms-otp {phone}` (E.164): a sign-in code by SMS. The answer is null when it went by SMS,
-     * else the masked e-mail it went to instead (the backend falls back when the SMS can't go out).
+     * `POST /auth/send-login-sms-otp {phone}` (E.164): a sign-in code by SMS. When the SMS can't go out the backend
+     * sends the code to the account's e-mail instead, without saying so (UIT B101); the verify route takes either.
      */
-    suspend fun sendLoginSmsOtp(phone: String): Result<String?> =
-        apiCall<SendOtpChannelResponse> {
+    suspend fun sendLoginSmsOtp(phone: String): Result<Unit> =
+        apiCall<Unit> {
             client().post(ApiConfig.Endpoints.SEND_LOGIN_SMS_OTP) {
                 contentType(ContentType.Application.Json)
                 setBody(SendLoginSmsOtpRequest(phone))
             }
-        }.map { if (it.channel == "email") it.emailHint ?: "" else null }
+        }
 
     /** `POST /auth/verify-login-sms-otp {phone, code}` → token (the SMS code, or the e-mailed one it fell back to). */
     suspend fun verifyLoginSmsOtp(

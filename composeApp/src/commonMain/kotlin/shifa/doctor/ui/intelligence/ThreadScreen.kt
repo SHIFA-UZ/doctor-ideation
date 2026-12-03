@@ -221,12 +221,17 @@ internal fun ThreadList(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(ShifaSize.S10),
                             ) {
-                                Text(
-                                    tr(state.error.text),
-                                    Modifier.weight(1f, fill = false),
-                                    style = ShifaTextStyles.buttonCompact(),
-                                    color = ShifaColors.Text.Error,
-                                )
+                                // The request id under the message, as in ShifaLoadError, so support can trace it (UIT B14).
+                                Column(Modifier.weight(1f, fill = false)) {
+                                    Text(
+                                        tr(state.error.text),
+                                        style = ShifaTextStyles.buttonCompact(),
+                                        color = ShifaColors.Text.Error,
+                                    )
+                                    state.error.requestId?.let {
+                                        Text(it, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Tertiary)
+                                    }
+                                }
                                 ShifaLink(tr(Res.string.retry), actions.retry)
                             }
                         state.streaming.isEmpty() && state.card == null ->
@@ -345,7 +350,7 @@ internal fun Composer(
     PatientContextLine(chat)
     val dictating = voice.recording && voice.dictating
     val dictationSent = voice.transcribing && voice.dictating
-    // Board `DaIntel` dictation: the helper line above the box ("Recording… tap the check…" / "Transcribing…"),
+    // Board `DaIntel` dictation: the helper line above the box ("Recording… Tap to stop…" / "Transcribing…"; UIT B160),
     // and the flow's target Discard (03/05 §7: nothing else drops a take).
     if (dictating || dictationSent) {
         Row(

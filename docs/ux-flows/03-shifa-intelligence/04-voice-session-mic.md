@@ -47,7 +47,7 @@ flash away between turns). After a typed message, thinking shows only the "Revie
 |---|---|---|
 | listening, nothing heard yet | Listening… speak now | Hands-free — tap stop when you are done to send |
 | listening, speech heard | Listening… pause to send | same |
-| listening, manual endpoint (no level data, web artefact) | Recording… speak, then tap stop | Tap Stop when you finish speaking |
+| listening, manual endpoint (no level data, web artefact) | Recording… | Tap to stop |
 | thinking (after voice) | Reviewing… | Shifa is reviewing your request |
 | thinking (after dictation) | Transcribing… | Sending your recording to Shifa |
 | speaking | Shifa is speaking… | Tap the microphone to interrupt |
@@ -199,7 +199,7 @@ stateDiagram-v2
 ## 11. Copy
 | Key | English |
 |---|---|
-| `intelBannerSpeakNow` / `intelBannerPauseSend` / `intelBannerRecording` | Listening… speak now / Listening… pause to send / Recording… speak, then tap stop |
+| `intelBannerSpeakNow` / `intelBannerPauseSend` / `intelBannerRecording` | Listening… speak now / Listening… pause to send / Recording… |
 | `intelBannerHandsFreeSubtitle` / `intelBannerManualSubtitle` | Hands-free — tap stop when you are done to send / Tap Stop when you finish speaking |
 | `intelReviewing` / `voiceThinkingSubtitle` | Reviewing… / Shifa is reviewing your request |
 | `voiceSpeaking` / `voiceSpeakingSubtitle` | Shifa is speaking… / Tap the microphone to interrupt |

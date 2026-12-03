@@ -38,7 +38,7 @@ stateDiagram-v2
   REQUESTED --> CONFIRMED: confirmed (server / clinic)
   REQUESTED --> CANCELLED: Cancel (DELETE)
   CONFIRMED --> CANCELLED: Cancel (DELETE), only before end
-  CONFIRMED --> IN_PROGRESS: visit opened — set by the server, trigger UNVERIFIED; the client never sets it
+  CONFIRMED --> IN_PROGRESS: visit opened in its start window (POST start, UIT B64) or the video call token
   CONFIRMED --> NO_SHOW: Mark no-show — target, no endpoint today
   IN_PROGRESS --> COMPLETED: End appointment (PUT complete)
   COMPLETED --> [*]

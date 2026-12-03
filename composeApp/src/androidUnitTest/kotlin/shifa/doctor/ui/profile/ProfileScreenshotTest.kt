@@ -55,6 +55,14 @@ class ProfileScreenshotTest {
     fun serviceEditor() = captureRoboImage("screenshots/Services_editor.png") { ServiceEditorPreview() }
 
     @Test
+    // A short phone: the error starts below the fold and is brought into view.
+    @Config(qualifiers = "w402dp-h640dp-xhdpi")
+    fun serviceEditorNoPrice() =
+        captureRoboImage("screenshots/Services_editorNoPrice.png") {
+            ServiceEditorNoPricePreview()
+        }
+
+    @Test
     @Config(qualifiers = "w402dp-h1200dp-xhdpi")
     fun serviceEditorPayInClinic() =
         captureRoboImage("screenshots/Services_editorPayInClinic.png") { ServiceEditorPayInClinicPreview() }

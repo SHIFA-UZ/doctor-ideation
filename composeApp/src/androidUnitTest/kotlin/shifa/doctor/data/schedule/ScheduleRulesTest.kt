@@ -14,6 +14,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.junit.Test
 import shifa.doctor.data.api.createHttpClient
+import shifa.doctor.data.model.DateSpecificRuleDto
 import shifa.doctor.data.model.RuleDto
 
 class ScheduleRulesTest {
@@ -61,6 +62,47 @@ class ScheduleRulesTest {
         assertThat(rangeProblem(TimeRange(t("09:00"), t("10:00"), 0), emptyList())).isEqualTo(RangeProblem.SlotTooShort)
         assertThat(rangeProblem(TimeRange(t("00:00"), t("23:00"), 5), emptyList())).isEqualTo(RangeProblem.TooManySlots)
         assertThat(rangeProblem(TimeRange(t("00:00"), t("16:40"), 5), emptyList())).isNull() // exactly 200
+    }
+
+    @Test
+    fun `extra hours are checked against the weekly hours inside a period and other extra hours, like the backend`() {
+        // Saturdays 09-17 in a period that ends on 2026-12-31; extra hours on 2027-01-04 (a Monday) 18-20.
+        val week = WeeklySchedule().with(6, listOf(TimeRange(t("09:00"), t("17:00"), 30)))
+        val periods = listOf(d("2026-09-30") to d("2026-12-31"))
+        val extra = listOf(DateSpecificRuleDto("2027-01-04", "2027-01-04", "18:00", "20:00", 30, 2, 7))
+
+        fun problem(
+            from: String,
+            to: String,
+            start: String,
+            end: String,
+        ) = dateHoursProblem(d(from), d(to), TimeRange(t(start), t(end), 30), week, periods, extra)
+        assertThat(
+            problem("2026-12-05", "2026-12-05", "09:00", "17:00"),
+        ).isEqualTo(RangeProblem.Overlaps) // a working Saturday
+        assertThat(problem("2026-12-05", "2026-12-05", "17:00", "20:00")).isNull() // touching is fine
+        assertThat(
+            problem("2026-12-01", "2026-12-07", "10:00", "11:00"),
+        ).isEqualTo(RangeProblem.Overlaps) // a span with a Saturday
+        assertThat(problem("2027-01-02", "2027-01-02", "09:00", "17:00")).isNull() // a Saturday outside any period
+        assertThat(
+            problem("2027-01-04", "2027-01-04", "19:00", "21:00"),
+        ).isEqualTo(RangeProblem.Overlaps) // other extra hours
+        assertThat(problem("2027-01-04", "2027-01-04", "17:00", "16:00")).isEqualTo(RangeProblem.EndNotAfterStart)
+    }
+
+    @Test
+    fun `the next range starts after the last one, ends by 23-45, and falls back to 09-17`() {
+        fun r(
+            s: String,
+            e: String,
+        ) = TimeRange(t(s), t(e), 15)
+        assertThat(nextFreeRange(emptyList(), 15)).isEqualTo(r("09:00", "17:00"))
+        assertThat(nextFreeRange(listOf(r("09:00", "17:00"), r("08:00", "12:00")), 15)).isEqualTo(r("17:00", "21:00"))
+        assertThat(nextFreeRange(listOf(r("09:00", "21:10")), 15)).isEqualTo(r("21:15", "23:45")) // on the quarter
+        assertThat(nextFreeRange(listOf(r("18:00", "23:45")), 15)).isEqualTo(r("09:00", "17:00")) // no room left
+        // 23:30–23:45 is shorter than one 30-minute slot (B29).
+        assertThat(nextFreeRange(listOf(r("18:00", "23:30")), 30)).isEqualTo(TimeRange(t("09:00"), t("17:00"), 30))
     }
 
     @Test

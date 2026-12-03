@@ -42,7 +42,8 @@ class BriefingViewModelTest {
                 path == "appointments/7/briefing" -> respond(briefing, HttpStatusCode.OK, json)
                 path == "patients/14/documents" ->
                     respond(
-                        """[{"id":1,"title":"CBC","date":"2026-10-22","appointmentId":7},{"id":2,"title":"Old","date":"2026-01-01","appointmentId":3}]""",
+                        """[{"id":1,"title":"CBC","date":"2026-10-22","appointmentId":7,"uploadedByPatient":true},{"id":2,"title":"Old","date":"2026-01-01","appointmentId":3,"uploadedByPatient":true},
+                           {"id":3,"title":"Appointment documentation","category":"APPOINTMENT_NOTE","appointmentId":7,"uploadedByPatient":false}]""",
                         HttpStatusCode.OK,
                         json,
                     )
@@ -75,10 +76,11 @@ class BriefingViewModelTest {
     }
 
     @Test
-    fun `a failed briefing is asked again once, then shown with this visit's documents only`() {
+    fun `a failed briefing is asked again once, then shown with this visit's documents, the doctor's summary too`() {
         val classToTest = opened()
         assertThat(classToTest.state.value.status).isEqualTo(BriefingStatus.Failed)
-        assertThat(classToTest.state.value.documents.map { it.id }).containsExactly(1L)
+        // UIT B60 (the owner's call 2026-12-03): the visit summary counts as attached; another visit's document doesn't.
+        assertThat(classToTest.state.value.documents.map { it.id }).containsExactly(1L, 3L)
         classToTest.retry()
         classToTest.retry()
         settle { classToTest.state.value.status == BriefingStatus.Ready && !classToTest.state.value.retrying }

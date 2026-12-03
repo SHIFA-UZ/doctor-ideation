@@ -101,6 +101,13 @@ class AppointmentsRepository(
         }
 
     /**
+     * `POST /appointments/{id}/start` (UIT B64, C-3): a confirmed in-person visit becomes IN_PROGRESS, so the panel and
+     * Home offer Continue; 409 outside the backend's start window, and a video visit starts with its call instead.
+     */
+    suspend fun start(id: Long): Result<Unit> =
+        apiCall<Unit> { client().post(ApiConfig.Endpoints.appointmentStart(id)) }
+
+    /**
      * `PUT /appointments/{id}/change {startAt, slotMinutes, locationId?}`: a new start, or the same start with a new
      * length; [locationId] when the new slot is at another clinic (Shifa's reschedule card, flow 03/15).
      */

@@ -19,14 +19,14 @@ and after that show me his last x-ray"). Nothing is sent until the doctor taps t
 - Not available while a mic (file 04) take is in progress — there the same button sends the take.
 
 ## 3. Layout, top to bottom (phone portrait)
-1. Helper line above the composer box (brand, bold caption): "Recording… tap the check when you are done. Pauses
-   are fine."
+1. Helper line above the composer box (brand, bold caption): "Recording… Tap to stop. Pauses are fine."
+   (the owner's call 2026-12-03, UIT B160: the finish instruction is "Tap to stop" everywhere; the board says "tap the check").
 2. **Composer box** with a brand border (1.6 px): the text field is replaced by a **22-bar waveform** (bars 4–28 dp,
    brand colour scaled by level, 80 ms easing); bars keep a soft pulse even in silence so the UI never looks frozen.
-3. Buttons: record button becomes a **green check** (26 dp) with tooltip "Tap to send this recording"; mic button
+3. Buttons: record button becomes a **green check** (26 dp) with tooltip "Tap to stop" (UIT B160); mic button
    shows the red stop circle (also sends); send button disabled.
-4. The orb panel (file 04) also appears at the end of the thread while recording, with status "Recording… speak,
-   then tap stop" and subtitle "Tap Stop when you finish speaking"; its Stop pill sends.
+4. The orb panel (file 04) also appears at the end of the thread while recording, with status "Recording…"
+   and subtitle "Tap to stop" (UIT B160); its Stop pill sends.
 5. After the check: helper line "Transcribing your recording…" with a spinner in the record button; the orb panel
    shows "Transcribing…" / "Sending your recording to Shifa"; then the normal "Reviewing…" flow (file 03).
 
@@ -99,8 +99,8 @@ stateDiagram-v2
 - Record tap immediately after a mic take ended (< 160 ms) → a short settle delay exists; fine.
 - Device rotation while recording → state kept (widget state), bars re-layout.
 - 200 % font → helper lines wrap to two lines; the waveform row keeps 28 dp height.
-- Screen reader: record button label toggles "Dictate — records until you tap send. Pauses are OK." ↔ "Tap to send
-  this recording"; the helper line should be a polite live region.
+- Screen reader: record button label toggles "Dictate — records until you tap stop. Pauses are OK." ↔ "Tap to
+  stop"; the helper line should be a polite live region.
 - Conversation deleted while recording → discarded.
 
 ## 9. Validation and messages
@@ -124,13 +124,13 @@ stateDiagram-v2
 ## 11. Copy
 | Key | English |
 |---|---|
-| `intelDictateHint` | Dictate — records until you tap send. Pauses are OK. |
-| `intelRecordingHold` | Recording… tap the check when you are done. Pauses are fine. |
-| `intelTapToSendRecording` | Tap to send this recording |
+| `intelDictateHint` | Dictate — records until you tap stop. Pauses are OK. |
+| `intelRecordingHold` | Recording… Tap to stop. Pauses are fine. |
+| `intelTapToSendRecording` | Tap to stop |
 | `intelTranscribingRecording` | Transcribing your recording… |
 | `intelSendingRecording` | Sending your recording to Shifa |
 | `transcribing` | Transcribing… |
-| `intelBannerRecording` / `intelBannerManualSubtitle` | Recording… speak, then tap stop / Tap Stop when you finish speaking |
+| `intelBannerRecording` / `intelBannerManualSubtitle` | Recording… / Tap to stop |
 | `intelNoSpeechRecording` | No speech in that recording. Tap the record button and try again. |
 | `intelMicPermission` | Microphone permission is required. |
 | `intelCouldNotStartRecording` | Could not start recording. |

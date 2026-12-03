@@ -21,6 +21,7 @@ import shifa.doctor.data.api.toFailureReason
 import shifa.doctor.data.api.toUserMessage
 import shifa.doctor.data.appointments.AppointmentsRepository
 import shifa.doctor.data.appointments.appointmentsRepository
+import shifa.doctor.data.appointments.ctaFor
 import shifa.doctor.data.calendar.calendarRepository
 import shifa.doctor.data.calendar.changed
 import shifa.doctor.data.catalog.DocumentationTemplate
@@ -130,6 +131,8 @@ data class EndUiState(
     val done: Boolean = false,
     val summary: PatientDocument? = null,
     val noSummary: StringResource? = null,
+    // The AI notes were awaited but hadn't come when the summary was made: it has none (they come later, flow 05/12).
+    val aiLater: Boolean = false,
     // The visit was completed but its summary couldn't be saved: Retry summary (the sheet, or the footer once closed).
     val summaryFailed: Boolean = false,
     // The sheet was closed on a failed summary; the footer offers Retry summary.
@@ -220,6 +223,9 @@ data class VisitUiState(
     val kind: VisitKind get() = visit?.kind ?: VisitKind.InPerson
 
     val signature: SignatureState get() = visit?.signature ?: SignatureState.None
+
+    // A completed visit is read-only (flow 05/04 §8): its summary is filed, so nothing may change under it.
+    val readOnly: Boolean get() = visit?.completed == true
 }
 
 /**
@@ -239,7 +245,8 @@ class VisitViewModel(
     private val documents: DocumentsRepository = documentsRepository,
     private val summaryPdf: (VisitSummary, VisitSummaryLabels) -> ByteArray? = { s, l -> VisitSummaryPdf().pdf(s, l) },
     private val clock: () -> PracticeClock = { PracticeClock(profileRepository.me.value?.profile?.timeZone) },
-    // The calendar's day of the visit and today read again once the visit is completed (flow 05/12 step 4).
+    // The calendar's day of the visit and today read again once the visit is started, completed (flow 05/12 step 4) or
+    // marked missed.
     private val completedOn: suspend (PracticeClock, LocalDate) -> Unit = { c, d -> calendarRepository.changed(c, d) },
     private val doctor: () -> Pair<String, String?> = {
         profileRepository.me.value?.profile.let { doctorDisplayName(it?.firstName, it?.lastName, null) to it?.clinic }
@@ -259,10 +266,17 @@ class VisitViewModel(
     val state: StateFlow<VisitUiState> = _state.asStateFlow()
 
     val notes =
-        VisitNotes(appointmentId, { _state.value.visit?.patientId }, viewModelScope, consultation, tracker = tracker)
+        VisitNotes(
+            appointmentId,
+            { _state.value.visit?.patientId },
+            viewModelScope,
+            consultation,
+            tracker = tracker,
+            locked = { _state.value.readOnly },
+        )
 
     // DENTAL-02: read for a dental doctor only.
-    val dentalRecord = DentalNotes(appointmentId, viewModelScope, dentalRepo, services)
+    val dentalRecord = DentalNotes(appointmentId, viewModelScope, dentalRepo, services) { _state.value.readOnly }
 
     // VIDEO-02: the call of a video visit, kept here so it survives opening the patient's record mid-call.
     val video: VideoVisit? =
@@ -325,6 +339,23 @@ class VisitViewModel(
                         ),
                 )
             }
+            // UIT B64 (C-3): opening a confirmed in-person visit inside its start window starts it, so the panel and Home
+            // offer Continue afterwards. Best effort: the workspace works either way.
+            if (startsOnOpen(visit)) {
+                launch {
+                    appointments.start(appointmentId).onSuccess {
+                        // Only over CONFIRMED: a late reply never undoes an End that finished meanwhile.
+                        _state.update { s ->
+                            if (s.visit?.status.equals("CONFIRMED", ignoreCase = true)) {
+                                s.copy(visit = s.visit?.copy(status = "IN_PROGRESS"))
+                            } else {
+                                s
+                            }
+                        }
+                        visit.start?.let { completedOn(clock(), clock().local(it).date) }
+                    }
+                }
+            }
             notes.load()
             if (dental) dentalRecord.load()
             if (visit.signature == SignatureState.Waiting) watchSignature()
@@ -358,6 +389,15 @@ class VisitViewModel(
         }
     }
 
+    /** Confirmed, in person, and Start is open for it now (the panel's [ctaFor]; a video visit starts with its call). */
+    private fun startsOnOpen(visit: AppointmentDetail): Boolean {
+        val start = visit.start ?: return false
+        val end = visit.end ?: return false
+        return visit.status.equals("CONFIRMED", ignoreCase = true) &&
+            visit.kind == VisitKind.InPerson &&
+            ctaFor(visit.status, false, start, end, clock())?.enabled == true
+    }
+
     // Whether the visit is on screen: the signature isn't polled from another tab or behind the app.
     private var front = true
 
@@ -374,7 +414,8 @@ class VisitViewModel(
     /** The signature read again every 10 s while awaited and on screen; one reader at a time. */
     private fun watchSignature() {
         watching?.cancel()
-        if (!front) return
+        // A completed visit's footer only reads the signature; it isn't polled (05/04 §8).
+        if (!front || _state.value.readOnly) return
         watching =
             viewModelScope.launch {
                 appointments.signatureUpdates(appointmentId).collect { r ->
@@ -390,7 +431,7 @@ class VisitViewModel(
 
     fun requestSignature() {
         val s = _state.value
-        if (s.signing || s.visit == null || s.signature != SignatureState.None) return
+        if (s.signing || s.visit == null || s.readOnly || s.signature != SignatureState.None) return
         _state.update { it.copy(signing = true, banner = null) }
         viewModelScope.launch {
             // The notes go first, so what the patient is asked to sign is saved; unsaved, nothing is asked.
@@ -723,6 +764,9 @@ class VisitViewModel(
         val dental = dentalRecord.state.value.takeIf { it.loaded && it.hasContent }?.record?.payload()
         val photos = _state.value.photos.map { labels.photo(it.kind) to it.bytes }
         val planPart = planSummary(labels)
+        // Whatever ended the wait (notes, timeout, skip, a failed read): the re-read notes say whether AI's are in.
+        val aiLater =
+            EndStep.Scribe in _state.value.end.steps && n.drafts.isNullOrEmpty() && n.notes.orEmpty().none { it.fromAi }
         if (text.isBlank() && dental == null && photos.isEmpty() && planPart == null) {
             val pending = _state.value.awaitingScribe
             tracker.track(VisitEvents.VisitSummarySkipped(if (pending) "ai_later" else "nothing_to_save"))
@@ -785,7 +829,9 @@ class VisitViewModel(
                     appointmentId = appointmentId,
                 ).getOrElse { e -> return summaryFailed(e.toFailureReason(), retry) }
         tracker.track(VisitEvents.VisitSummarySaved(retry, dental != null, photos.isNotEmpty(), planPart != null))
-        _state.update { it.copy(end = it.end.copy(running = false, at = null, done = true, summary = uploaded)) }
+        _state.update {
+            it.copy(end = it.end.copy(running = false, at = null, done = true, summary = uploaded, aiLater = aiLater))
+        }
     }
 
     private fun summaryFailed(
@@ -871,6 +917,7 @@ class VisitViewModel(
 
     /** A helper's text into the dental record's clinical notes in Dental mode (Flutter's), else the free notes. */
     fun addToNotes(text: String) {
+        if (_state.value.readOnly) return
         if (_state.value.mode == VisitMode.Dental && dentalRecord.state.value.loaded) return dentalRecord.append(text)
         notes.append(text)
         _state.update { it.copy(mode = VisitMode.General) }
@@ -906,7 +953,7 @@ class VisitViewModel(
     fun photo(kind: PhotoKind) =
         _state.update {
             when {
-                it.photoPending != null -> it.copy(menu = false)
+                it.photoPending != null || it.readOnly -> it.copy(menu = false)
                 it.photos.size >= MAX_PHOTOS ->
                     it.copy(menu = false, banner = CodeBanner(Res.string.photoLimit, error = false))
                 else -> it.copy(menu = false, photoSheet = kind)

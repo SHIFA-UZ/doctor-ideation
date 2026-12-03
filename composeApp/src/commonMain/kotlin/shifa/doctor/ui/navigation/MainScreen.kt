@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -50,6 +51,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -66,7 +68,6 @@ import shifa.doctor.generated.resources.chatEmptyHint
 import shifa.doctor.generated.resources.clinicNavClinic
 import shifa.doctor.generated.resources.contactAndClinicAddress
 import shifa.doctor.generated.resources.document
-import shifa.doctor.generated.resources.drMedPrefix
 import shifa.doctor.generated.resources.extendedProfile
 import shifa.doctor.generated.resources.home
 import shifa.doctor.generated.resources.ic_bell_22
@@ -180,6 +181,7 @@ import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.visit.VisitScreen
 import shifa.doctor.ui.widgets.EmptyState
+import shifa.doctor.ui.widgets.LocalRootReselect
 import shifa.doctor.ui.widgets.LocalWideLayout
 import shifa.doctor.ui.widgets.ShifaButtonSize
 import shifa.doctor.ui.widgets.ShifaSecondaryButton
@@ -305,7 +307,7 @@ private fun shellIdentity(): ShellIdentity? {
     val p = me?.profile ?: return null
     val profession = p.profession?.split(",")?.map { it.trim() }?.firstOrNull { it.isNotEmpty() }
     return ShellIdentity(
-        doctorDisplayName(p.firstName, p.lastName, tr(Res.string.drMedPrefix)),
+        doctorDisplayName(p.firstName, p.lastName),
         profession?.let { Profession(it, null).label() },
         p.photoUrl,
     )
@@ -327,7 +329,14 @@ internal fun ShellActions.openOverHome(
         is NotificationGo.Partnership -> push(ShellRoute.Partnership(go.id, opened))
         is NotificationGo.Task -> push(ShellRoute.Task(go.id, opened))
         NotificationGo.Inbox -> select(ShellTab.Notifications)
+        is NotificationGo.CalendarDay -> openCalendarDay(go.date)
     }
+}
+
+/** NOTIF-02: the Calendar tab on [date]. */
+internal fun ShellActions.openCalendarDay(date: LocalDate) {
+    CalendarFocus.day.value = date
+    openCalendar()
 }
 
 class ShellActions(
@@ -352,6 +361,27 @@ class ShellActions(
     val closeMore: () -> Unit = {},
     val signOut: () -> Unit = {},
 )
+
+// The saved-state keys of each route (flow 01/16 §5): one per tab and depth, Intelligence and the screens over it.
+private const val INTELLIGENCE_KEY = "intelligence"
+
+private fun routeKey(
+    prefix: String,
+    depth: Int,
+    route: ShellRoute,
+) = "$prefix/$depth/$route"
+
+/** The keys of every screen still on a stack; the rest are closed and lose their saved state. */
+internal fun ShellUiState.liveKeys(): Set<String> =
+    buildSet {
+        ShellTab.entries.forEach { t ->
+            (stacks[t] ?: listOf(ShellRoute.Root(t))).forEachIndexed { i, r -> add(routeKey(t.key, i + 1, r)) }
+        }
+        if (intelligence) {
+            add(INTELLIGENCE_KEY)
+            overIntelligence.forEachIndexed { i, r -> add(routeKey(INTELLIGENCE_KEY, i + 1, r)) }
+        }
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -407,17 +437,24 @@ fun MainScreenContent(
                     MaterialTheme.shapes,
                     if (wide) typography.copy(headlineSmall = typography.headlineLarge) else typography,
                 ) {
-                    CompositionLocalProvider(LocalWideLayout provides wide) {
+                    CompositionLocalProvider(LocalWideLayout provides wide, LocalRootReselect provides state.rootTaps) {
                         Column(Modifier.fillMaxSize()) {
-                            ShellNoticeBanner()
                             // Each route keeps its own UI state (scroll, fields) while another tab or screen is shown (flow 01/16 §5).
                             val saved = rememberSaveableStateHolder()
+                            // A closed screen forgets its state: opened again, it starts at the top.
+                            val live = state.liveKeys()
+                            val kept = remember { mutableSetOf<String>() }
+                            LaunchedEffect(live) {
+                                (kept - live).forEach(saved::removeState)
+                                kept.clear()
+                                kept += live
+                            }
                             Box(Modifier.weight(1f)) {
                                 val overIntelligence = state.overIntelligence.lastOrNull()
                                 if (state.intelligence && overIntelligence != null) {
                                     // A visit or document opened from Intelligence (INTEL-07/08); Back returns to the thread.
                                     saved.SaveableStateProvider(
-                                        "intelligence/${state.overIntelligence.size}/$overIntelligence",
+                                        routeKey(INTELLIGENCE_KEY, state.overIntelligence.size, overIntelligence),
                                     ) {
                                         route(overIntelligence)
                                     }
@@ -425,9 +462,11 @@ fun MainScreenContent(
                                     // INTEL-02: Shifa Intelligence over the tab, which keeps its stack and state; back from the
                                     // welcome returns to it. Its own state (the thread's scroll, an opened document) is kept while a
                                     // screen opened from it is on top.
-                                    saved.SaveableStateProvider("intelligence") { intelligence() }
+                                    saved.SaveableStateProvider(INTELLIGENCE_KEY) { intelligence() }
                                 } else {
-                                    saved.SaveableStateProvider("${state.tab.key}/${state.stack.size}/${state.route}") {
+                                    saved.SaveableStateProvider(
+                                        routeKey(state.tab.key, state.stack.size, state.route),
+                                    ) {
                                         route(state.route)
                                     }
                                 }
@@ -437,7 +476,8 @@ fun MainScreenContent(
                 }
                 if (!wide && state.barVisible) {
                     val barTabs = state.barTabs
-                    val selected = barTabs.indexOf(state.tab).takeIf { it >= 0 } ?: barTabs.size
+                    // Shifa Intelligence is opened from More: More is lit while it covers the tab (as the sidebar does).
+                    val selected = barTabs.indexOf(state.tab).takeIf { it >= 0 && !state.intelligence } ?: barTabs.size
                     // Staff: four tabs, the last one their photo (flow 01/18 §3); doctors: four and More.
                     val items =
                         barTabs.map {
@@ -478,6 +518,8 @@ fun MainScreenContent(
                                 .padding(horizontal = ShifaSpacing.Inset.Md, vertical = ShifaSpacing.Inset.Xs),
                     )
                 }
+                // Over the page, never in its flow (`.dr-toast`): the header stays where it is.
+                ShellNoticeToast(Modifier.align(Alignment.TopCenter))
             }
         }
     }
@@ -534,7 +576,7 @@ private fun RouteContent(
                 if (timezone) PracticeTimezoneSheet(onClose = { timezone = false })
                 HomeScreen(
                     HomeShell(
-                        name = doctorDisplayName(p?.firstName, p?.lastName, tr(Res.string.drMedPrefix)),
+                        name = doctorDisplayName(p?.firstName, p?.lastName),
                         photoUrl = p?.photoUrl,
                         unread = shell.notificationsUnread.takeIf { shell.notificationsKnown },
                         unreadFailed = shell.notificationsFailed,
@@ -614,13 +656,11 @@ private fun RouteContent(
                             is NotificationGo.Task -> actions.openTask(go.id, opened)
                             // Never from the inbox itself.
                             NotificationGo.Inbox -> Unit
+                            is NotificationGo.CalendarDay -> actions.openCalendarDay(go.date)
                         }
                     },
                     onSettings = { actions.push(ShellRoute.Profile(ProfileSection.Settings)) },
-                    onCalendar = { day ->
-                        CalendarFocus.day.value = day
-                        actions.openCalendar()
-                    },
+                    onCalendar = actions::openCalendarDay,
                 )
             } else if (route.tab == ShellTab.Chat) {
                 // CHAT-02: doctors and clinic staff alike (chat has no tier gate).
@@ -812,6 +852,7 @@ private fun RouteContent(
                 patient = route.patient,
                 video = route.video,
                 scope = route.scope,
+                followUp = route.followUp,
             )
         is ShellRoute.Appointment ->
             AppointmentPanelScreen(
@@ -844,7 +885,9 @@ private fun RouteContent(
                     actions.push(ShellRoute.Form(patientId, null, currentInstant().toEpochMilliseconds(), icd))
                 },
                 onBook = { slot, patient ->
-                    actions.push(ShellRoute.Booking(slot, currentInstant().toEpochMilliseconds(), patient))
+                    actions.push(
+                        ShellRoute.Booking(slot, currentInstant().toEpochMilliseconds(), patient, followUp = true),
+                    )
                 },
                 video = route.kind == shifa.doctor.data.model.VisitKind.Video,
             )

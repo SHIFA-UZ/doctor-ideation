@@ -13,11 +13,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +49,7 @@ import shifa.doctor.generated.resources.ic_pill_16
 import shifa.doctor.generated.resources.ic_x_16
 import shifa.doctor.generated.resources.img_avatar_fallback
 import shifa.doctor.ui.theme.ShifaColors
+import shifa.doctor.ui.theme.ShifaLineHeight
 import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaShadow
 import shifa.doctor.ui.theme.ShifaSize
@@ -121,7 +127,8 @@ fun ShifaStatusDisc(
 
 /**
  * `.sh-press--listrow`: a settings or list row inside a grouped section, at least 44 tall, a hairline below.
- * [trailing] replaces the chevron (a switch, a value).
+ * [trailing] replaces the chevron (a value). [checked] makes it a switch row: the switch replaces the chevron and the
+ * whole row is the switch, read out with its title and subtitle (a bare switch had no name for screen readers).
  */
 @Composable
 fun ShifaSettingsItem(
@@ -134,6 +141,7 @@ fun ShifaSettingsItem(
     selected: Boolean = false,
     divider: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    checked: Boolean? = null,
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(
@@ -141,8 +149,14 @@ fun ShifaSettingsItem(
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = ShifaSize.Touch)
                 .background(if (selected) ShifaColors.Bg.Selected else Color.Transparent)
-                .pointerHoverIcon(PointerIcon.Hand).clickable(role = Role.Button, onClick = onClick)
-                .padding(vertical = ShifaSpacing.Inset.Xs),
+                .pointerHoverIcon(PointerIcon.Hand)
+                .then(
+                    if (checked != null) {
+                        Modifier.toggleable(checked, role = Role.Switch, onValueChange = { onClick() })
+                    } else {
+                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                    },
+                ).padding(vertical = ShifaSpacing.Inset.Xs),
             horizontalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -150,9 +164,14 @@ fun ShifaSettingsItem(
             icon?.let { Icon(painterResource(it), null, tint = tint) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S2)) {
                 CardTitle(title, color = if (destructive) ShifaColors.Text.Error else ShifaColors.Text.Primary)
-                subtitle?.let { CardBody(it, ShifaColors.Text.Secondary) }
+                // Two lines: a hint ("…for support. No patient data.") must not lose its end.
+                subtitle?.let { CardBody(it, ShifaColors.Text.Secondary, maxLines = 2) }
             }
-            if (trailing != null) trailing() else Chevron()
+            when {
+                trailing != null -> trailing()
+                checked != null -> ShifaSwitch(checked, null)
+                else -> Chevron()
+            }
         }
         if (divider) HorizontalDivider(thickness = ShifaSize.S1, color = ShifaColors.Bg.Canvas)
     }
@@ -302,7 +321,21 @@ internal fun CardBody(
     text: String,
     color: Color = ShifaColors.Text.Primary,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
-) = Text(text, Modifier.lineBox(style), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    maxLines: Int = 1,
+) {
+    // The design's 12/12 body box suits one line; text that wraps gets 16 between its lines, so they don't touch.
+    var wrapped by remember(text) { mutableStateOf(false) }
+    val box = if (wrapped) style.copy(lineHeight = ShifaLineHeight.L16) else style
+    Text(
+        text,
+        Modifier.lineBox(box),
+        style = box,
+        color = color,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { if (it.lineCount > 1) wrapped = true },
+    )
+}
 
 @Composable
 internal fun MetaRow(

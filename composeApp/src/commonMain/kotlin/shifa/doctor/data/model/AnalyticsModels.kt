@@ -65,8 +65,8 @@ data class AnalyticsRange(
     val days: Int get() = start.daysUntil(end) + 1
 
     /**
-     * The trend's `days` (1–90): the backend answers the last N days ending today, so a past range shows the days
-     * before today, not the range (BE-19 asks for `from/to`).
+     * The trend's `days` (1–90), sent with the range's `from`/`to`: a backend without them answers the last N days
+     * ending today, so a past range shows the days before today there, not the range.
      */
     val trendDays: Int get() = days.coerceIn(1, MAX_TREND_DAYS)
 

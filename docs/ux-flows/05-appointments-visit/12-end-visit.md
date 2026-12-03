@@ -13,7 +13,7 @@
 Close the visit: push everything that was done (plan ticks, payment, notes) to the server, mark the appointment COMPLETED, produce the visit summary document for the patient's file, and return the doctor to their day. Once per visit; it must be fast, impossible to double-run, and never leave a completed visit without its document.
 
 ## 2. Entry points
-- Footer *End Appointment* (destructive primary) on 04/11. In the video call the room is left first.
+- Footer *End Appointment* (teal primary; only the sheet's confirm is destructive) on 04/11. In the video call the room is left first.
 - Target: *Leave and end visit* from the video leave sheet (11).
 - Arrives with the full screen state: mode, SOAP/free text, dental lines, pending plan ticks, typed payment, before/after photos, awaiting-scribe flag, linked plan, signature state.
 
@@ -94,7 +94,7 @@ sequenceDiagram
 - Double tap End → one run (flag); the sheet's confirm button disables on first tap.
 - Slow network (>3 s) on complete → progress dialog stays; no timeout today — target 30 s per request then "Still working… / Cancel" (cancel only before step 3; after step 3 the visit is completed and only the summary can be retried).
 - App killed between step 3 and 7 → visit COMPLETED, no document; on next open the details show "Summary pending". Target: persist a "summary job" locally and retry on launch.
-- Scribe never finishes → after 120 s continue; summary lacks the AI block; later AI note is only visible in details "Appointment Notes" tab and never in the PDF (needs backend regeneration — PDF-01).
+- Scribe never finishes → after 120 s continue; summary lacks the AI block; later AI note is only visible in details "Appointment Notes" tab and never in the PDF (needs backend regeneration — PDF-01). The sheet leaves "Waiting for AI notes" unticked and says "AI notes weren't ready, so they aren't in this summary. They will appear in the visit's notes." (also the return notice; 2026-12-03).
 - Scribe still processing and nothing else typed → "Appointment ended. AI documentation will appear shortly." and no PDF at all.
 - Plan tick fails because a line was cancelled → stop with the plan banner; the doctor unticks and ends again — payment not yet posted (good ordering).
 - Payment posted, complete fails → payment recorded, visit open; second End skips payment (flag) — but only within the same screen session (09 §8).

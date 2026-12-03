@@ -1004,7 +1004,9 @@ class DemoBackend(
                         path.endsWith("/notify-payment-reminder") ||
                         // BE-10: a cancel with a reason, a visit marked as missed.
                         path.endsWith("/cancel") ||
-                        path.endsWith("/no-show")
+                        path.endsWith("/no-show") ||
+                        // UIT B64: an in-person visit started on opening.
+                        path.endsWith("/start")
                 ) -> Reply(HttpStatusCode.OK, "")
             // The schedule (SCHED-1) in memory: rules per location, validity periods, date-specific hours.
             get && path == Endpoints.SCHEDULE_RULES ->
@@ -2141,8 +2143,8 @@ internal fun demoColleagueCalendar(day: String?): JsonArray {
 }
 
 private const val DEMO_DOCUMENTS =
-    """[{"id":901,"title":"Complete blood count","date":"2026-10-22","url":"demo","canView":true,"creatorLabel":"Demo Doctor",
-    "creatorType":"DOCTOR","category":"BLOOD_TEST","isSharedWithTeam":true,"uploadedByPatient":false,"appointmentId":101},
+    """[{"id":901,"title":"Complete blood count","date":"2026-10-22","url":"demo","canView":true,"creatorLabel":"Dilnoza Rahimova",
+    "creatorType":"PATIENT","category":"BLOOD_TEST","isSharedWithTeam":true,"uploadedByPatient":true,"appointmentId":101},
     {"id":902,"title":"ECG","date":"2026-09-29","url":null,"canView":false,"creatorLabel":"Demo Patient",
     "creatorType":"PATIENT","category":"ECG","isSharedWithTeam":false,"uploadedByPatient":true,"appointmentId":null}]"""
 

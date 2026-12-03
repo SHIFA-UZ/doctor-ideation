@@ -105,14 +105,18 @@ Built 2026-11-04. Flows `04/01-calendar-tab.md`, `04/02-day-agenda-item.md`, `04
 - **Filter** sheet: Appointments, Free slots, Blocked on a draft that Apply commits (dismissing drops it); the button
   turns primary while a filter is on. A Refresh button forces the day.
 - **Timezone mismatch** (04/03): shown while the phone's offset differs from the practice zone's now and the doctor
-  hasn't dismissed it this session; the text names the practice zone and a second line shows both zones with offsets.
+  hasn't dismissed it this session; one short sentence (flow 04/03 §11, UIT B143) and a second line naming both zones
+  with offsets.
   Not shown when the practice zone is missing.
 - **Data and refresh:** the screen observes the shared calendar cache and the profile's zone (when it arrives or
   changes, "today" follows unless another day was picked, and the cache is read again); it reads the selected day on open, on selecting a day, and on every return to the app (`ON_RESUME`,
   within the 60 s throttle), and prefetches the shown month for the shading. Changes made elsewhere arrive through the
   shared cache.
 - **Not built:** the "Update schedule" / "Day off" card (SCHED), Block time in the header (CAL-8), pull-to-refresh (the
-  resume read covers it), a "Today" button, push and quick-book intents (CAL-9).
+  resume read covers it), push and quick-book intents (CAL-9).
+- **Today (phone, UIT B27, 2026-12-03):** a compact "Today" first in the header's actions while the selected day or
+  the month shown is not today's (board DaCalendar `notToday`); wide panes keep theirs in `CalendarNav`. "Show
+  details" shows only when rows are listed, not above "Hidden by filters" (UIT B144). Screenshot `Calendar_awayFiltered`.
 - **Verified on the emulator against dev (2026-11-04):** today's 16 free slots at Shifa Dev Clinic, the month, and the
   mismatch banner (emulator on Berlin time).
 - **Tests:** `CalendarViewModelTest` (6: practice today with the day and month read, filters and "hidden", failure with
@@ -130,8 +134,11 @@ for its buttons), not a sheet.
   (`PUT /appointments/{id}/change {startAt, slotMinutes}`, used for both a move and a new length) and `remindPayment`
   (`POST /appointments/{id}/notify-payment-reminder`); all three checked against dev's OpenAPI. Every status is checked
   (Flutter didn't). `AppointmentRules.kt`: `ctaFor` (the 04/05 §4 table: Completed → Open Summary, In progress →
-  Continue, cancelled → none, video from 5 minutes before until 1 hour after the end, in-person until the end of the
-  practice day), `changeable`, `durationOptions` (shorter by the grain: the GCD of the free-slot lengths at its location,
+  Continue, cancelled → none, video from 5 minutes before until 1 hour after the end, in-person from 30 minutes before (UIT B71, the
+  owner's call 2026-12-03; "You can start 30 minutes before the appointment." until then, the same `startOpensAt` as
+  Home) until the end of the practice day; two differences from Home remain: Home offers Start only for a visit today
+  and never for a REQUESTED one, while the panel's Start also covers a visit just after midnight seen before it and a
+  requested visit, which opens the workspace without starting it), `changeable`, `durationOptions` (shorter by the grain: the GCD of the free-slot lengths at its location,
   5–240, never under 5 minutes; longer by chaining the free slots right after it at the same location), and `fits` (a
   slot can take the move only when free slots chained without a gap cover the visit's whole length).
 - **Panel** (`ui/calendar/AppointmentPanel.kt`): patient and time with status and payment chips (video, or an in-person visit with a payment: SVC-03); Date and Time →
@@ -316,3 +323,20 @@ Built 2026-11-07 (backend branch `feature/doctor-app-second-round`). Board DaVis
   visit can't be marked as missed now."
 - **Tests:** `AppointmentPanelViewModelTest` (reason body, plain delete, no-show body), `AppointmentRulesTest` (window,
   video flag); screenshot `Calendar_appointmentPanelLate`.
+
+## UI test fixes (2026-12-03, branch `fix/uit-web-calendar-schedule-strings`)
+
+- **Status chips (B90):** `status()` follows the board DaApp tones (requested info, confirmed brand, in progress solid,
+  completed muted, cancelled error, no-show warning); flow 04/02 §3's colour table is marked superseded. Payment chips
+  say "No payment needed" / "Payment pending" / "Payment failed" (B158). The compact agenda row lists status and
+  payment before the place and may wrap once, so a long place or locale cuts the place, never a state.
+- **Block time (B24, B142):** Day and Hours both name the blocked day; the notify hint shows only with "Cancel
+  overlapping"; the button turns red with "Block time and cancel {n} appointments" when it will cancel (flow 04/09
+  target; English reworded from "Block {n} appointments and time", the order Russian and Uzbek already use).
+- **Adjust duration (B65):** a visit without a location (video) chains the free slots of the location that starts at
+  its end. Ceiling: a different location after it still gets the backend's 400.
+- **Formats (B97, B98):** `displayTimeRange` ("09:00–09:30", tight en dash) for every time range; chart axes day first
+  (`displayDayMonth`). Date styles are unchanged (design decision).
+- **Strings (B141–B161):** sentence case for clashing labels, real plurals instead of "(s)", the short timezone notice
+  (screenshot `Calendar_mismatch`), Russian short months in genitive, no emoji in strings (StringsTest).
+

@@ -75,7 +75,8 @@ actual fun rememberImagePickerLauncher(onPicked: (PickedImage?) -> Unit): () -> 
                     if (provider == null) return picked(null)
                     provider.loadDataRepresentationForTypeIdentifier("public.image") { data, _ ->
                         val jpeg = data?.downsampled()?.prepared()
-                        dispatch_async(dispatch_get_main_queue()) { picked(jpeg?.let { PickedImage("photo.jpg", it) }) }
+                        val name = jpegName(provider.suggestedName)
+                        dispatch_async(dispatch_get_main_queue()) { picked(jpeg?.let { PickedImage(name, it) }) }
                     }
                 }
             }
@@ -108,7 +109,7 @@ actual fun rememberCameraLauncher(
                 ) {
                     val image = didFinishPickingMediaWithInfo[UIImagePickerControllerOriginalImage] as? UIImage
                     val jpeg = image?.prepared()
-                    picker.dismissViewControllerAnimated(true) { taken(jpeg?.let { PickedImage("photo.jpg", it) }) }
+                    picker.dismissViewControllerAnimated(true) { taken(jpeg?.let { PickedImage(jpegName(), it) }) }
                 }
 
                 override fun imagePickerControllerDidCancel(picker: UIImagePickerController) {

@@ -66,12 +66,16 @@ internal fun ReportsContent(
 ) = Column(Modifier.fillMaxSize().background(ShifaColors.Bg.Canvas)) {
     if (onBack != null) ShifaSubHeader(tr(Res.string.navReports), Modifier.statusBarsPadding(), onBack = onBack)
     // Each block shows its own loading; the pull only starts the reads again.
-    PullToRefreshBox(false, onRefresh, Modifier.weight(1f)) {
+    // As a tab root the status-bar inset sits outside the scroll, so cards stop at its edge (UIT B148).
+    PullToRefreshBox(
+        false,
+        onRefresh,
+        Modifier.weight(1f).then(if (onBack == null) Modifier.statusBarsPadding() else Modifier),
+    ) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .then(if (onBack == null) Modifier.statusBarsPadding() else Modifier)
                 // As a tab root, clear of the floating tab bar (like the other tab roots).
                 .padding(
                     start = ShifaSpacing.Inset.Md,

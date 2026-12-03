@@ -19,6 +19,12 @@ class CalendarScreenshotTest {
     fun day() = captureRoboImage("screenshots/Calendar_day.png") { CalendarDayPreview() }
 
     @Test
+    fun awayFiltered() = captureRoboImage("screenshots/Calendar_awayFiltered.png") { CalendarAwayFilteredPreview() }
+
+    @Test
+    fun mismatch() = captureRoboImage("screenshots/Calendar_mismatch.png") { CalendarMismatchPreview() }
+
+    @Test
     fun colleague() = captureRoboImage("screenshots/Calendar_colleague.png") { ClinicDoctorSchedulePreview() }
 
     @Test
@@ -32,6 +38,10 @@ class CalendarScreenshotTest {
     fun appointmentPanel() = captureRoboImage("screenshots/Calendar_appointmentPanel.png") { AppointmentPanelPreview() }
 
     @Test
+    fun appointmentPanelTooEarly() =
+        captureRoboImage("screenshots/Calendar_appointmentPanelTooEarly.png") { AppointmentPanelTooEarlyPreview() }
+
+    @Test
     fun appointmentPanelCompleted() =
         captureRoboImage("screenshots/Calendar_appointmentPanelCompleted.png") { AppointmentPanelCompletedPreview() }
 
@@ -43,6 +53,9 @@ class CalendarScreenshotTest {
 
     @Test
     fun blockTime() = captureRoboImage("screenshots/Calendar_blockTime.png") { BlockTimePreview() }
+
+    @Test
+    fun blockTimeOne() = captureRoboImage("screenshots/Calendar_blockTimeOne.png") { BlockTimeOnePreview() }
 
     @Test
     fun blockPanel() = captureRoboImage("screenshots/Calendar_blockPanel.png") { BlockPanelPreview() }

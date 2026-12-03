@@ -78,6 +78,24 @@ class VisitNotesTest {
     }
 
     @Test
+    fun `a saved SOAP note reads back into its fields, so editing one doesn't double its heading`() {
+        notes = """[{"id":1,"body":"S:\nPain\n\nA:\nCaries\nDeep\n\nCalm","source":"MANUAL"}]"""
+        val classToTest = opened()
+        val text = classToTest.state.value.text
+        assertThat(text).isEqualTo(SoapNotes(subjective = "Pain", assessment = "Caries\nDeep\n\nCalm"))
+        assertThat(text.body(classToTest.labels)).isEqualTo("S:\nPain\n\nA:\nCaries\nDeep\n\nCalm")
+        classToTest.edit { it.copy(subjective = "Pain, worse at night") }
+        assertThat(runBlocking { classToTest.flush() }).isTrue()
+        assertThat(puts().single()).isEqualTo(
+            """PUT appointments/7/consultation-notes {"body":"S:\nPain, worse at night\n\nA:\nCaries\nDeep\n\nCalm"}""",
+        )
+        // Text before the first label is the free notes; no label at all (another language) stays free notes.
+        assertThat(SoapNotes.parse("Intro\n\nP:\nReview", classToTest.labels))
+            .isEqualTo(SoapNotes(plan = "Review", free = "Intro"))
+        assertThat(SoapNotes.parse("Жалобы\nБоль", classToTest.labels)).isEqualTo(SoapNotes(free = "Жалобы\nБоль"))
+    }
+
+    @Test
     fun `edits are saved once, 2 s after the last, as one body with the SOAP labels`() {
         notes = "[]"
         val classToTest = opened()

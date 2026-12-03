@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.text.style.TextAlign
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -193,7 +192,7 @@ private fun BarIcon(
 enum class ShifaChatBubbleType { Received, Sent }
 
 /**
- * Figma chat-bubble, type = received / sent. Sent aligns end, received start.
+ * Figma chat-bubble, type = received / sent. A sent bubble sits at the end, a received one at the start.
  * Not in Figma: [time], when it was sent, under the bubble (on every bubble type).
  */
 @Composable
@@ -203,7 +202,7 @@ fun ShifaChatBubble(
     modifier: Modifier = Modifier,
     time: String? = null,
 ) = Bubble(type, modifier, time) {
-    BubbleText(text, if (type == ShifaChatBubbleType.Sent) TextAlign.End else TextAlign.Start)
+    BubbleText(text)
 }
 
 /**
@@ -220,7 +219,7 @@ fun ShifaChatImageBubble(
 ) = Bubble(if (received) ShifaChatBubbleType.Received else ShifaChatBubbleType.Sent, modifier, time) {
     Column(verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Sm)) {
         Box(Modifier.clip(ShifaRadius.Sm)) { image() }
-        caption?.let { BubbleText(it, if (received) TextAlign.Start else TextAlign.End) }
+        caption?.let { BubbleText(it) }
     }
 }
 
@@ -239,7 +238,7 @@ fun ShifaChatReplyBubble(
     onShare: (() -> Unit)? = null,
 ) = ReplyBox(modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Sm)) {
-        BubbleText(text, TextAlign.Start)
+        BubbleText(text)
         time?.let { Text(it, style = ShifaTextStyles.caption(), color = ShifaColors.Text.Tertiary) }
         if (onCopy != null || onRegenerate != null || onShare != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(ShifaSpacing.Inset.Md)) {
@@ -349,13 +348,11 @@ fun ShifaChatVoiceBubble(
 /** m:ss. */
 internal fun clock(seconds: Int) = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 
+// Start-aligned in every bubble (UIT B129): only the bubble sits at the end, not each wrapped line.
 @Composable
-private fun BubbleText(
-    text: String,
-    align: TextAlign,
-) {
+private fun BubbleText(text: String) {
     val style = ShifaTextStyles.chatBubble()
-    Text(text, Modifier.lineBox(style), style = style, color = ShifaColors.Text.Primary, textAlign = align)
+    Text(text, Modifier.lineBox(style), style = style, color = ShifaColors.Text.Primary)
 }
 
 // Figma: the corner at the sender's side is square.

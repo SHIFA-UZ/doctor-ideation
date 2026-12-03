@@ -25,6 +25,9 @@ data class Page<T>(
 /** The doctor's view of a patient's status (`clinicalStatus`); anything new reads as [Unknown], never a crash. */
 enum class PatientStatus { Active, AtRisk, FollowUp, Unknown }
 
+/** A patient id as the app shows it everywhere: "P-00018" (06 §1.3); never the raw number. */
+fun patientDisplayId(id: Long): String = "P-" + id.toString().padStart(5, '0')
+
 /**
  * A patient (`/patients`, 06 §8), read leniently: `phones[]` falls back to `phone`, SMS hours are 1 or 24, an unknown
  * status is [PatientStatus.Unknown]. Display id, age and status live here only (Flutter had three helper files).
@@ -61,7 +64,7 @@ data class Patient(
     val followUpRequired: Boolean = false,
 ) {
     /** "P-00018" (06 §1.3). */
-    val displayId: String get() = "P-" + id.toString().padStart(5, '0')
+    val displayId: String get() = patientDisplayId(id)
 
     val status: PatientStatus
         get() =

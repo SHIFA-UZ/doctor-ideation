@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
@@ -71,6 +72,7 @@ import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
+import shifa.doctor.ui.widgets.LocalCardOnSurface
 import shifa.doctor.ui.widgets.ShifaButtonSize
 import shifa.doctor.ui.widgets.ShifaChip
 import shifa.doctor.ui.widgets.ShifaInputField
@@ -373,9 +375,17 @@ data class ClinicalPanelActions(
 )
 
 /** The engine's card in the 025-2 editor. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ClinicalPanel(
+    state: ClinicalPanelUiState,
+    locale: String,
+    actions: ClinicalPanelActions,
+) = CompositionLocalProvider(LocalCardOnSurface provides true) { ClinicalPanelCard(state, locale, actions) }
+
+// A white card: its chips take the canvas fill (`.sh-on-surface`).
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ClinicalPanelCard(
     state: ClinicalPanelUiState,
     locale: String,
     actions: ClinicalPanelActions,

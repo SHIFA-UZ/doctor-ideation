@@ -19,6 +19,23 @@ class VisitScreenshotTest {
     fun form0252() = captureRoboImage("screenshots/Visit_form0252.png") { VisitForm0252Preview() }
 
     @Test
+    @Config(qualifiers = "w402dp-h1600dp-xhdpi")
+    fun completed() = captureRoboImage("screenshots/Visit_completed.png") { VisitCompletedPreview() }
+
+    @Test
+    @Config(qualifiers = "w402dp-h1600dp-xhdpi")
+    fun completedDental() = captureRoboImage("screenshots/Visit_completedDental.png") { VisitCompletedDentalPreview() }
+
+    @Test
+    fun banner() = captureRoboImage("screenshots/Visit_banner.png") { VisitBannerPreview() }
+
+    @Test
+    fun focus() = captureRoboImage("screenshots/Visit_focus.png") { VisitFocusPreview() }
+
+    @Test
+    fun notesMenu() = captureRoboImage("screenshots/Visit_notesMenu.png") { NotesMenuPreview() }
+
+    @Test
     fun staff() = captureRoboImage("screenshots/Visit_staff.png") { VisitStaffPreview() }
 
     @Test

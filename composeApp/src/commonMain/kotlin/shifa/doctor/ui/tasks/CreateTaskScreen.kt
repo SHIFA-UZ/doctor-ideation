@@ -111,6 +111,7 @@ import shifa.doctor.generated.resources.timesPerDay
 import shifa.doctor.generated.resources.useEndDate
 import shifa.doctor.ui.calendar.FieldLabel
 import shifa.doctor.ui.calendar.MonthPicker
+import shifa.doctor.ui.patients.Choice
 import shifa.doctor.ui.patients.PatientPickerSheet
 import shifa.doctor.ui.patients.matching
 import shifa.doctor.ui.profile.ProfileSheet
@@ -124,7 +125,6 @@ import shifa.doctor.ui.widgets.DialogTone
 import shifa.doctor.ui.widgets.PressVariant
 import shifa.doctor.ui.widgets.SegmentedTabs
 import shifa.doctor.ui.widgets.ShifaDialogSheet
-import shifa.doctor.ui.widgets.ShifaDropdown
 import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
 import shifa.doctor.ui.widgets.ShifaInputField
@@ -360,14 +360,14 @@ private fun What(
     )
     Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S10)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
-            FieldLabel("${tr(Res.string.category)} *")
-            Choice(TaskCategory.entries.map { tr(it.label) }, f.category.ordinal) { i ->
+            val categories = TaskCategory.entries.map { tr(it.label) }
+            Choice("${tr(Res.string.category)} *", categories, f.category.ordinal, true) { i ->
                 actions.edit { it.copy(category = TaskCategory.entries[i]) }
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
-            FieldLabel("${tr(Res.string.inputType)} *")
-            Choice(TaskInputType.entries.map { tr(it.label) }, f.inputType.ordinal) { i ->
+            val types = TaskInputType.entries.map { tr(it.label) }
+            Choice("${tr(Res.string.inputType)} *", types, f.inputType.ordinal, true) { i ->
                 actions.edit { it.copy(inputType = TaskInputType.entries[i]) }
             }
         }
@@ -381,32 +381,9 @@ private fun What(
     )
 }
 
-/** A dropdown that keeps its own open state. */
-@Composable
-private fun Choice(
-    options: List<String>,
-    selected: Int,
-    modifier: Modifier = Modifier,
-    onSelect: (Int) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    ShifaDropdown(
-        options[selected],
-        options,
-        options[selected],
-        { i ->
-            open = false
-            onSelect(i)
-        },
-        open,
-        { open = it },
-        modifier.fillMaxWidth(),
-    )
-}
-
 /**
  * A time to the minute (07 §3.3: Flutter's time picker; a template's 07:10 stays 07:10): the field, and a sheet with the
- * keyboard time entry, 24-hour.
+ * keyboard time entry, 24-hour. With [caption] the field shows [label] above the time, as the dropdowns beside it do.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -414,6 +391,7 @@ private fun TimeField(
     time: LocalTime,
     label: String,
     modifier: Modifier = Modifier,
+    caption: Boolean = false,
     onSelect: (LocalTime) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -428,12 +406,10 @@ private fun TimeField(
         horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            displayTime(time),
-            Modifier.weight(1f),
-            style = ShifaTextStyles.inputText(),
-            color = ShifaColors.Text.Primary,
-        )
+        Column(Modifier.weight(1f)) {
+            if (caption) Text(label, style = ShifaTextStyles.caption(), color = ShifaColors.Text.Tertiary)
+            Text(displayTime(time), style = ShifaTextStyles.inputText(), color = ShifaColors.Text.Primary)
+        }
         Icon(painterResource(Res.drawable.ic_clock_16), null, tint = ShifaColors.Icon.Secondary)
     }
     if (open) {
@@ -484,27 +460,29 @@ private fun Schedule(
     if (f.mode == ScheduleMode.Even) {
         Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S10)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
-                FieldLabel(tr(Res.string.timesPerDay))
                 Choice(
+                    tr(Res.string.timesPerDay),
                     (1..MAX_TIMES_PER_DAY).map {
                         it.toString()
                     },
                     f.timesPerDay - 1,
+                    true,
                 ) { i -> actions.edit { it.copy(timesPerDay = i + 1) } }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
-                FieldLabel(tr(Res.string.startTime))
-                TimeField(f.startTime, tr(Res.string.startTime)) { t -> actions.edit { it.copy(startTime = t) } }
+                TimeField(f.startTime, tr(Res.string.startTime), caption = true) { t ->
+                    actions.edit { it.copy(startTime = t) }
+                }
             }
         }
         if (f.timesPerDay >= 2) {
-            FieldLabel(tr(Res.string.intervalBetweenTasks))
             val labels =
                 TASK_INTERVALS.map {
                         h ->
                     if (h == 1) tr(Res.string.every1Hour) else tr(Res.string.everyNHours, h)
                 }
-            Choice(labels, TASK_INTERVALS.indexOf(f.intervalHours).coerceAtLeast(0)) { i ->
+            val interval = TASK_INTERVALS.indexOf(f.intervalHours).coerceAtLeast(0)
+            Choice(tr(Res.string.intervalBetweenTasks), labels, interval, true) { i ->
                 actions.edit { it.copy(intervalHours = TASK_INTERVALS[i]) }
             }
             state.intervalAdjustedTo?.let {
@@ -534,7 +512,7 @@ private fun Schedule(
             )
             if (clipped > 0) {
                 Text(
-                    tr(Res.string.slotsPreviewClipped, clipped),
+                    trPlural(Res.plurals.slotsPreviewClipped, clipped, clipped.toString()),
                     style = ShifaTextStyles.metaSmall(),
                     color = ShifaColors.Text.WarningStrong,
                 )

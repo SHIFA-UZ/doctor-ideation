@@ -493,14 +493,15 @@ fun BillingContent(
         enabled = enabled,
         keyboardOptions = KeyboardOptions(capitalization = caps, keyboardType = type, imeAction = ImeAction.Next),
     )
-    // Save sits in the card (only this card is a form), so the header has no check.
+    // The invoicing details are saved from the form's bar (UIT B23: no second Save in the card).
     ProfileForm(
         tr(Res.string.subscriptionAndBilling),
         actions.back,
-        onSave = null,
+        onSave = if (state.dirty && !state.saving) actions.save else null,
         askDiscard = state.askDiscard,
         onDiscard = actions.discard,
         onKeep = { actions.ui { it.copy(askDiscard = false) } },
+        saving = state.saving,
     ) {
         codeBanner(state.banner) { actions.ui { it.copy(banner = null) } }?.invoke()
         // Shown once the plan is known (D-03: never guess).
@@ -536,13 +537,6 @@ fun BillingContent(
                     caps = KeyboardCapitalization.Characters,
                 )
                 Field(f.taxId, Res.string.taxIdVatId, { f.copy(taxId = it) }, caps = KeyboardCapitalization.Characters)
-                ShifaPrimaryButton(
-                    tr(Res.string.save),
-                    actions.save,
-                    Modifier.fillMaxWidth(),
-                    enabled = state.dirty,
-                    loading = state.saving,
-                )
             }
         }
     }

@@ -51,13 +51,12 @@ object AuthEvents {
 
     /**
      * A sign-in or reset code went out. [mode]: `sign_in` / `reset` / `sms_sign_in` (as the `email_code` screen's
-     * mode). [isResend]: from the code screen. [isEmailFallback]: an SMS sign-in code went to the e-mail instead.
+     * mode). [isResend]: from the code screen.
      */
     data class AuthCodeSent(
         val mode: String,
         val isResend: Boolean,
-        val isEmailFallback: Boolean,
-    ) : TrackEvent("auth_code_sent", "mode" to mode, "is_resend" to isResend, "is_email_fallback" to isEmailFallback)
+    ) : TrackEvent("auth_code_sent", "mode" to mode, "is_resend" to isResend)
 
     /**
      * [mode], [isResend] as in [AuthCodeSent]. [reason]: `invalid_input` / `no_account` / `sms_unavailable` / a
