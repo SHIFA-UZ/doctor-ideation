@@ -2491,7 +2491,7 @@
   "upcomingVisit": "Upcoming visit",
   "visitRequested": "Visit requested",
   "visitInProgress": "Visit in progress",
-  "activityHint": "Visits, documents and forms will appear here.",
+  "activityHint": "Visits will appear here.",
   "appointmentsLoadFailed": "Couldn't load the appointments.",
   "upcoming": "Upcoming",
   "visitOther": "Visit",

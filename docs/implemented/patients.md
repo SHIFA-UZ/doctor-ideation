@@ -193,7 +193,8 @@ Activity (month groups), Overview's Recent activity.
   Call, the location's name, or In Clinic), the calendar's status pill (every status, NO_SHOW too; an unknown one as
   sent). Empty: "No appointments with you yet." Rows aren't tappable yet: the appointment panel needs a calendar
   entry, and the visit details screen comes with folder 05 (APPT tickets).
-- **Activity tab and Recent activity** (latest six, "View full history"): visits as events (Visit completed /
+- **Activity tab and Recent activity** (latest six, "View full history"; the empty hint promises visits only, "Visits
+  will appear here.", until documents and forms join the feed: UIT B48, 2026-12-03): visits as events (Visit completed /
   cancelled / No-show / in progress / requested / Upcoming visit, the board's tints), Today / Yesterday / the date,
   grouped by month in the tab; upcoming visits (ahead and still booked: confirmed, requested, awaiting payment, in
   progress) aren't history: apart under "Upcoming" (soonest first) in

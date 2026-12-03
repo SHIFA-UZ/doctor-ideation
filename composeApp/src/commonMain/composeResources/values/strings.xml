@@ -37,7 +37,7 @@
     <string name="activeTasks">Active tasks</string>
     <string name="activeTokens">Active Tokens</string>
     <string name="activityDocumentUploaded">Document uploaded</string>
-    <string name="activityHint">Visits, documents and forms will appear here.</string>
+    <string name="activityHint">Visits will appear here.</string>
     <string name="activityLabResult">Lab result uploaded</string>
     <string name="activityPrescription">Prescription issued</string>
     <string name="activityTab">Activity</string>

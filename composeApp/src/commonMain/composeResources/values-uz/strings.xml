@@ -37,7 +37,7 @@
     <string name="activeTasks">Faol vazifalar</string>
     <string name="activeTokens">Faol tokenlar</string>
     <string name="activityDocumentUploaded">Hujjat yuklandi</string>
-    <string name="activityHint">Tashriflar, hujjatlar va shakllar shu yerda ko'rinadi.</string>
+    <string name="activityHint">Tashriflar shu yerda ko'rinadi.</string>
     <string name="activityLabResult">Laboratoriya natijasi yuklandi</string>
     <string name="activityPrescription">Retsept berildi</string>
     <string name="activityTab">Faoliyat</string>

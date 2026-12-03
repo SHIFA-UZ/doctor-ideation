@@ -37,7 +37,7 @@
     <string name="activeTasks">Активные задачи</string>
     <string name="activeTokens">Активные токены</string>
     <string name="activityDocumentUploaded">Документ загружен</string>
-    <string name="activityHint">Здесь появятся визиты, документы и формы.</string>
+    <string name="activityHint">Здесь появятся визиты.</string>
     <string name="activityLabResult">Результат анализа загружен</string>
     <string name="activityPrescription">Выписан рецепт</string>
     <string name="activityTab">Активность</string>

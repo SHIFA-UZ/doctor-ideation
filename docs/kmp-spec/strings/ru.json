@@ -2491,7 +2491,7 @@
   "upcomingVisit": "Предстоящий визит",
   "visitRequested": "Запрошен визит",
   "visitInProgress": "Визит идёт",
-  "activityHint": "Здесь появятся визиты, документы и формы.",
+  "activityHint": "Здесь появятся визиты.",
   "appointmentsLoadFailed": "Не удалось загрузить записи.",
   "upcoming": "Предстоящие",
   "visitOther": "Визит",
