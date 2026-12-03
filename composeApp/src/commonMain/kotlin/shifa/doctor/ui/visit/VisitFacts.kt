@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -78,6 +79,7 @@ import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaTextStyles
+import shifa.doctor.ui.widgets.LocalCardOnSurface
 import shifa.doctor.ui.widgets.ShifaChip
 import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
@@ -415,9 +417,12 @@ private fun FactRow(
             Text(it, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Warning)
         }
     } else if (editable) {
-        Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
-            ShifaChip(tr(Res.string.intelKeep), !rejected, { if (rejected) onToggle() })
-            ShifaChip(tr(Res.string.intelReject), rejected, { if (!rejected) onToggle() })
+        // A rejected row is white: its chips take the canvas fill.
+        CompositionLocalProvider(LocalCardOnSurface provides rejected) {
+            Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
+                ShifaChip(tr(Res.string.intelKeep), !rejected, { if (rejected) onToggle() })
+                ShifaChip(tr(Res.string.intelReject), rejected, { if (!rejected) onToggle() })
+            }
         }
     }
 }

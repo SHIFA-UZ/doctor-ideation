@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +96,7 @@ import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
+import shifa.doctor.ui.widgets.LocalCardOnSurface
 import shifa.doctor.ui.widgets.ShifaBanner
 import shifa.doctor.ui.widgets.ShifaBannerType
 import shifa.doctor.ui.widgets.ShifaChip
@@ -570,18 +572,21 @@ private fun Form(
     }
     ShifaSection(tr(Res.string.place)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
-                // Locked while the request runs: it already carries the values shown.
-                ShifaChip(
-                    tr(Res.string.clinicAddress),
-                    !state.video,
-                    { if (!state.saving) actions.ui { it.copy(video = false) } },
-                )
-                ShifaChip(
-                    tr(Res.string.videoCall),
-                    state.video,
-                    { if (!state.saving) actions.ui { it.copy(video = true) } },
-                )
+            // A white section: the chips take the canvas fill.
+            CompositionLocalProvider(LocalCardOnSurface provides true) {
+                Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
+                    // Locked while the request runs: it already carries the values shown.
+                    ShifaChip(
+                        tr(Res.string.clinicAddress),
+                        !state.video,
+                        { if (!state.saving) actions.ui { it.copy(video = false) } },
+                    )
+                    ShifaChip(
+                        tr(Res.string.videoCall),
+                        state.video,
+                        { if (!state.saving) actions.ui { it.copy(video = true) } },
+                    )
+                }
             }
             Text(
                 tr(if (state.video) Res.string.willBeBookedAsVideoCall else Res.string.willBeBookedAtClinic),
