@@ -461,6 +461,7 @@ class AppointmentPanelViewModel(
                         val notes = docs.filter { d -> d.kind == DocumentCategory.APPOINTMENT_NOTE }
                         val found =
                             notes.firstOrNull { d -> d.appointmentId == s.appointment.appointmentId }
+                                // ponytail: an older summary (no id) by day only; two visits that day may open the other's.
                                 ?: notes.firstOrNull { d -> d.appointmentId == null && d.day == day }
                         it.copy(
                             busy = false,
