@@ -77,6 +77,7 @@ import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.LocalWideLayout
 import shifa.doctor.ui.widgets.OptionItem
 import shifa.doctor.ui.widgets.PressVariant
+import shifa.doctor.ui.widgets.ScrollToTopOnReselect
 import shifa.doctor.ui.widgets.ShifaAvatar
 import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
@@ -152,6 +153,7 @@ internal fun ChatListContent(
     selectedId: Long? = null,
     listState: LazyListState = rememberLazyListState(),
 ) = Column(Modifier.fillMaxSize().background(ShifaColors.Bg.Canvas).statusBarsPadding()) {
+    ScrollToTopOnReselect { listState.animateScrollToItem(0) }
     Column(
         Modifier.padding(horizontal = ShifaSpacing.Inset.Md).padding(top = ShifaSize.S16, bottom = ShifaSize.S12),
         verticalArrangement = Arrangement.spacedBy(ShifaSize.S12),

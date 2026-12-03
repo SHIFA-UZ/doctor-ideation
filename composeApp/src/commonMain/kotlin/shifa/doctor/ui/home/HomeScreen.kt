@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -99,6 +98,8 @@ import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaPageToolbar
 import shifa.doctor.ui.widgets.ShifaSkeleton
 import shifa.doctor.ui.widgets.ShifaToolbarAction
+import shifa.doctor.ui.widgets.rememberRootListState
+import shifa.doctor.ui.widgets.rememberRootScrollState
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.displayTime
 import shifa.doctor.utils.tr
@@ -338,7 +339,7 @@ internal fun HomeContent(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // DaHome web: the main column (basis 520) and the side column (360) side by side when both fit.
             if (wide && maxWidth >= ShifaDimens.Basis.B520 + ShifaDimens.Layout.DialogSm + ShifaSpacing.Inset.Lg * 3) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberRootScrollState())) {
                     Row(
                         Modifier
                             .align(Alignment.CenterHorizontally)
@@ -359,6 +360,7 @@ internal fun HomeContent(
             } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),
+                    rememberRootListState(),
                     // The floating tab bar covers the last 120 (as on the other tabs); none on wide screens.
                     contentPadding =
                         PaddingValues(

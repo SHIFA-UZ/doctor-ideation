@@ -181,6 +181,7 @@ import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.visit.VisitScreen
 import shifa.doctor.ui.widgets.EmptyState
+import shifa.doctor.ui.widgets.LocalRootReselect
 import shifa.doctor.ui.widgets.LocalWideLayout
 import shifa.doctor.ui.widgets.ShifaButtonSize
 import shifa.doctor.ui.widgets.ShifaSecondaryButton
@@ -434,7 +435,7 @@ fun MainScreenContent(
                     MaterialTheme.shapes,
                     if (wide) typography.copy(headlineSmall = typography.headlineLarge) else typography,
                 ) {
-                    CompositionLocalProvider(LocalWideLayout provides wide) {
+                    CompositionLocalProvider(LocalWideLayout provides wide, LocalRootReselect provides state.rootTaps) {
                         Column(Modifier.fillMaxSize()) {
                             // Each route keeps its own UI state (scroll, fields) while another tab or screen is shown (flow 01/16 §5).
                             val saved = rememberSaveableStateHolder()

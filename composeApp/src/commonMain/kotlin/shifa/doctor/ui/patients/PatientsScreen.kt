@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -121,6 +120,7 @@ import shifa.doctor.ui.widgets.ShifaSearchField
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.ui.widgets.TableColumn
 import shifa.doctor.ui.widgets.initialsOf
+import shifa.doctor.ui.widgets.rememberRootScrollState
 import shifa.doctor.utils.PhoneE164
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.currentInstant
@@ -329,7 +329,7 @@ fun PatientsContent(
     actions: PatientsActions,
 ) {
     // A new page starts at the top (flow 06/01 §7; Flutter kept the offset).
-    val scroll = rememberScrollState()
+    val scroll = rememberRootScrollState()
     LaunchedEffect(state.currentPage) { scroll.scrollTo(0) }
     PullToRefreshBox(
         state.refreshing,
