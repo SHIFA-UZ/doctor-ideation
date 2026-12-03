@@ -2119,12 +2119,12 @@
     <string name="paymentAlreadyRecorded">Already recorded for this visit</string>
     <string name="paymentAndInvoicing">Payment and Invoicing</string>
     <string name="paymentAndInvoicingSaved">Payment &amp; invoicing saved</string>
-    <string name="paymentFailed">Failed</string>
+    <string name="paymentFailed">Payment failed</string>
     <string name="paymentLabel">PAYMENT: %1$s</string>
     <string name="paymentMethodCardTerminal">Card (terminal)</string>
-    <string name="paymentNotRequired">Not required</string>
+    <string name="paymentNotRequired">No payment needed</string>
     <string name="paymentPaid">Paid</string>
-    <string name="paymentPending">Pending</string>
+    <string name="paymentPending">Payment pending</string>
     <string name="paymentReminderFailed">Could not send reminder: %1$s</string>
     <string name="paymentReminderSent">Reminder sent to the patient</string>
     <string name="paymentStateRaw">%1$s</string>

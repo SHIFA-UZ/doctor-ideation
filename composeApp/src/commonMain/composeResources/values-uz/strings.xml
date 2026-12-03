@@ -2119,12 +2119,12 @@
     <string name="paymentAlreadyRecorded">Bu tashrif uchun allaqachon qayd etilgan</string>
     <string name="paymentAndInvoicing">To'lov va hisob-faktura</string>
     <string name="paymentAndInvoicingSaved">To'lov va hisob-faktura saqlandi</string>
-    <string name="paymentFailed">Xato</string>
+    <string name="paymentFailed">To'lov amalga oshmadi</string>
     <string name="paymentLabel">TO'LOV: %1$s</string>
     <string name="paymentMethodCardTerminal">Karta (terminal)</string>
-    <string name="paymentNotRequired">Talab qilinmaydi</string>
+    <string name="paymentNotRequired">To'lov talab qilinmaydi</string>
     <string name="paymentPaid">To'langan</string>
-    <string name="paymentPending">Kutilmoqda</string>
+    <string name="paymentPending">To'lov kutilmoqda</string>
     <string name="paymentReminderFailed">Eslatma yuborilmadi: %1$s</string>
     <string name="paymentReminderSent">Eslatma bemorga yuborildi</string>
     <string name="paymentStateRaw">%1$s</string>

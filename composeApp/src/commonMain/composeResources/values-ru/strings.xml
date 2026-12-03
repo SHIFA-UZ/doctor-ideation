@@ -2119,10 +2119,10 @@
     <string name="paymentAlreadyRecorded">Уже внесено за этот визит</string>
     <string name="paymentAndInvoicing">Оплата и выставление счетов</string>
     <string name="paymentAndInvoicingSaved">Оплата и выставление счетов сохранены</string>
-    <string name="paymentFailed">Ошибка</string>
+    <string name="paymentFailed">Ошибка оплаты</string>
     <string name="paymentLabel">ОПЛАТА: %1$s</string>
     <string name="paymentMethodCardTerminal">Карта (терминал)</string>
-    <string name="paymentNotRequired">Не требуется</string>
+    <string name="paymentNotRequired">Оплата не требуется</string>
     <string name="paymentPaid">Оплачено</string>
     <string name="paymentPending">Ожидает оплату</string>
     <string name="paymentReminderFailed">Не удалось отправить напоминание: %1$s</string>
