@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -111,6 +112,7 @@ import shifa.doctor.generated.resources.patientWillBeNotified
 import shifa.doctor.generated.resources.paymentReminderSent
 import shifa.doctor.generated.resources.place
 import shifa.doctor.generated.resources.placeReadOnlyHint
+import shifa.doctor.generated.resources.reason
 import shifa.doctor.generated.resources.reschedule
 import shifa.doctor.generated.resources.saveFailed
 import shifa.doctor.generated.resources.startAnyway
@@ -681,6 +683,19 @@ fun AppointmentPanel(
                                 else -> trPlural(Res.plurals.visitBriefingRowDocs, a.attachmentCount, a.attachmentCount)
                             },
                         divider = false,
+                    )
+                }
+            }
+            // The patient's reason for the visit (flow 05/01 §3 item 7), read-only: no route changes it yet.
+            a.reason.trim().takeIf { it.isNotEmpty() }?.let { reason ->
+                ShifaSection(tr(Res.string.reason)) {
+                    Text(
+                        reason,
+                        Modifier.fillMaxWidth(),
+                        style = ShifaTextStyles.dialogBody(),
+                        color = ShifaColors.Text.Primary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

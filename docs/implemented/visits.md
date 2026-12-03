@@ -726,4 +726,7 @@ Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appo
   `ShifaOptionList`: helpers and photos with icons, then the modes as their own group, the current one bold with a
   check (the plan status picker too). "Leave anyway" (photos, ticks or notes lost) and Appointment details' "Cancel
   Appointment" are destructive. Screenshots: `Visit_completed`, `Visit_banner`, `Visit_focus`, `Visit_notesMenu`.
+- **Appointment details show the reason (UIT B66, flow 05/01 §3 item 7).** A read-only "Reason for visit" section after
+  the briefing, up to three lines, none when empty. Editing it needs a backend route (not built). The panel goldens also
+  show the destructive Cancel Appointment (B92).
 
