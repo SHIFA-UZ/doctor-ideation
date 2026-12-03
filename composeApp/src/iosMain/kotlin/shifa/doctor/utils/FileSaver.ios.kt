@@ -40,7 +40,7 @@ actual class FileSaver {
             val success = nsData.writeToFile(filePath, atomically = true)
 
             if (success) {
-                Result.success(filePath)
+                Result.success(fileName)
             } else {
                 Result.failure(Exception("Failed to write file"))
             }

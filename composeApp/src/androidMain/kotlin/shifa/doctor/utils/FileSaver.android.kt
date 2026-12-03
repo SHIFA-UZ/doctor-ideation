@@ -68,7 +68,7 @@ actual class FileSaver {
         contentValues.put(MediaStore.Downloads.IS_PENDING, 0)
         context.contentResolver.update(uri, contentValues, null, null)
 
-        return Result.success(uri.toString())
+        return Result.success(fileName)
     }
 
     // Android 9 and below: the app's own Downloads folder, which needs no storage permission.
@@ -87,7 +87,7 @@ actual class FileSaver {
             outputStream.write(fileBytes)
         }
 
-        return Result.success(file.absolutePath)
+        return Result.success(fileName)
     }
 
     private fun getMimeType(fileName: String): String {
