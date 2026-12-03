@@ -20,7 +20,9 @@ fun dashboardCsv(
 ): String =
     buildString {
         appendLine("SHIFA Dashboard Export")
-        appendLine("Period,${range.start},${range.end}")
+        // The days the rows cover (an older backend answers the last N days whatever the range; UIT B74).
+        val days = trend.mapNotNull { it.day }
+        appendLine("Period,${days.minOrNull() ?: range.start},${days.maxOrNull() ?: range.end}")
         appendLine()
         appendLine("Metric,Value")
         appendLine("Appointments today,${overview.appointmentsToday}")

@@ -68,8 +68,8 @@ private fun AnalyticsSnapshot.complete() =
 
 /**
  * "Clinic performance" (ANALYTICS-02, flow 02/05, 02/06): each block read on open and on refresh and shown as soon as
- * it answers (a slow one never holds the others back, flow 02/05 §5); a new range reads the trend again; today's KPIs
- * read again whenever Home's list of today's visits changes. Export builds the CSV from what is loaded, reading again
+ * it answers (a slow one never holds the others back, flow 02/05 §5); a new range reads the trend again; whatever
+ * today's visits change (KPIs, types, engagement, a trend over today) reads again whenever Home's list of them changes. Export builds the CSV from what is loaded, reading again
  * only when a block is missing, and fails as a whole (flow 02/06 §6) when one can't be read.
  */
 class AnalyticsViewModel(
@@ -96,9 +96,8 @@ class AnalyticsViewModel(
     /** Open, pull-to-refresh, Refresh, Retry: every block, in place. */
     fun refresh() {
         refreshToday()
-        readTrend(_state.value.range)
-        read("types") { repo.consultationTypes().let { r -> _state.update { it.copy(types = r) } } }
-        read("engagement") { repo.engagement().let { r -> _state.update { it.copy(engagement = r) } } }
+        // A range over today was read with today's blocks.
+        _state.value.let { if (!it.range.hasToday(it.today)) readTrend(it.range) }
         if (withSms) readSms(_state.value.range)
     }
 
@@ -113,17 +112,23 @@ class AnalyticsViewModel(
         }
 
     /**
-     * Home read today's schedule again (coming back, a hero leaving its slot, a new day): today's counts, and the
-     * practice date for the picker. On a new day a range the doctor never changed moves with it (its trend is read).
+     * Home read today's schedule again (coming back, a hero leaving its slot, a new day): every block today's visits
+     * change, in place (the KPIs, types, engagement, and the trend when its range takes in today; UIT B72: a booking
+     * showed in the KPIs while the trend said "No data yet"), and the practice date for the picker. On a new day a
+     * range the doctor never changed moves with it (its trend is read).
      */
     fun refreshToday(today: LocalDate = _state.value.today) {
         val s = _state.value
+        var moved = false
         if (today != s.today) {
-            val untouched = s.range == AnalyticsRange.lastDays(s.today)
+            moved = s.range == AnalyticsRange.lastDays(s.today)
             _state.update { it.copy(today = today) }
-            if (untouched) applyRange(AnalyticsRange.lastDays(today))
+            if (moved) applyRange(AnalyticsRange.lastDays(today))
         }
         read("overview") { repo.overview().let { r -> _state.update { it.copy(overview = r) } } }
+        read("types") { repo.consultationTypes().let { r -> _state.update { it.copy(types = r) } } }
+        read("engagement") { repo.engagement().let { r -> _state.update { it.copy(engagement = r) } } }
+        if (!moved) _state.value.range.let { if (it.hasToday(today)) readTrend(it) }
     }
 
     /** A saved range: the label at once, the trend read for it. */
@@ -140,6 +145,8 @@ class AnalyticsViewModel(
         readTrend(range)
         if (withSms) readSms(range)
     }
+
+    private fun AnalyticsRange.hasToday(today: LocalDate) = today in start..end
 
     private fun readTrend(range: AnalyticsRange) =
         read("trend") {

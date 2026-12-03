@@ -113,15 +113,40 @@ class AnalyticsViewModelTest {
         val classToTest = opened()
         settle { classToTest.state.value.loaded != null }
         assertThat(classToTest.state.value.range).isEqualTo(AnalyticsRange(LocalDate(2026, 10, 30), today))
-        assertThat(asked).containsExactly("overview", "appointments-trend?days=7", "consultation-types", "engagement")
-        asked.clear()
-        classToTest.refreshToday()
-        settle { asked.isNotEmpty() }
-        assertThat(asked).containsExactly("overview")
+        assertThat(asked).containsExactly(
+            "overview",
+            "appointments-trend?days=7?from=2026-10-30&to=2026-11-05",
+            "consultation-types",
+            "engagement",
+        )
         asked.clear()
         classToTest.setRange(AnalyticsRange.lastDays(today, 30))
         settle { !classToTest.state.value.trendLoading }
-        assertThat(asked).containsExactly("appointments-trend?days=30")
+        assertThat(asked).containsExactly("appointments-trend?days=30?from=2026-10-07&to=2026-11-05")
+    }
+
+    @Test
+    fun `a new read of today reads every block today changes, a past range's trend stays`() {
+        val classToTest = opened()
+        settle { classToTest.state.value.loaded != null }
+        asked.clear()
+        // UIT B72: a booking made while the app is open shows in the trend, types and engagement too, not only the KPIs.
+        classToTest.refreshToday()
+        settle { asked.size == 4 }
+        assertThat(asked).containsExactly(
+            "overview",
+            "consultation-types",
+            "engagement",
+            "appointments-trend?days=7?from=2026-10-30&to=2026-11-05",
+        )
+        assertThat(classToTest.state.value.trendLoading).isFalse()
+        classToTest.setRange(AnalyticsRange(LocalDate(2026, 10, 1), LocalDate(2026, 10, 7)))
+        settle { !classToTest.state.value.trendLoading }
+        asked.clear()
+        classToTest.refreshToday()
+        settle { asked.size == 3 }
+        Thread.sleep(50)
+        assertThat(asked).containsExactly("overview", "consultation-types", "engagement")
     }
 
     @Test
@@ -164,6 +189,17 @@ class AnalyticsViewModelTest {
     }
 
     @Test
+    fun `the CSV's period is the days its rows cover, the range only without rows`() {
+        // UIT B74: an older backend answers the last days whatever the range; the file never says otherwise.
+        val range = AnalyticsRange(LocalDate(2026, 11, 10), LocalDate(2026, 11, 16))
+        val rows = listOf(TrendPoint("2026-11-27", 3), TrendPoint("2026-12-03", 1))
+        assertThat(dashboardCsv(range, AnalyticsOverview(), Engagement(), ConsultationTypes(), rows))
+            .contains("Period,2026-11-27,2026-12-03\n")
+        assertThat(dashboardCsv(range, AnalyticsOverview(), Engagement(), ConsultationTypes(), emptyList()))
+            .contains("Period,2026-11-10,2026-11-16\n")
+    }
+
+    @Test
     fun `a slow block never holds the others back`() {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         val slow =
@@ -194,7 +230,9 @@ class AnalyticsViewModelTest {
         classToTest.setRange(AnalyticsRange.lastDays(today, 30))
         settle { !classToTest.state.value.exporting && !classToTest.state.value.trendLoading }
         assertThat(classToTest.state.value.range.days).isEqualTo(30)
-        assertThat(asked.last { it.startsWith("appointments-trend") }).isEqualTo("appointments-trend?days=30")
+        assertThat(
+            asked.last { it.startsWith("appointments-trend") },
+        ).isEqualTo("appointments-trend?days=30?from=2026-10-07&to=2026-11-05")
         assertThat(classToTest.state.value.engagement?.isFailure).isTrue()
     }
 
@@ -204,7 +242,7 @@ class AnalyticsViewModelTest {
         settle { classToTest.state.value.loaded != null }
         asked.clear()
         classToTest.refreshToday(LocalDate(2026, 11, 6))
-        settle { !classToTest.state.value.trendLoading && asked.size == 2 }
+        settle { !classToTest.state.value.trendLoading && asked.size == 4 }
         assertThat(classToTest.state.value.today).isEqualTo(LocalDate(2026, 11, 6))
         assertThat(
             classToTest.state.value.range,

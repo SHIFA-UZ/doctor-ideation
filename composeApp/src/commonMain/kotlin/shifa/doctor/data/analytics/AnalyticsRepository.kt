@@ -27,10 +27,18 @@ class AnalyticsRepository(
 ) {
     suspend fun overview(): Result<AnalyticsOverview> = apiCall { client().get(ApiConfig.Endpoints.ANALYTICS_OVERVIEW) }
 
-    /** `days` = the range's length, 1–90; a day that can't be read is skipped, not the whole trend. */
+    /**
+     * `days` = the range's length, 1–90, and the range's own `from`/`to` (UIT B74: a past range showed the last days;
+     * a backend without them ignores them and answers the last `days`). A day that can't be read is skipped, not the
+     * whole trend.
+     */
     suspend fun trend(range: AnalyticsRange): Result<List<TrendPoint>> =
         apiCall<List<JsonElement>> {
-            client().get(ApiConfig.Endpoints.ANALYTICS_TREND) { parameter("days", range.trendDays) }
+            client().get(ApiConfig.Endpoints.ANALYTICS_TREND) {
+                parameter("days", range.trendDays)
+                parameter("from", range.start.toString())
+                parameter("to", range.end.toString())
+            }
         }.map { it.rows(TrendPoint.serializer(), "analytics trend") { p -> p.takeIf { p.day != null } } }
 
     suspend fun consultationTypes(): Result<ConsultationTypes> =

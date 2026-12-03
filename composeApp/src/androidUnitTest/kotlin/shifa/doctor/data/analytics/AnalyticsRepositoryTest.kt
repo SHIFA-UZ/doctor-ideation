@@ -49,7 +49,7 @@ class AnalyticsRepositoryTest {
         }
 
     @Test
-    fun `the range is inclusive, the trend asks 1 to 90 days, SMS gets the dates as they are`() =
+    fun `the range is inclusive, the trend asks 1 to 90 days and the range, SMS gets the dates as they are`() =
         runTest {
             val week = AnalyticsRange.lastDays(LocalDate(2026, 11, 5))
             assertThat(week.start).isEqualTo(LocalDate(2026, 10, 30))
@@ -59,7 +59,7 @@ class AnalyticsRepositoryTest {
             classToTest.trend(year)
             classToTest.smsUsage(week)
             assertThat(asked).containsExactly(
-                "doctor/analytics/appointments-trend?days=90",
+                "doctor/analytics/appointments-trend?days=90&from=2025-11-05&to=2026-11-05",
                 "doctor/analytics/sms-usage?from=2026-10-30&to=2026-11-05",
             ).inOrder()
         }
