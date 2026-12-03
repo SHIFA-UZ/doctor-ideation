@@ -1528,7 +1528,7 @@
     <string name="intelDeleteBusyConfirm">Остановить текущий ответ и удалить этот разговор?</string>
     <string name="intelDeleteConversation">Удалить разговор</string>
     <string name="intelDeleteConversationConfirm">Удалить этот разговор? Это нельзя отменить.</string>
-    <string name="intelDictateHint">Диктовка — запись до нажатия «отправить». Паузы можно.</string>
+    <string name="intelDictateHint">Диктовка — запись до нажатия «стоп». Паузы можно.</string>
     <string name="intelDidYouMean">Вы имели в виду…?</string>
     <string name="intelDiscardRecording">Удалить запись?</string>
     <string name="intelDiscardTake">Удалить</string>
@@ -1621,7 +1621,7 @@
     <string name="intelSpeechRequiresPro">Для речи нужен Pro. Обновите план, чтобы говорить с Шифой.</string>
     <string name="intelStopListening">Остановить прослушивание</string>
     <string name="intelStopped">Остановлено.</string>
-    <string name="intelTapToSendRecording">Нажмите, чтобы отправить запись</string>
+    <string name="intelTapToSendRecording">Нажмите, чтобы остановить</string>
     <string name="intelTime">Время</string>
     <string name="intelTimeNotSelected">Не выбрано</string>
     <string name="intelTomorrow">Завтра</string>

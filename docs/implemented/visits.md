@@ -91,7 +91,9 @@ WORKSPACE" (phone: one column), "STAFF CANNOT RUN VISITS", "NOT FOUND", the note
   dental record (profession, on the first open only). The chronic-disease warning once per patient per session.
   A confirmed in-person visit opened inside its start window (the panel's `ctaFor`: from 30 minutes before) is started
   with `POST /appointments/{id}/start`, its calendar day read again, so the panel and Home show "Continue Appointment"
-  (UIT B64, C-3; best effort, a failure changes nothing). A video visit starts with its call token.
+  (UIT B64, C-3; best effort, a failure changes nothing; a late reply never turns a visit ended meanwhile back to In
+  progress). Home reads again on every appointment change (`AppointmentChanges`), past its one-minute cooldown, so its
+  hero shows Continue on return. A video visit starts with its call token.
 - **Screen** (`ui/visit/VisitScreen.kt`): header (back, name, status pill, age · ID, time · reason · place or Video
   call, the visit clock "Visit time" / "Starts in" ticking every second); patient chips (allergy, chronic disease,
   last visit or first visit; tapping opens the patient); the **notes card**: title by mode, focus mode (General), the
@@ -742,8 +744,10 @@ Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appo
 - **The briefing lists every document filed with the visit, by who uploaded it (UIT B60, flow 05/02; the owner's call
   2026-12-03, replacing the earlier "patient uploads only").** The sheet's "Attached documents" are all of the visit's
   documents, the visit summary PDF the app files at End too; each says "Uploaded by {patient's name}" for the patient's
-  uploads and "Uploaded by the doctor" for the rest. With documents but no briefing the sheet says "No AI briefing for
-  this visit." (not "No pre-appointment documents…"), and the panel's row reads "1 attached document" instead of "AI
-  summary of 1 attached document". The backend counts the same set (its part of B60). The demo's blood count on visit
+  uploads, "Uploaded by the doctor" for a doctor's (creator type `DOCTOR` or none) and "Uploaded by {name}" for anyone
+  else's (clinic staff). With documents but no briefing the sheet says "No AI briefing for this visit." (not "No
+  pre-appointment documents…"). The panel's row always reads "N attached documents" (never "AI summary of N": the
+  briefing reads only the patient's uploads, so its own count is the sheet's meta line). The backend counts the same
+  set (its part of B60). The demo's blood count on visit
   101 is the patient's upload.
 

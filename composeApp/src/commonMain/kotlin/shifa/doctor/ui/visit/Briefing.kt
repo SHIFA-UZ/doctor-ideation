@@ -305,12 +305,13 @@ internal fun BriefingTray(
                             )
                         }
                     }
-                    // The patient's uploads under their name, the rest (the visit summary) as the doctor's (UIT B60).
+                    // The patient's uploads under their name, the doctor's (the visit summary) as theirs, anyone else's
+                    // (clinic staff) under that name (UIT B60).
                     Text(
-                        if (d.uploadedByPatient) {
-                            tr(Res.string.uploadedByName, creator(d.creatorLabel))
-                        } else {
+                        if (!d.uploadedByPatient && (d.creatorType ?: "DOCTOR").equals("DOCTOR", ignoreCase = true)) {
                             tr(Res.string.uploadedByDoctor)
+                        } else {
+                            tr(Res.string.uploadedByName, creator(d.creatorLabel))
                         },
                         style = ShifaTextStyles.caption(),
                         color = ShifaColors.Text.Secondary,

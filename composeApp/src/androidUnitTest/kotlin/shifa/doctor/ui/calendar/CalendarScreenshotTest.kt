@@ -38,6 +38,10 @@ class CalendarScreenshotTest {
     fun appointmentPanel() = captureRoboImage("screenshots/Calendar_appointmentPanel.png") { AppointmentPanelPreview() }
 
     @Test
+    fun appointmentPanelTooEarly() =
+        captureRoboImage("screenshots/Calendar_appointmentPanelTooEarly.png") { AppointmentPanelTooEarlyPreview() }
+
+    @Test
     fun appointmentPanelCompleted() =
         captureRoboImage("screenshots/Calendar_appointmentPanelCompleted.png") { AppointmentPanelCompletedPreview() }
 

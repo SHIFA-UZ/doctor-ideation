@@ -524,5 +524,6 @@ Built 2026-11-06. Spec 02 §3.4–3.5, flows 03/04–06, ticket INTEL-09. Board 
 - **B78:** `conversationOpen` also counts a thread that shows with nothing stored (the first question running or
   failed, the voice panel), so back returns to the welcome and the back label says so (spec 02 §317).
 - **B159:** the rename field starts without the "…" the app added when it shortened the first question.
-- Not done: B160 (dictation copy and the app-bar subtitle) follows the `DaIntel` board word for word; changing it is
-  the owner's call.
+- **B160** (the owner's call 2026-12-03): the finish instruction is "Tap to stop" everywhere: the helper line, the orb
+  panel, the record button's screen-reader label (was "Tap to send this recording") and the idle hint ("records until
+  you tap stop"). The button keeps the board's check icon.

@@ -1528,7 +1528,7 @@
     <string name="intelDeleteBusyConfirm">Joriy javob to'xtatilib, bu suhbat o'chirilsinmi?</string>
     <string name="intelDeleteConversation">Suhbatni o‘chirish</string>
     <string name="intelDeleteConversationConfirm">Bu suhbat o‘chirilsinmi? Buni qaytarib bo‘lmaydi.</string>
-    <string name="intelDictateHint">Imlo — yuborguningizcha yoziladi. Pauzalar mumkin.</string>
+    <string name="intelDictateHint">Imlo — to‘xtatguningizcha yoziladi. Pauzalar mumkin.</string>
     <string name="intelDidYouMean">Shuni nazarda tutdingizmi…?</string>
     <string name="intelDiscardRecording">Yozuv o'chirilsinmi?</string>
     <string name="intelDiscardTake">Bekor qilish</string>
@@ -1621,7 +1621,7 @@
     <string name="intelSpeechRequiresPro">Nutq uchun Pro kerak. Shifa bilan gaplashish uchun yangilang.</string>
     <string name="intelStopListening">Eshitishni to‘xtatish</string>
     <string name="intelStopped">To‘xtatildi.</string>
-    <string name="intelTapToSendRecording">Yozuvni yuborish uchun bosing</string>
+    <string name="intelTapToSendRecording">To‘xtatish uchun bosing</string>
     <string name="intelTime">Vaqt</string>
     <string name="intelTimeNotSelected">Tanlanmagan</string>
     <string name="intelTomorrow">Ertaga</string>

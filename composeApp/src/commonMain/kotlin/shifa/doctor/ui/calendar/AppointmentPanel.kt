@@ -124,7 +124,6 @@ import shifa.doctor.generated.resources.videoCall
 import shifa.doctor.generated.resources.videoEndedHint
 import shifa.doctor.generated.resources.videoStartHint
 import shifa.doctor.generated.resources.visitBriefingPending
-import shifa.doctor.generated.resources.visitBriefingRowDocs
 import shifa.doctor.generated.resources.visitBriefingRowFailed
 import shifa.doctor.generated.resources.visitBriefingTitle
 import shifa.doctor.ui.emailcode.CodeBanner
@@ -680,14 +679,14 @@ fun AppointmentPanel(
                             when (briefing) {
                                 "PENDING", "GENERATING" -> tr(Res.string.visitBriefingPending)
                                 "FAILED" -> tr(Res.string.visitBriefingRowFailed)
-                                // No briefing (UIT B60: the doctor's visit summary counts as attached): no "AI summary".
-                                null ->
+                                // Everything attached, the doctor's visit summary too (UIT B60); the AI read only the
+                                // patient's uploads, so no "AI summary of N" here: the sheet's meta line gives its count.
+                                else ->
                                     trPlural(
                                         Res.plurals.attachedDocumentsCount,
                                         a.attachmentCount,
                                         a.attachmentCount,
                                     )
-                                else -> trPlural(Res.plurals.visitBriefingRowDocs, a.attachmentCount, a.attachmentCount)
                             },
                         divider = false,
                     )

@@ -176,7 +176,7 @@ flowchart TD
 | `intelContextPatient` / `intelPatient` | Patient · {name} / Patient |
 | `intelDisclaimer` | AI-generated responses may require review. |
 | `intelMicTalk` / `intelStopListening` / `intelInterruptSpeak` | Talk with Shifa / Stop listening / Interrupt and speak |
-| `intelDictateHint` / `intelTapToSendRecording` | Dictate — records until you tap send. Pauses are OK. / Tap to send this recording |
+| `intelDictateHint` / `intelTapToSendRecording` | Dictate — records until you tap stop. Pauses are OK. / Tap to stop (UIT B160) |
 | `send` | Send |
 | `today` / `yesterday` / `monthShort` | Today / Yesterday / month abbreviations |
 | **NEW** `aiRateLimit` | You've reached your daily AI usage limit. Try again tomorrow. |

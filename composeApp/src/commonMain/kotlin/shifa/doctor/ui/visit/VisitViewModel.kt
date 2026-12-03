@@ -20,8 +20,6 @@ import shifa.doctor.data.api.requestId
 import shifa.doctor.data.api.toFailureReason
 import shifa.doctor.data.api.toUserMessage
 import shifa.doctor.data.appointments.AppointmentsRepository
-import shifa.doctor.data.appointments.Cta
-import shifa.doctor.data.appointments.CtaKind
 import shifa.doctor.data.appointments.appointmentsRepository
 import shifa.doctor.data.appointments.ctaFor
 import shifa.doctor.data.calendar.calendarRepository
@@ -343,7 +341,21 @@ class VisitViewModel(
             }
             // UIT B64 (C-3): opening a confirmed in-person visit inside its start window starts it, so the panel and Home
             // offer Continue afterwards. Best effort: the workspace works either way.
-            if (startsOnOpen(visit)) launch { startVisit(visit) }
+            if (startsOnOpen(visit)) {
+                launch {
+                    appointments.start(appointmentId).onSuccess {
+                        // Only over CONFIRMED: a late reply never undoes an End that finished meanwhile.
+                        _state.update { s ->
+                            if (s.visit?.status.equals("CONFIRMED", ignoreCase = true)) {
+                                s.copy(visit = s.visit?.copy(status = "IN_PROGRESS"))
+                            } else {
+                                s
+                            }
+                        }
+                        visit.start?.let { completedOn(clock(), clock().local(it).date) }
+                    }
+                }
+            }
             notes.load()
             if (dental) dentalRecord.load()
             if (visit.signature == SignatureState.Waiting) watchSignature()
@@ -383,14 +395,7 @@ class VisitViewModel(
         val end = visit.end ?: return false
         return visit.status.equals("CONFIRMED", ignoreCase = true) &&
             visit.kind == VisitKind.InPerson &&
-            ctaFor(visit.status, false, start, end, clock()) == Cta(CtaKind.Start, true)
-    }
-
-    private suspend fun startVisit(visit: AppointmentDetail) {
-        appointments.start(appointmentId).onSuccess {
-            _state.update { s -> s.copy(visit = s.visit?.copy(status = "IN_PROGRESS")) }
-            visit.start?.let { completedOn(clock(), clock().local(it).date) }
-        }
+            ctaFor(visit.status, false, start, end, clock())?.enabled == true
     }
 
     // Whether the visit is on screen: the signature isn't polled from another tab or behind the app.

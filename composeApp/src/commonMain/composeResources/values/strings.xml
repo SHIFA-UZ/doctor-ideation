@@ -1528,7 +1528,7 @@
     <string name="intelDeleteBusyConfirm">Stop the current reply and delete this conversation?</string>
     <string name="intelDeleteConversation">Delete conversation</string>
     <string name="intelDeleteConversationConfirm">Delete this conversation? This cannot be undone.</string>
-    <string name="intelDictateHint">Dictate — records until you tap send. Pauses are OK.</string>
+    <string name="intelDictateHint">Dictate — records until you tap stop. Pauses are OK.</string>
     <string name="intelDidYouMean">Did you mean…?</string>
     <string name="intelDiscardRecording">Discard recording?</string>
     <string name="intelDiscardTake">Discard</string>
@@ -1621,7 +1621,7 @@
     <string name="intelSpeechRequiresPro">Speech requires Pro. Upgrade to talk with Shifa.</string>
     <string name="intelStopListening">Stop listening</string>
     <string name="intelStopped">Stopped.</string>
-    <string name="intelTapToSendRecording">Tap to send this recording</string>
+    <string name="intelTapToSendRecording">Tap to stop</string>
     <string name="intelTime">Time</string>
     <string name="intelTimeNotSelected">Not selected</string>
     <string name="intelTomorrow">Tomorrow</string>

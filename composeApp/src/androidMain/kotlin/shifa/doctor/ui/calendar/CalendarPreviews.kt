@@ -262,6 +262,25 @@ internal fun AppointmentPanelLatePreview() =
         )
     }
 
+// UIT B71 / B60: a clinic visit at 11:00 (now 10:15): Start stays off until 10:30, with the hint; its briefing row
+// counts every attached document ("2 attached documents"), never "AI summary of N".
+@Composable
+internal fun AppointmentPanelTooEarlyPreview() =
+    PreviewTheme {
+        AppointmentPanel(
+            PanelUiState(
+                video.copy(
+                    location = "Shifa Clinic",
+                    paymentStatus = "PAY_IN_CLINIC",
+                    briefingStatus = "READY",
+                    attachmentCount = 2,
+                ),
+                clock,
+            ),
+            PanelActions(durations = { listOf(30) }),
+        )
+    }
+
 // A visit that is over: the summary, no changes, no cancel.
 @Composable
 internal fun AppointmentPanelCompletedPreview() =

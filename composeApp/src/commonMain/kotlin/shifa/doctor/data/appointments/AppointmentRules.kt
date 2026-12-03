@@ -19,17 +19,14 @@ data class Cta(
     val hint: CtaHint? = null,
 )
 
-/** Start opens this long before an in-person visit (the owner's call 2026-12-03, UIT B71); Home and the panel agree. */
-val START_EARLY = 30.minutes
-
-/** A video call opens only 5 minutes before (the backend's join window, `VideoJoinWindow.BEFORE_START`). */
-val START_EARLY_VIDEO = 5.minutes
-
-/** When Start opens for a visit starting at [start]. */
+/**
+ * When Start opens: 30 minutes before an in-person visit (the owner's call 2026-12-03, UIT B71), 5 before a video call
+ * (the backend's join window, `VideoJoinWindow.BEFORE_START`). Home and the panel agree.
+ */
 fun startOpensAt(
     start: Instant,
     video: Boolean,
-): Instant = start - if (video) START_EARLY_VIDEO else START_EARLY
+): Instant = start - (if (video) 5 else 30).minutes
 
 /**
  * The main button by status and time, all on instants with "today" in the practice zone (flow 04/05 §4 table):
