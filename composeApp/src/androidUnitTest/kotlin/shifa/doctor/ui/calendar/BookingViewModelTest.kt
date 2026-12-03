@@ -36,6 +36,7 @@ import shifa.doctor.data.patients.PatientsRepository
 import shifa.doctor.data.tracking.RecordingTracker
 import shifa.doctor.data.tracking.events.CalendarEvents
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.appointmentBookedFor
 import shifa.doctor.generated.resources.bookingRangeUnavailable
 import shifa.doctor.generated.resources.patientAssignedName
 import shifa.doctor.stopAll
@@ -120,6 +121,7 @@ class BookingViewModelTest {
         date: LocalDate = LocalDate(2026, 11, 6),
         wait: Boolean = true,
         scope: CalendarScope? = null,
+        followUp: Boolean = false,
     ): BookingViewModel {
         val slot =
             runBlocking { calendar.day(DayKey(date, scope?.doctorId)).getOrThrow() }
@@ -129,12 +131,13 @@ class BookingViewModelTest {
             BookingViewModel(
                 slot,
                 clock,
-                "Check-up",
+                if (followUp) "Follow-up" else "Check-up",
                 calendar,
                 AppointmentsRepository { createHttpClient({ null }, engine) },
                 PatientsRepository(client = { createHttpClient({ null }, engine) }),
                 scope = scope,
                 tracker = tracker,
+                followUp = followUp,
             )
         screen.launch { vm.follow() }
         created += vm
@@ -158,6 +161,17 @@ class BookingViewModelTest {
         assertThat(ShellNotice.pending.value?.text).isEqualTo(Res.string.patientAssignedName)
         assertThat(ShellNotice.pending.value?.args).containsExactly("Anna Karimova")
         assertThat(read).contains("2026-11-06")
+    }
+
+    @Test
+    fun `a visit's follow-up is booked as Follow-up and says when it is booked`() {
+        val classToTest = opened(followUp = true)
+        classToTest.pickPatient(classToTest.state.value.patients!!.first())
+        classToTest.book()
+        settle { classToTest.state.value.closed }
+        assertThat(posted.single()).contains(""""reason":"Follow-up"""")
+        assertThat(ShellNotice.pending.value?.text).isEqualTo(Res.string.appointmentBookedFor)
+        assertThat(ShellNotice.pending.value?.args).containsExactly("06.11.2026", "09:00").inOrder()
     }
 
     @Test

@@ -849,6 +849,7 @@ private fun RouteContent(
                 patient = route.patient,
                 video = route.video,
                 scope = route.scope,
+                followUp = route.followUp,
             )
         is ShellRoute.Appointment ->
             AppointmentPanelScreen(
@@ -881,7 +882,9 @@ private fun RouteContent(
                     actions.push(ShellRoute.Form(patientId, null, currentInstant().toEpochMilliseconds(), icd))
                 },
                 onBook = { slot, patient ->
-                    actions.push(ShellRoute.Booking(slot, currentInstant().toEpochMilliseconds(), patient))
+                    actions.push(
+                        ShellRoute.Booking(slot, currentInstant().toEpochMilliseconds(), patient, followUp = true),
+                    )
                 },
                 video = route.kind == shifa.doctor.data.model.VisitKind.Video,
             )

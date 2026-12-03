@@ -226,6 +226,8 @@ sealed interface ShellRoute {
         // Home's Video Call chip (HOME-03): the booking starts as a video call.
         val video: Boolean = false,
         val scope: shifa.doctor.ui.calendar.CalendarScope? = null,
+        // A visit's Book follow-up (flow 05/14).
+        val followUp: Boolean = false,
     ) : ShellRoute
 
     /** A patient's 025-2 form, new ([formId] null) or existing (FORM-04); [opened] as for [Appointment]. */

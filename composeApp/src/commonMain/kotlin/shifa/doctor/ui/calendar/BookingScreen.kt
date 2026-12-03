@@ -57,6 +57,7 @@ import shifa.doctor.data.tracking.Tracker
 import shifa.doctor.data.tracking.Tracking
 import shifa.doctor.data.tracking.events.CalendarEvents
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.appointmentBookedFor
 import shifa.doctor.generated.resources.assignPatient
 import shifa.doctor.generated.resources.book
 import shifa.doctor.generated.resources.bookingEndTime
@@ -67,6 +68,7 @@ import shifa.doctor.generated.resources.clinicAddress
 import shifa.doctor.generated.resources.defaultVisitReason
 import shifa.doctor.generated.resources.durationLabelShort
 import shifa.doctor.generated.resources.failedToLoadPatients
+import shifa.doctor.generated.resources.followUpReasonDefault
 import shifa.doctor.generated.resources.ic_alert_circle_16
 import shifa.doctor.generated.resources.pastSlotCannotAssign
 import shifa.doctor.generated.resources.patientAssignedName
@@ -107,6 +109,7 @@ import shifa.doctor.ui.widgets.ShifaSection
 import shifa.doctor.ui.widgets.ShifaSettingsItem
 import shifa.doctor.ui.widgets.ShifaSubHeader
 import shifa.doctor.utils.PracticeClock
+import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.displayTime
 import shifa.doctor.utils.tr
 import kotlin.time.Duration.Companion.seconds
@@ -220,6 +223,8 @@ class BookingViewModel(
     // Booking on a colleague's behalf (CAL-10): their day, `resourceDoctorId`, the clinic as the venue.
     private val scope: CalendarScope? = null,
     private val tracker: Tracker = Tracking,
+    // A visit's Book follow-up (flow 05/14): its success says when it is booked.
+    private val followUp: Boolean = false,
 ) : ViewModel() {
     // ponytail: the shell knows the exact entry (Home's agenda vs the calendar, record vs visit); this is what the form
     // can tell from its own arguments.
@@ -364,7 +369,17 @@ class BookingViewModel(
             result.fold(
                 onSuccess = {
                     tracker.track(CalendarEvents.AppointmentBooked(entry, s.video, scope != null, s.minutes))
-                    ShellNotice.pending.value = Notice(Res.string.patientAssignedName, true, listOf(name(patient)))
+                    ShellNotice.pending.value =
+                        if (followUp) {
+                            val at = s.clock.local(s.start.start)
+                            Notice(
+                                Res.string.appointmentBookedFor,
+                                true,
+                                listOf(displayDate(at.date), displayTime(at.time)),
+                            )
+                        } else {
+                            Notice(Res.string.patientAssignedName, true, listOf(name(patient)))
+                        }
                     _state.update { it.copy(saving = false, closed = true) }
                 },
                 onFailure = { e ->
@@ -416,10 +431,12 @@ fun BookingScreen(
     video: Boolean = false,
     // A colleague's free slot from the clinic doctor schedule (CAL-10).
     scope: CalendarScope? = null,
+    // A visit's Book follow-up (flow 05/14): "Follow-up" as the reason, "Appointment booked for …" when done.
+    followUp: Boolean = false,
 ) {
-    val defaultReason = tr(Res.string.defaultVisitReason)
+    val defaultReason = tr(if (followUp) Res.string.followUpReasonDefault else Res.string.defaultVisitReason)
     val viewModel =
-        viewModel(key = "booking-${slot.start}-${slot.locationId}-${scope?.doctorId}-$opened") {
+        viewModel(key = "booking-${slot.start}-${slot.locationId}-${scope?.doctorId}-$opened-$followUp") {
             BookingViewModel(
                 slot,
                 scope?.let { PracticeClock(it.zone) } ?: PracticeClock(profileRepository.me.value?.profile?.timeZone),
@@ -427,6 +444,7 @@ fun BookingScreen(
                 patient = patient,
                 video = video,
                 scope = scope,
+                followUp = followUp,
             )
         }
     val state by viewModel.state.collectAsStateWithLifecycle()
