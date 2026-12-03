@@ -176,6 +176,9 @@ internal fun TabsPreview() =
         SegmentedTabs(listOf(TabItem("Day"), TabItem("Week"), TabItem("Month")), 0, {}, onSurface = true)
         SegmentedTabs(listOf(TabItem("Male"), TabItem("Female"), TabItem("Not specified")), 2, {}, block = true)
         UnderlineTabs(listOf(TabItem("Overview"), TabItem("Documents", 4), TabItem("Forms"), TabItem("Plans")), 1, {})
+        // The patient record's six sections overflow a phone: Plans picked slides into view, the right edge fades.
+        val record = listOf("Overview", "Medical info", "Documents", "Forms", "Plans", "Activity").map { TabItem(it) }
+        UnderlineTabs(record, 4, {})
     }
 
 // `.sh-notif` (patient-style card kept for the inbox), `.sh-bubble-count`, `.sh-rating`.

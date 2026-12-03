@@ -10,21 +10,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -108,19 +121,44 @@ fun UnderlineTabs(
 ) {
     val rail = ShifaColors.Border.Default
     val focus = ShifaColors.Border.Focus
+    val scroll = rememberScrollState()
+    // A tab picked half off the edge slides fully into view, clear of the fade.
+    val requesters = remember(tabs.size) { List(tabs.size) { BringIntoViewRequester() } }
+    val widths = remember(tabs.size) { IntArray(tabs.size) }
+    val fade = with(LocalDensity.current) { ShifaSize.S40.toPx() }
+    LaunchedEffect(selected) {
+        withFrameNanos { } // laid out first: a record opened on a far tab shows it too
+        requesters.getOrNull(selected)?.bringIntoView(Rect(0f, 0f, widths[selected] + fade, 1f))
+    }
     Row(
         modifier
             .fillMaxWidth()
-            .drawBehind {
+            // `.dr-underline--fade`: the right 40 fade out while more tabs lie beyond the edge.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                if (scroll.canScrollForward) {
+                    drawRect(
+                        Brush.horizontalGradient(
+                            listOf(Color.Black, Color.Transparent),
+                            startX = size.width - fade,
+                            endX = size.width,
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+            }.drawBehind {
                 val h = ShifaSize.S2.toPx()
                 drawRect(rail, Offset(0f, size.height - h), Size(size.width, h))
-            }.horizontalScroll(rememberScrollState()),
+            }.horizontalScroll(scroll),
         horizontalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md),
     ) {
         tabs.forEachIndexed { i, tab ->
             val isSelected = i == selected
             Row(
                 Modifier
+                    .bringIntoViewRequester(requesters[i])
+                    .onSizeChanged { widths[i] = it.width }
                     .defaultMinSize(minWidth = ShifaSize.Touch, minHeight = ShifaSize.Touch)
                     .drawBehind {
                         if (isSelected) {
