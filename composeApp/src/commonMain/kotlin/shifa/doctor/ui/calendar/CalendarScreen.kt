@@ -829,19 +829,28 @@ private fun FilterSheet(
     }
 }
 
-/** The status chip (flow 04/02 §3): label and colours; null when the backend sent none. */
+/**
+ * The status chip: label and colours (board DaApp `status` tones: requested info, confirmed brand, in progress solid,
+ * completed muted, cancelled error, no-show warning); null when the backend sent none.
+ */
 @Composable
 internal fun status(
     raw: String?,
 ): Triple<String, androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color>? {
     val code = raw?.uppercase()?.takeIf { it.isNotBlank() } ?: return null
     return when (code) {
-        "COMPLETED" -> Triple(tr(Res.string.statusCompleted), ShifaColors.Bg.SuccessSubtle, ShifaColors.Text.Primary)
+        "COMPLETED" -> Triple(tr(Res.string.statusCompleted), ShifaColors.Bg.Canvas, ShifaColors.Text.Secondary)
         "CANCELLED" -> Triple(tr(Res.string.statusCancelled), ShifaColors.Bg.ErrorSubtle, ShifaColors.Text.Error)
-        "IN_PROGRESS" -> Triple(tr(Res.string.statusInProgress), ShifaColors.Bg.InfoSubtle, ShifaColors.Text.Info)
-        "CONFIRMED" -> Triple(tr(Res.string.statusConfirmed), ShifaColors.Bg.WarningSubtle, ShifaColors.Text.Warning)
-        "REQUESTED" -> Triple(tr(Res.string.statusRequested), ShifaColors.Bg.Canvas, ShifaColors.Text.Secondary)
-        "NO_SHOW" -> Triple(tr(Res.string.statusNoShow), ShifaColors.Bg.Canvas, ShifaColors.Text.Secondary)
+        "IN_PROGRESS" ->
+            Triple(tr(Res.string.statusInProgress), ShifaColors.Interactive.Primary, ShifaColors.Text.Inverse)
+        "CONFIRMED" ->
+            Triple(
+                tr(Res.string.statusConfirmed),
+                ShifaColors.Bg.SuccessSubtle,
+                ShifaColors.Text.BrandStrong,
+            )
+        "REQUESTED" -> Triple(tr(Res.string.statusRequested), ShifaColors.Bg.InfoSubtle, ShifaColors.Text.Info)
+        "NO_SHOW" -> Triple(tr(Res.string.statusNoShow), ShifaColors.Bg.WarningSubtle, ShifaColors.Text.WarningStrong)
         // An unpaid video visit holding its slot; released slots (the hold ran out, or the payment failed).
         "PENDING_PAYMENT" ->
             Triple(

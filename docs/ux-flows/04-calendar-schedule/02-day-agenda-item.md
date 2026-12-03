@@ -38,6 +38,10 @@ Rows are white cards, 12 dp radius, soft shadow, 16 dp horizontal / 8 dp vertica
 
 **Status chip** (inside preview header, target also on the row): pill, 11 pt bold, icon 13 dp, 10/6 dp padding, 25 % border of the text colour.
 
+> Superseded for colours (2026-12-03, UIT B90): the KMP app follows the design board `DaApp.dc.html` `status` tones
+> (requested info, confirmed brand, in progress solid, completed muted, cancelled error, no-show warning). The table
+> below records the Flutter app's colours.
+
 | Status (backend) | Label | Colour | Icon |
 |---|---|---|---|
 | `COMPLETED` | "Complete" | green-50 bg / green-800 text | check circle |
