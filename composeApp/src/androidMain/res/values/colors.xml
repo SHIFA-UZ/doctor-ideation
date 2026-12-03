@@ -2,4 +2,7 @@
 <resources>
     <!-- Tints the push's small icon and app name (teal-50). -->
     <color name="notification_accent">#00BBB0</color>
+    <!-- The native splash's background: the Compose splash's teal blobs over white (ShifaColors.Raw.SplashLogo), so the
+         handover from the system splash doesn't jump in colour. -->
+    <color name="splash_teal">#59C2BC</color>
 </resources>

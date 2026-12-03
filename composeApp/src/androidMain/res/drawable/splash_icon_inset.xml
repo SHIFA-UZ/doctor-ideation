@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+'s splash icon: the system draws it on a 288 dp canvas masked to a 192 dp circle; a third inset on each
+     side shows the rounded-square app icon at 96 dp, the Compose splash's size, whole inside the mask. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/splash_icon"
+    android:inset="33.33%" />
