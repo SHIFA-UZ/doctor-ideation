@@ -472,7 +472,8 @@ fun MainScreenContent(
                 }
                 if (!wide && state.barVisible) {
                     val barTabs = state.barTabs
-                    val selected = barTabs.indexOf(state.tab).takeIf { it >= 0 } ?: barTabs.size
+                    // Shifa Intelligence is opened from More: More is lit while it covers the tab (as the sidebar does).
+                    val selected = barTabs.indexOf(state.tab).takeIf { it >= 0 && !state.intelligence } ?: barTabs.size
                     // Staff: four tabs, the last one their photo (flow 01/18 §3); doctors: four and More.
                     val items =
                         barTabs.map {
