@@ -2135,6 +2135,7 @@
     <string name="pendingReports">kutilayotgan hisobot</string>
     <string name="perDay">kuniga</string>
     <string name="periodOverlaps">Yangi davr mavjud davrdan oldin, keyin yoki uning ichida bo'lishi kerak.</string>
+    <string name="periodYearAhead">Band qilish allaqachon bir yil oldinga ochiq.</string>
     <string name="personalInformation">Shaxsiy ma'lumotlar</string>
     <string name="phone">Telefon</string>
     <string name="phoneNumber">Telefon raqami</string>

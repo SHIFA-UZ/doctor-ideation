@@ -2440,6 +2440,7 @@
   "bookableUntil": "{date} gacha band qilish mumkin",
   "noBookablePeriod": "Hali band qilish davri yo'q",
   "addPeriod": "Davr qo'shish",
+  "periodYearAhead": "Band qilish allaqachon bir yil oldinga ochiq.",
   "periodOverlaps": "Yangi davr mavjud davrdan oldin, keyin yoki uning ichida bo'lishi kerak.",
   "dateSpecificHours": "Sanalar uchun qo'shimcha vaqt",
   "noDateSpecific": "Hali qo'shimcha vaqt yo'q.",

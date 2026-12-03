@@ -2135,6 +2135,7 @@
     <string name="pendingReports">ожидающих отчётов</string>
     <string name="perDay">в день</string>
     <string name="periodOverlaps">Новый период должен быть до, после или внутри существующего.</string>
+    <string name="periodYearAhead">Запись уже открыта на год вперёд.</string>
     <string name="personalInformation">Личная информация</string>
     <string name="phone">Телефон</string>
     <string name="phoneNumber">Номер телефона</string>

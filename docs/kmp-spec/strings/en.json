@@ -2440,6 +2440,7 @@
   "bookableUntil": "Bookable until {date}",
   "noBookablePeriod": "No bookable period yet",
   "addPeriod": "Add a period",
+  "periodYearAhead": "Already bookable a year ahead.",
   "periodOverlaps": "A new period must be before, after or inside an existing one.",
   "dateSpecificHours": "Extra hours on dates",
   "noDateSpecific": "No extra hours yet.",

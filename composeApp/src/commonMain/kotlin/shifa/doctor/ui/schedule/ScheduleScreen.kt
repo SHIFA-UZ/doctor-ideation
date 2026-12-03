@@ -85,6 +85,7 @@ import shifa.doctor.generated.resources.noDateSpecific
 import shifa.doctor.generated.resources.noSlotFits
 import shifa.doctor.generated.resources.off
 import shifa.doctor.generated.resources.periodOverlaps
+import shifa.doctor.generated.resources.periodYearAhead
 import shifa.doctor.generated.resources.remove
 import shifa.doctor.generated.resources.retry
 import shifa.doctor.generated.resources.saturday
@@ -106,6 +107,7 @@ import shifa.doctor.generated.resources.tuesday
 import shifa.doctor.generated.resources.wednesday
 import shifa.doctor.generated.resources.workingHours
 import shifa.doctor.ui.calendar.FieldLabel
+import shifa.doctor.ui.calendar.MONTH_RANGE
 import shifa.doctor.ui.calendar.MonthPicker
 import shifa.doctor.ui.calendar.longDate
 import shifa.doctor.ui.calendar.quarterHours
@@ -193,11 +195,17 @@ data class ScheduleUiState(
 ) {
     val newPeriod: Pair<LocalDate, LocalDate>? get() = newUntil?.let { (newFrom ?: clock.today()) to it }
 
+    /** The days a new period may use: today to a year ahead (03 §2.2). */
+    val periodRange: ClosedRange<LocalDate> get() = clock.today().let { it..it.plus(DatePeriod(days = MAX_DAYS)) }
+
+    /** False once patients can already book a year ahead: there is nothing left to add after the last period. */
+    val canAddPeriod: Boolean get() = bookableUntil?.let { it < periodRange.endInclusive } ?: true
+
     /** The new period can be added (before, after or inside the existing ones, ending within a year). */
     val periodOk: Boolean
         get() =
             newPeriod?.let { (from, until) ->
-                until <= clock.today().plus(DatePeriod(days = MAX_DAYS)) &&
+                until <= periodRange.endInclusive &&
                     periodFits(
                         from,
                         until,
@@ -389,8 +397,7 @@ class ScheduleViewModel(
     /** The new period's date from the inline month (no start date earlier than today, no end after a year). */
     fun pickPeriodDate(day: LocalDate) =
         edit { s ->
-            val today = s.clock.today()
-            if (day < today || day > today.plus(DatePeriod(days = MAX_DAYS))) return@edit s
+            if (day !in s.periodRange) return@edit s
             when (s.periodPicking) {
                 PeriodField.From ->
                     s.copy(
@@ -411,11 +418,10 @@ class ScheduleViewModel(
     /** Starts a new period right after the last one (or today), so extending is two taps. */
     fun startPeriod() =
         edit { s ->
+            if (!s.canAddPeriod) return@edit s
             val today = s.clock.today()
-            val last = today.plus(DatePeriod(days = MAX_DAYS))
+            val last = s.periodRange.endInclusive
             val after = s.bookableUntil?.plus(DatePeriod(days = 1))?.takeIf { it > today }
-            // Already bookable a year ahead: nothing to add.
-            if (after != null && after > last) return@edit s
             s.copy(
                 newFrom = after,
                 newUntil = minOf((after ?: today).plus(DatePeriod(days = DEFAULT_DAYS)), last),
@@ -773,7 +779,13 @@ private fun Period(
             color = ShifaColors.Text.Primary,
         )
         val period = state.newPeriod
-        if (period == null) {
+        if (period == null && !state.canAddPeriod) {
+            Text(
+                tr(Res.string.periodYearAhead),
+                style = ShifaTextStyles.metaSmall(),
+                color = ShifaColors.Text.Secondary,
+            )
+        } else if (period == null) {
             ShifaSecondaryButton(tr(Res.string.addPeriod), actions.startPeriod, Modifier.fillMaxWidth())
         } else {
             ShifaSettingsItem(
@@ -802,6 +814,7 @@ private fun Period(
                     { null },
                     actions.pickPeriodDate,
                     { delta -> actions.ui { it.copy(periodMonth = it.periodMonth.plus(DatePeriod(months = delta))) } },
+                    selectable = state.periodRange,
                 )
             }
         }
@@ -1040,6 +1053,7 @@ private fun DateHoursSheet(
                         }
                     },
                     { delta -> actions.editDateHours { it.copy(month = it.month.plus(DatePeriod(months = delta))) } },
+                    selectable = state.clock.today()..MONTH_RANGE.endInclusive,
                 )
             }
             RangeFields(d.hours, { change -> actions.editDateHours { it.copy(hours = change(it.hours)) } })

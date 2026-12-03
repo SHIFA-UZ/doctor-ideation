@@ -332,6 +332,24 @@ class ScheduleViewModelTest {
     }
 
     @Test
+    fun `once bookable a year ahead no period can be added, and days past the year are refused`() {
+        periodsJson = """[{"validFrom":"2026-09-30","validUntil":"2027-11-04"}]"""
+        val classToTest = opened()
+        assertThat(classToTest.state.value.canAddPeriod).isFalse()
+        assertThat(classToTest.state.value.periodRange).isEqualTo(LocalDate(2026, 11, 4)..LocalDate(2027, 11, 4))
+        classToTest.startPeriod()
+        assertThat(classToTest.state.value.newPeriod).isNull()
+
+        periodsJson = """[{"validFrom":"2026-09-30","validUntil":"2027-11-03"}]"""
+        val open = opened()
+        assertThat(open.state.value.canAddPeriod).isTrue()
+        open.startPeriod()
+        open.ui { it.copy(periodPicking = PeriodField.Until) }
+        open.pickPeriodDate(LocalDate(2027, 11, 5)) // past the year: ignored
+        assertThat(open.state.value.newPeriod).isEqualTo(LocalDate(2027, 11, 4) to LocalDate(2027, 11, 4))
+    }
+
+    @Test
     fun `extra hours that can't be read block the screen with Retry instead of looking empty`() {
         datesFail = true
         val classToTest = opened()

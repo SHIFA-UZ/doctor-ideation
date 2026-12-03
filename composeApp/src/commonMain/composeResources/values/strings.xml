@@ -2135,6 +2135,7 @@
     <string name="pendingReports">pending reports</string>
     <string name="perDay">per day</string>
     <string name="periodOverlaps">A new period must be before, after or inside an existing one.</string>
+    <string name="periodYearAhead">Already bookable a year ahead.</string>
     <string name="personalInformation">Personal Information</string>
     <string name="phone">Phone</string>
     <string name="phoneNumber">Phone Number</string>
