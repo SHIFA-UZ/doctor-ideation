@@ -9,6 +9,7 @@ import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNAuthorizationStatusAuthorized
 import platform.UserNotifications.UNAuthorizationStatusEphemeral
+import platform.UserNotifications.UNAuthorizationStatusNotDetermined
 import platform.UserNotifications.UNAuthorizationStatusProvisional
 import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.dispatch_async
@@ -41,7 +42,13 @@ actual fun browserNotificationPermission(): String? {
             status == UNAuthorizationStatusAuthorized ||
                 status == UNAuthorizationStatusProvisional ||
                 status == UNAuthorizationStatusEphemeral
-        lastPermission.value = if (allowed) "granted" else "denied"
+        // Not asked yet is not blocked: null keeps the row on "Manage in system settings".
+        lastPermission.value =
+            when {
+                allowed -> "granted"
+                status == UNAuthorizationStatusNotDetermined -> null
+                else -> "denied"
+            }
     }
     return lastPermission.value
 }

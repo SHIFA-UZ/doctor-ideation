@@ -13,7 +13,7 @@ expect fun AskPushPermission()
 /**
  * Whether this app may show notifications. The web, for this site: "granted", "default" (not asked yet), "denied" or
  * "unsupported" (no notifications in this browser, e.g. Safari on an iPhone outside a home-screen app). The phones:
- * "granted" or "denied" as the OS settings have it (iOS: null until its first answer arrives).
+ * "granted" or "denied" as the OS settings have it (iOS: null until its first answer arrives, and while never asked).
  */
 expect fun browserNotificationPermission(): String?
 
