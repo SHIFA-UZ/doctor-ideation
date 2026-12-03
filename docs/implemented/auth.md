@@ -181,7 +181,8 @@ Built 2026-11-04. Flow `01/07-create-account-step1.md` (and `01/08` for the time
   - *Form:* "Create account", the "Key verified" chip (`ShifaTag` Primary with a check; the board's chip also has a
     teal outline), first and last name, e-mail, "Phone Number (Optional)", password with the live checklist, confirm,
     two progress dots (Flutter had three), Next. Top-aligned like the board (`justify: flex-start`).
-  - *Existing patient (3b):* the patient's photo (brand fallback without one), the teal info card, the practice
+  - *Existing patient (3b):* the patient's photo (brand fallback without one; since UIT B101 the backend sends no photo,
+    so it is always the fallback), the teal info card, the practice
     timezone, the two passwords (prefilled, editable), "Confirm registration". Centred.
   - *Step 2:* only the practice timezone with "Your schedule and bookings use this timezone." and "Create account";
     AUTH-07 adds date of birth, gender, address, clinic and professions above it.
