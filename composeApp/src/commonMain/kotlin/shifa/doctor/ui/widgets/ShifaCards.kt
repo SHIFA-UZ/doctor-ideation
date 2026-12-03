@@ -19,6 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +49,7 @@ import shifa.doctor.generated.resources.ic_pill_16
 import shifa.doctor.generated.resources.ic_x_16
 import shifa.doctor.generated.resources.img_avatar_fallback
 import shifa.doctor.ui.theme.ShifaColors
+import shifa.doctor.ui.theme.ShifaLineHeight
 import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaShadow
 import shifa.doctor.ui.theme.ShifaSize
@@ -317,14 +322,20 @@ internal fun CardBody(
     color: Color = ShifaColors.Text.Primary,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     maxLines: Int = 1,
-) = Text(
-    text,
-    Modifier.lineBox(style),
-    style = style,
-    color = color,
-    maxLines = maxLines,
-    overflow = TextOverflow.Ellipsis,
-)
+) {
+    // The design's 12/12 body box suits one line; text that wraps gets 16 between its lines, so they don't touch.
+    var wrapped by remember(text) { mutableStateOf(false) }
+    val box = if (wrapped) style.copy(lineHeight = ShifaLineHeight.L16) else style
+    Text(
+        text,
+        Modifier.lineBox(box),
+        style = box,
+        color = color,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { if (it.lineCount > 1) wrapped = true },
+    )
+}
 
 @Composable
 internal fun MetaRow(
