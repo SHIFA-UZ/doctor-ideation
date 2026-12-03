@@ -264,6 +264,7 @@
   "carePartnerships": "Davolash hamkorliklari",
   "category": "Kategoriya",
   "certificateUploaded": "Sertifikat yuklandi",
+  "certificateNumbered": "Sertifikat {n}",
   "certificates": "Sertifikatlar",
   "changeOrResetPassword": "Parolni o'zgartiring yoki tiklang",
   "changePin": "PIN kodni o'zgartirish",

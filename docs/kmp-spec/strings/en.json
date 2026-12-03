@@ -264,6 +264,7 @@
   "carePartnerships": "Care partnerships",
   "category": "Category",
   "certificateUploaded": "Certificate uploaded",
+  "certificateNumbered": "Certificate {n}",
   "certificates": "Certificates",
   "changeOrResetPassword": "Change or reset your password here",
   "changePin": "Change PIN",

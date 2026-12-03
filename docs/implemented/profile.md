@@ -243,7 +243,7 @@ Built 2026-11-04. Flow `08/07-extended-profile.md`; board `DaProfile.dc.html` (`
   - Service tags: input + Add (or the keyboard's Done), chips with ×. Each add or remove saves at once as the JSON
     string the backend keeps (`ProfileRepository.saveServiceTags`); trimmed, inner spaces collapsed, 1–40 characters,
     no duplicate in any case, at most 30. A failed write puts the list back with the error and request id.
-  - Certificates: the file names (tap opens the file in the in-app browser), delete with "Delete certificate?" (PATCH
+  - Certificates: "Certificate 1 · PDF" by place and type (2026-12-03, UIT B149: the stored name is the server's) (tap opens the file in the in-app browser), delete with "Delete certificate?" (PATCH
     of the remaining URLs, reverted on failure), "No certificates yet", and Upload certificate → tray with Take photo,
     Choose from gallery (both JPEG ≤ 1600 px via `utils/ImagePicker`) or Choose file (PDF, `utils/DocumentPicker`) →
     `POST /doctors/me/certificate` (multipart `file`; the backend adds the URL to the list). A refused camera shows the
@@ -504,4 +504,7 @@ mention "the Save check" describe the header as it was before this change.
   rows.
 - **Profile completeness rounds (UIT B145).** `completePercent` rounds half up: 7 of 8 checks is 88 %, as flow 08/01 §8
   says (plain division showed 87).
+- **Certificates by number (UIT B149).** The backend stores only a URL whose name it makes itself
+  (`<doctor>-<id>-<time>.<ext>`), so rows, the delete button's label and the delete sheet say "Certificate {n} · PDF"
+  (`certificateLabel`, new string `certificateNumbered`). Keeping the uploaded name needs an additive backend change.
 

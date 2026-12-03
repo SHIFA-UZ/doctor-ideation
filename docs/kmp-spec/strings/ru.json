@@ -264,6 +264,7 @@
   "carePartnerships": "Партнёрства по лечению",
   "category": "Категория",
   "certificateUploaded": "Сертификат загружен",
+  "certificateNumbered": "Сертификат {n}",
   "certificates": "Сертификаты",
   "changeOrResetPassword": "Изменить или сбросить пароль здесь",
   "changePin": "Изменить PIN-код",

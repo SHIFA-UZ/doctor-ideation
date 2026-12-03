@@ -406,6 +406,7 @@
     <string name="careUpdatesFailed">Couldn't load updates</string>
     <string name="careWith">with %1$s</string>
     <string name="category">Category</string>
+    <string name="certificateNumbered">Certificate %1$s</string>
     <string name="certificateUploaded">Certificate uploaded</string>
     <string name="certificates">Certificates</string>
     <string name="change">Change</string>

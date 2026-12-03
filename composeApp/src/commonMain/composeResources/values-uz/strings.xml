@@ -406,6 +406,7 @@
     <string name="careUpdatesFailed">Yangilanishlarni yuklab bo'lmadi</string>
     <string name="careWith">%1$s bilan</string>
     <string name="category">Kategoriya</string>
+    <string name="certificateNumbered">Sertifikat %1$s</string>
     <string name="certificateUploaded">Sertifikat yuklandi</string>
     <string name="certificates">Sertifikatlar</string>
     <string name="change">O'zgartirish</string>

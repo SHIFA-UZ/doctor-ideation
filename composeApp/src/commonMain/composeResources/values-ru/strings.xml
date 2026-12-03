@@ -406,6 +406,7 @@
     <string name="careUpdatesFailed">Не удалось загрузить обновления</string>
     <string name="careWith">с %1$s</string>
     <string name="category">Категория</string>
+    <string name="certificateNumbered">Сертификат %1$s</string>
     <string name="certificateUploaded">Сертификат загружен</string>
     <string name="certificates">Сертификаты</string>
     <string name="change">Изменить</string>

@@ -48,6 +48,7 @@ import shifa.doctor.generated.resources.add
 import shifa.doctor.generated.resources.addService
 import shifa.doctor.generated.resources.biography
 import shifa.doctor.generated.resources.biographyHelper
+import shifa.doctor.generated.resources.certificateNumbered
 import shifa.doctor.generated.resources.certificateUploaded
 import shifa.doctor.generated.resources.certificates
 import shifa.doctor.generated.resources.chooseFromGallery
@@ -536,8 +537,10 @@ fun ExtendedProfileContent(
         ShifaSection(tr(Res.string.certificates)) {
             Column(verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Md)) {
                 if (state.certificates.isEmpty()) Helper(Res.string.noCertificatesYet)
-                state.certificates.forEach { url ->
-                    CertificateRow(url, { actions.open(url) }) { actions.ui { it.copy(askDelete = url) } }
+                state.certificates.forEachIndexed { i, url ->
+                    CertificateRow(certificateLabel(tr(Res.string.certificateNumbered, "${i + 1}"), url), {
+                        actions.open(url)
+                    }) { actions.ui { it.copy(askDelete = url) } }
                 }
                 if (state.uploading) {
                     ShifaSpinner(ShifaColors.Interactive.Primary)
@@ -590,7 +593,11 @@ fun ExtendedProfileContent(
                 tr(Res.string.deleteCertificateTitle),
                 tr(Res.string.delete),
                 actions.delete,
-                body = certificateName(url),
+                body =
+                    certificateLabel(
+                        tr(Res.string.certificateNumbered, "${state.certificates.indexOf(url) + 1}"),
+                        url,
+                    ),
                 tone = DialogTone.Destructive,
                 icon = Res.drawable.ic_trash_22,
                 onCancel = { actions.ui { it.copy(askDelete = null) } },
@@ -599,8 +606,19 @@ fun ExtendedProfileContent(
     }
 }
 
-/** The file name: the URL's last path segment without a signature query. */
-internal fun certificateName(url: String) = url.substringBefore('?').substringAfterLast('/')
+/**
+ * "Certificate 2 · PDF": the stored file name is the server's (doctor, id, time; UIT B149), so a certificate is named by
+ * its place in the list ([numbered]) and the file's type.
+ */
+internal fun certificateLabel(
+    numbered: String,
+    url: String,
+): String {
+    val type =
+        url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").uppercase()
+            .takeIf { it.length in 1..4 }
+    return listOfNotNull(numbered, type).joinToString(" · ")
+}
 
 @Composable
 private fun TagChip(
@@ -621,12 +639,12 @@ private fun TagChip(
 
 @Composable
 private fun CertificateRow(
-    url: String,
+    label: String,
     onOpen: () -> Unit,
     onDelete: () -> Unit,
 ) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Text(
-        certificateName(url),
+        label,
         Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen).padding(vertical = ShifaSize.S8),
         style = ShifaTextStyles.dialogBody(),
         color = ShifaColors.Text.Brand,
@@ -635,7 +653,7 @@ private fun CertificateRow(
     )
     ShifaIconButton(
         Res.drawable.ic_trash_22,
-        tr(Res.string.removeItem, certificateName(url)),
+        tr(Res.string.removeItem, label),
         onDelete,
         variant = ShifaIconButtonVariant.Ghost,
     )
