@@ -34,6 +34,8 @@ import shifa.doctor.data.storage.ActiveLocationStorage
 import shifa.doctor.data.tracking.RecordingTracker
 import shifa.doctor.data.tracking.events.CalendarEvents
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.dateHoursAdded
+import shifa.doctor.generated.resources.dateHoursRemoved
 import shifa.doctor.generated.resources.scheduleSaved
 import shifa.doctor.generated.resources.scheduleSavedPeriodFailed
 import shifa.doctor.stopAll
@@ -271,9 +273,17 @@ class ScheduleViewModelTest {
             """POST /api/schedule/date-specific? {"startDate":"2026-12-27","endDate":"2026-12-27","startTime":"10:00","endTime":"14:00","slotMinutes":30,"locationId":2}""",
         )
         assertThat(classToTest.state.value.dateDraft).isNull()
-        classToTest.deleteDateHours(7)
+        assertThat(ShellNotice.pending.value?.text).isEqualTo(Res.string.dateHoursAdded)
+        assertThat(ShellNotice.pending.value?.args).containsExactly("27.12.2026")
+        classToTest.deleteDateHours() // nothing asked yet: nothing is sent
+        assertThat(writes).hasSize(1)
+        classToTest.ui { it.copy(dateToDelete = it.dates.single()) } // the trash asks first
+        assertThat(writes).hasSize(1)
+        classToTest.deleteDateHours()
         settle { classToTest.state.value.dates.isEmpty() }
         assertThat(writes.last()).startsWith("DELETE /api/schedule/date-specific/7")
+        assertThat(classToTest.state.value.dateToDelete).isNull()
+        assertThat(ShellNotice.pending.value?.text).isEqualTo(Res.string.dateHoursRemoved)
     }
 
     @Test
@@ -423,7 +433,8 @@ class ScheduleViewModelTest {
         }
         classToTest.addDateHours()
         settle { classToTest.state.value.dates.isNotEmpty() }
-        classToTest.deleteDateHours(7)
+        classToTest.ui { it.copy(dateToDelete = it.dates.single()) }
+        classToTest.deleteDateHours()
         settle { classToTest.state.value.dates.isEmpty() }
         classToTest.openDay(3)
         classToTest.addRange()

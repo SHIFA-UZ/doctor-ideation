@@ -73,9 +73,15 @@ import shifa.doctor.generated.resources.addTimeRange
 import shifa.doctor.generated.resources.applyToMonFri
 import shifa.doctor.generated.resources.bookableUntil
 import shifa.doctor.generated.resources.bookingEndTime
+import shifa.doctor.generated.resources.cancel
 import shifa.doctor.generated.resources.copyFrom
+import shifa.doctor.generated.resources.dateHoursAdded
 import shifa.doctor.generated.resources.dateHoursFailed
 import shifa.doctor.generated.resources.dateHoursOverlap
+import shifa.doctor.generated.resources.dateHoursRemoveBody
+import shifa.doctor.generated.resources.dateHoursRemoveLabel
+import shifa.doctor.generated.resources.dateHoursRemoveTitle
+import shifa.doctor.generated.resources.dateHoursRemoved
 import shifa.doctor.generated.resources.dateSpecificHours
 import shifa.doctor.generated.resources.endTimeMustBeAfterStartTime
 import shifa.doctor.generated.resources.friday
@@ -127,8 +133,10 @@ import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
+import shifa.doctor.ui.widgets.DialogTone
 import shifa.doctor.ui.widgets.ShifaChip
 import shifa.doctor.ui.widgets.ShifaChipType
+import shifa.doctor.ui.widgets.ShifaDialogSheet
 import shifa.doctor.ui.widgets.ShifaDropdown
 import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
@@ -142,6 +150,7 @@ import shifa.doctor.ui.widgets.ShifaSettingsItem
 import shifa.doctor.ui.widgets.ShifaSubHeader
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.utils.PracticeClock
+import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.displayTime
 import shifa.doctor.utils.tr
 
@@ -185,6 +194,8 @@ data class ScheduleUiState(
     val dates: List<DateSpecificRuleDto> = emptyList(),
     val dateDraft: DateHoursDraft? = null,
     val dateBusy: Boolean = false,
+    // Extra hours waiting for "Remove extra hours?" (flow 04/11 target).
+    val dateToDelete: DateSpecificRuleDto? = null,
     // The day sheet: which weekday, the range being added and why it can't be.
     val day: Int? = null,
     val draft: RangeDraft = RangeDraft(),
@@ -551,6 +562,15 @@ class ScheduleViewModel(
                 onSuccess = { saved ->
                     tracker.track(CalendarEvents.ScheduleDateHoursAdded(d.from.daysUntil(d.to) + 1))
                     calendar.invalidateAll()
+                    val days =
+                        if (d.from == d.to) {
+                            displayDate(
+                                d.from,
+                            )
+                        } else {
+                            "${displayDate(d.from)} – ${displayDate(d.to)}"
+                        }
+                    ShellNotice.pending.value = Notice(Res.string.dateHoursAdded, success = true, args = listOf(days))
                     _state.update { it.copy(dateBusy = false, dateDraft = null, dates = it.dates + saved) }
                 },
                 onFailure = { e ->
@@ -566,14 +586,17 @@ class ScheduleViewModel(
         }
     }
 
-    fun deleteDateHours(id: Long) {
+    /** Removes the extra hours the doctor confirmed in "Remove extra hours?". */
+    fun deleteDateHours() {
+        val id = _state.value.dateToDelete?.id ?: return
         if (_state.value.dateBusy) return
-        _state.update { it.copy(dateBusy = true, banner = null) }
+        _state.update { it.copy(dateBusy = true, banner = null, dateToDelete = null) }
         viewModelScope.launch {
             schedule.deleteDateSpecific(id).fold(
                 onSuccess = {
                     tracker.track(CalendarEvents.ScheduleDateHoursDeleted)
                     calendar.invalidateAll()
+                    ShellNotice.pending.value = Notice(Res.string.dateHoursRemoved, success = true)
                     _state.update { s -> s.copy(dateBusy = false, dates = s.dates.filterNot { it.id == id }) }
                 },
                 onFailure = { e ->
@@ -610,7 +633,7 @@ class ScheduleActions(
     val openDateHours: () -> Unit = {},
     val editDateHours: ((DateHoursDraft) -> DateHoursDraft) -> Unit = {},
     val addDateHours: () -> Unit = {},
-    val deleteDateHours: (Long) -> Unit = {},
+    val deleteDateHours: () -> Unit = {},
     val discard: () -> Unit = {},
     val save: () -> Unit = {},
 )
@@ -719,6 +742,21 @@ fun ScheduleContent(
     }
     state.day?.let { DaySheet(state, it, actions) }
     state.dateDraft?.let { DateHoursSheet(state, it, actions) }
+    state.dateToDelete?.let { r ->
+        val close = { actions.ui { it.copy(dateToDelete = null) } }
+        ProfileSheet(close) {
+            ShifaDialogSheet(
+                tr(Res.string.dateHoursRemoveTitle),
+                tr(Res.string.remove),
+                actions.deleteDateHours,
+                body = tr(Res.string.dateHoursRemoveBody, dateSpan(r), hours(r)),
+                tone = DialogTone.Destructive,
+                icon = Res.drawable.ic_trash_22,
+                cancelText = tr(Res.string.cancel),
+                onCancel = close,
+            )
+        }
+    }
     if (state.askDiscard) {
         DiscardChangesSheet(actions.discard, {
             actions.ui { it.copy(askDiscard = false, pendingLocation = null) }
@@ -862,29 +900,18 @@ private fun DateHours(
         }
         state.dates.forEach { r ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val from = date(r.startDate)
-                val to = date(r.endDate)
-                val days =
-                    if (from == null || from == to) {
-                        from?.let {
-                            longDate(it)
-                        }.orEmpty()
-                    } else {
-                        "${longDate(from)} – ${to?.let { longDate(it) }.orEmpty()}"
-                    }
+                val days = dateSpan(r)
                 Column(Modifier.weight(1f)) {
                     Text(days, style = ShifaTextStyles.dialogBody(), color = ShifaColors.Text.Primary)
                     Text(
-                        "${r.startTime.take(
-                            5,
-                        )} – ${r.endTime.take(5)} · ${shifa.doctor.ui.calendar.duration(r.slotMinutes)}",
+                        "${hours(r)} · ${shifa.doctor.ui.calendar.duration(r.slotMinutes)}",
                         style = ShifaTextStyles.metaSmall(),
                         color = ShifaColors.Text.Secondary,
                     )
                 }
-                r.id?.let { id ->
-                    ShifaIconButton(Res.drawable.ic_trash_22, tr(Res.string.remove), {
-                        actions.deleteDateHours(id)
+                if (r.id != null) {
+                    ShifaIconButton(Res.drawable.ic_trash_22, tr(Res.string.dateHoursRemoveLabel, days), {
+                        actions.ui { it.copy(dateToDelete = r) }
                     }, variant = ShifaIconButtonVariant.Ghost)
                 }
             }
@@ -897,6 +924,16 @@ private fun DateHours(
         )
     }
 }
+
+/** "27 December 2026", or "27 December 2026 – 29 December 2026" for a span. */
+@Composable
+private fun dateSpan(r: DateSpecificRuleDto): String {
+    val from = date(r.startDate) ?: return ""
+    val to = date(r.endDate)
+    return if (to == null || from == to) longDate(from) else "${longDate(from)} – ${longDate(to)}"
+}
+
+private fun hours(r: DateSpecificRuleDto) = "${r.startTime.take(5)} – ${r.endTime.take(5)}"
 
 @Composable
 private fun problemText(problem: RangeProblem): StringResource =

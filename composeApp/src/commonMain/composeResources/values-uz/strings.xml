@@ -996,8 +996,13 @@
     <string name="dataExportSaved">Ma'lumotlaringiz saqlandi: %1$s</string>
     <string name="date">Sana</string>
     <string name="dateAndTime">Sana va vaqt</string>
+    <string name="dateHoursAdded">%1$s uchun qo'shimcha vaqt qo'shildi.</string>
     <string name="dateHoursFailed">Bu vaqtni saqlab bo'lmadi.</string>
     <string name="dateHoursOverlap">Bu vaqt tanlangan kunlardan birida mavjud ish vaqtingiz bilan to'qnashadi.</string>
+    <string name="dateHoursRemoveBody">%1$s kungi qo'shimcha vaqt (%2$s) o'chirilsinmi? Band qilingan qabullar saqlanadi.</string>
+    <string name="dateHoursRemoveLabel">%1$s kungi qo'shimcha vaqtni o'chirish</string>
+    <string name="dateHoursRemoveTitle">Qo'shimcha vaqt o'chirilsinmi?</string>
+    <string name="dateHoursRemoved">Qo'shimcha vaqt o'chirildi.</string>
     <string name="dateOfBirth">Tug'ilgan sana</string>
     <string name="dateSpecificHours">Sanalar uchun qo'shimcha vaqt</string>
     <string name="dayAppointments">%1$s ta qabul</string>
