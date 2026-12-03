@@ -719,4 +719,11 @@ Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appo
   the re-read notes (the scribe step was awaited, and no AI note or draft is there), so a timeout, a skip or a failed
   status read all count and a note that landed meanwhile doesn't. The step stays unticked and the done step and the
   return notice say `aiNotesNotInSummary`.
+- **Workspace polish (UIT B61, B156, B157, B165, B92).** A completed visit's header has no clock (it said "Starts in"
+  next to "Completed" for a visit ended early; the ticker stops too). The visit's messages (the scribe's "Recording
+  uploaded", dictation, notes, the visit's own) are pinned under the header instead of scrolling away with the list.
+  Focus mode's notes box fills the page (`fillHeight` on `ShifaInputField` / `SpeechOrPlainField`). The notes menu is a
+  `ShifaOptionList`: helpers and photos with icons, then the modes as their own group, the current one bold with a
+  check (the plan status picker too). "Leave anyway" (photos, ticks or notes lost) and Appointment details' "Cancel
+  Appointment" are destructive. Screenshots: `Visit_completed`, `Visit_banner`, `Visit_focus`, `Visit_notesMenu`.
 

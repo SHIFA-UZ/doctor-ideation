@@ -176,6 +176,7 @@ import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.DentalChart
 import shifa.doctor.ui.widgets.DialogTone
+import shifa.doctor.ui.widgets.OptionItem
 import shifa.doctor.ui.widgets.ShifaActionButton
 import shifa.doctor.ui.widgets.ShifaActionVariant
 import shifa.doctor.ui.widgets.ShifaButtonSize
@@ -184,6 +185,7 @@ import shifa.doctor.ui.widgets.ShifaDialogSheet
 import shifa.doctor.ui.widgets.ShifaInputField
 import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaLoadError
+import shifa.doctor.ui.widgets.ShifaOptionList
 import shifa.doctor.ui.widgets.ShifaPrimaryButton
 import shifa.doctor.ui.widgets.ShifaSettingsItem
 import shifa.doctor.ui.widgets.ShifaSkeleton
@@ -645,16 +647,18 @@ internal fun StatusSheetView(
             confirmLoading = busy,
         )
     } else {
+        // A one-of choice: the option rows (the current status bold with a check, UIT B165).
         ShifaTray(tr(Res.string.clinicChangeStatus), { close(null) }) {
-            PLAN_STATUSES.forEachIndexed { i, s ->
-                ShifaSettingsItem(
-                    tr(planStatusLabel(s)),
-                    { if (!busy) pick(s) },
-                    selected = s == sheet.plan.status,
-                    destructive = s == PlanStatus.Cancelled,
-                    divider = i < PLAN_STATUSES.lastIndex,
-                )
-            }
+            ShifaOptionList(
+                PLAN_STATUSES.map { s ->
+                    OptionItem(
+                        tr(planStatusLabel(s)),
+                        selected = s == sheet.plan.status,
+                        danger = s == PlanStatus.Cancelled,
+                    )
+                },
+                { i -> if (!busy) pick(PLAN_STATUSES[i]) },
+            )
         }
     }
 }

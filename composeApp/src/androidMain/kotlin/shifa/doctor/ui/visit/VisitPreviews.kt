@@ -20,9 +20,11 @@ import shifa.doctor.data.model.PatientForm
 import shifa.doctor.data.model.ServicePrice
 import shifa.doctor.data.model.ToothServiceLine
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.aiNotesUploaded
 import shifa.doctor.generated.resources.videoCallNotYetAvailableMessage
 import shifa.doctor.generated.resources.visitFactsLoadFailed
 import shifa.doctor.ui.documents.PatientDocumentsUiState
+import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.theme.PreviewTheme
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaSize
@@ -127,6 +129,64 @@ internal fun VisitWorkspacePreview() =
             // SCRIBE-01: the AI scribe recording, 1:05 in.
             scribe = shifa.doctor.ui.speech.DictationState(field = "scribe", level = 0.5f, seconds = 65),
             scribeAllowed = true,
+        )
+    }
+
+// A message (the scribe's upload) pinned under the header, whatever the list's scroll (UIT B156).
+@Composable
+internal fun VisitBannerPreview() =
+    PreviewTheme {
+        VisitContent(
+            state.copy(helper = null, banner = CodeBanner(Res.string.aiNotesUploaded, error = false)),
+            notes,
+            VisitActions(),
+            documents,
+            clock = clock,
+            now = { now },
+        )
+    }
+
+// Focus mode: the free notes' box fills the page below the header (flow 05/05 §2, UIT B157).
+@Composable
+internal fun VisitFocusPreview() =
+    PreviewTheme { VisitContent(state.copy(focus = true), notes, VisitActions(), clock = clock, now = { now }) }
+
+// The notes menu: the helpers and photos with their icons, then the modes as a one-of group (UIT B165).
+@Composable
+internal fun NotesMenuPreview() = PreviewTheme { NotesMenuTray(state, VisitActions()) {} }
+
+// A completed visit (05/04 §8): read-only notes, no clock (it ended before its slot), no upload, Open Summary.
+@Composable
+internal fun VisitCompletedPreview() =
+    PreviewTheme {
+        VisitContent(
+            state.copy(
+                visit =
+                    visit.copy(
+                        status = "COMPLETED",
+                        startAt = "2026-11-04T09:00:00Z",
+                        endAt = "2026-11-04T09:30:00Z",
+                        signatureRequested = false,
+                    ),
+                helper = null,
+                photos = emptyList(),
+            ),
+            notes.copy(text = SoapNotes(subjective = "Night pain in 36 for three days", free = "Pulp removal.")),
+            VisitActions(),
+            documents.copy(
+                documents =
+                    documents.documents.orEmpty() +
+                        PatientDocument(
+                            40,
+                            "Appointment documentation 04.11.2026 10:12",
+                            "2026-11-04",
+                            url = "f",
+                            category = "APPOINTMENT_NOTE",
+                            appointmentId = 102,
+                        ),
+            ),
+            clock = clock,
+            now = { now },
         )
     }
 

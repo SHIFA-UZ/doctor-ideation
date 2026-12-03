@@ -74,6 +74,8 @@ fun SpeechOrPlainField(
     modifier: Modifier = Modifier,
     multiline: Boolean = false,
     areaMinHeight: Dp = ShifaDimens.TextAreaHeight,
+    // The box fills [modifier]'s height (focus mode), the recording pill below it.
+    fillHeight: Boolean = false,
 ) {
     val dictation = LocalDictation.current
     if (dictation == null) {
@@ -85,6 +87,7 @@ fun SpeechOrPlainField(
             clearable = false,
             multiline = multiline,
             areaMinHeight = areaMinHeight,
+            fillHeight = fillHeight,
         )
     } else {
         SpeechTextField(
@@ -98,6 +101,7 @@ fun SpeechOrPlainField(
             modifier,
             multiline,
             areaMinHeight,
+            fillHeight,
         )
     }
 }
@@ -134,6 +138,7 @@ fun SpeechTextField(
     modifier: Modifier = Modifier,
     multiline: Boolean = false,
     areaMinHeight: Dp = ShifaDimens.TextAreaHeight,
+    fillHeight: Boolean = false,
 ) = Column(modifier, verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
     val state by dictation.state.collectAsStateWithLifecycle()
     val add by rememberUpdatedState(append)
@@ -143,10 +148,11 @@ fun SpeechTextField(
         value,
         onValueChange,
         label,
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().then(if (fillHeight) Modifier.weight(1f) else Modifier),
         clearable = false,
         multiline = multiline,
         areaMinHeight = areaMinHeight,
+        fillHeight = fillHeight,
         trailingIcon =
             if (allowed) {
                 {

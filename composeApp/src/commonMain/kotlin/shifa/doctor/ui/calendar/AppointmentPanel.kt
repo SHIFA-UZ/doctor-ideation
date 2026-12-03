@@ -817,6 +817,7 @@ private fun ActionBox(
             { actions.ui { it.copy(askCancel = true, cancelError = null) } },
             Modifier.fillMaxWidth(),
             enabled = !state.busy,
+            destructive = true,
         )
     }
 }
