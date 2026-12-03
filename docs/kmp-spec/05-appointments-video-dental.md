@@ -48,7 +48,7 @@ Scope read fully: `lib/features/appointments/**` (incl. `dental/`, `services/`, 
   - Dental mode: `_buildDentalDocumentationColumn` = `DentalVisitDocumentationPanel` + `AppointmentPlanFinanceCard` when `_activePlanId && clinicId` (`:490-553`).
   - 025-2 mode: `_build0252Panel` → `AppointmentForm0252Panel` (`:1339-1391`).
   - Before/after image chips (`Wrap` of `Chip` with delete, `:2791-2843`).
-- **Footer** `ConsultationStickyFooter` (`consultation_documentation_widgets.dart:725-852`): "Patient signed" / "Waiting for patient signature" line, `Request signature` secondary button, `End appointment` destructive primary. Pinned on wide layouts (`:3023-3033`), in-flow on phones.
+- **Footer** `ConsultationStickyFooter` (`consultation_documentation_widgets.dart:725-852`): "Patient signed" / "Waiting for patient signature" line, `Request signature` secondary button, `End appointment` primary (teal, board `DaVisit`; the owner's call 2026-12-03, UIT B91). Pinned on wide layouts (`:3023-3033`), in-flow on phones.
 - **Full-screen overlays** (Stack `Positioned.fill`, black54 scrim): dental (`:3116-3175`) and 025-2 (`:3055-3114`). General mode has a separate **focus mode** pushed as `fullscreenDialog` route (`:328-395`).
 
 ### 2.2 Actions

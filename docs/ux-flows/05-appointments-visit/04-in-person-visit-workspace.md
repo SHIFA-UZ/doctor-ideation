@@ -31,7 +31,7 @@ Single scroll column; on tablet two panes (documents | notes).
    2. **Helper region** (shown after *From Shifa AI* or *From last 025-2 form*): AI drafts (orange cards with *Discard* / *Save as note* and ICD suggestion rows with *Apply*), saved AI notes carousel "‹ 2/5 ›" with a *+* "Add to notes" button, or the last 025-2 card (Complaints / Diagnosis / Treatment, each with *+*).
    3. **Mode body**: General → SOAP expander + free notes + *Start AI Notes* (05, 06). Dental → FDI chart, services, totals, clinical notes (07) + plan finance card (09). 025-2 → the embedded official form (folder 06 owns the form; here it opens full-screen on phone).
    4. **Before/after photo chips** (general & dental): removable chips "Before Treatment · IMG_0012.jpg".
-6. **Footer** (in-flow on phone; pinned on tablet — target pinned on phone too): signature line ("Patient Signed ✓" green / "Waiting for patient signature..." grey / nothing), *Request Signature* secondary (hidden once requested or signed), **End Appointment** destructive primary full-width.
+6. **Footer** (in-flow on phone; pinned on tablet — target pinned on phone too): signature line ("Patient Signed ✓" green / "Waiting for patient signature..." grey / nothing), *Request Signature* secondary (hidden once requested or signed), **End Appointment** primary (teal, as on the board; the owner's call 2026-12-03) full-width.
 7. **Full-screen overlays**: dental and 025-2 can take over the whole screen (scrim behind, title + "Collapse" icon top-right). General has *focus mode* pushed as a modal page titled with the notes editor.
 
 ## 4. Data and formats

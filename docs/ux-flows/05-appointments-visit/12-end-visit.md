@@ -13,7 +13,7 @@
 Close the visit: push everything that was done (plan ticks, payment, notes) to the server, mark the appointment COMPLETED, produce the visit summary document for the patient's file, and return the doctor to their day. Once per visit; it must be fast, impossible to double-run, and never leave a completed visit without its document.
 
 ## 2. Entry points
-- Footer *End Appointment* (destructive primary) on 04/11. In the video call the room is left first.
+- Footer *End Appointment* (teal primary; only the sheet's confirm is destructive) on 04/11. In the video call the room is left first.
 - Target: *Leave and end visit* from the video leave sheet (11).
 - Arrives with the full screen state: mode, SOAP/free text, dental lines, pending plan ticks, typed payment, before/after photos, awaiting-scribe flag, linked plan, signature state.
 

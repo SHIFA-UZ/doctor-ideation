@@ -1543,7 +1543,8 @@ private fun Footer(
     ) {
         // End appointment (APPT-07) for a visit still open; the signature state or request beside it.
         if (state.visit?.completed != true) {
-            ShifaPrimaryButton(tr(Res.string.endAppointment), actions.openEnd, Modifier.weight(1f), destructive = true)
+            // The teal primary, as on the board; only the confirm inside the End sheet is red (UIT B91).
+            ShifaPrimaryButton(tr(Res.string.endAppointment), actions.openEnd, Modifier.weight(1f))
         } else if (state.end.summaryFailed) {
             // Completed, but its summary wasn't saved: try again from here (flow 05/12 §6).
             ShifaPrimaryButton(tr(Res.string.retrySummary), actions.retrySummary, Modifier.weight(1f))

@@ -260,7 +260,7 @@ answer); until then it is made in the app, as the 025-2 is (FORM-03).
 Built 2026-11-04. Flow 05/12, spec 05 §2.3, tickets APPT-07 and SCRIBE-02 (the scribe wait is a step of the same
 pipeline, so both are in one change). Board `DaVisit` "end visit" and "end progress".
 
-- **Footer:** End Appointment (destructive) beside the signature, while the visit is open.
+- **Footer:** End Appointment (teal primary, UIT B91) beside the signature, while the visit is open.
 - **Sheet** (`ui/visit/EndVisit.kt`): "End appointment", "{patient} · {time} · visit time {n} min", what will be
   saved: Notes ({n} characters / None), AI notes (Ready / Still processing — up to 2 min / None), Signature (Signed /
   Requested, not signed / Not requested); "Nothing to save…" when so; with a signature awaited, the hint, **Wait for
