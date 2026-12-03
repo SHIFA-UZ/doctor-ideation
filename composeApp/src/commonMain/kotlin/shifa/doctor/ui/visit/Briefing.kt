@@ -124,7 +124,10 @@ class BriefingViewModel(
         patientId ?: return
         viewModelScope.launch {
             documents.list(patientId).getOrNull()?.let { all ->
-                _state.update { s -> s.copy(documents = all.filter { it.appointmentId == appointmentId }) }
+                // What the patient attached to this booking: never the doctor's own summary or in-visit uploads (UIT B60).
+                _state.update { s ->
+                    s.copy(documents = all.filter { it.appointmentId == appointmentId && it.uploadedByPatient })
+                }
             }
         }
     }
