@@ -502,4 +502,6 @@ mention "the Save check" describe the header as it was before this change.
 - **The profession picker shows the current picks first (UIT B39).** The professions ticked when the sheet opens are on
   top of the catalogue (`pickedFirst`, both Personal information and registration); ticks made in the sheet don't move
   rows.
+- **Profile completeness rounds (UIT B145).** `completePercent` rounds half up: 7 of 8 checks is 88 %, as flow 08/01 §8
+  says (plain division showed 87).
 
