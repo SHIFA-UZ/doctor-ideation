@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import shifa.doctor.data.debug.BackendChoice
 import shifa.doctor.data.debug.DemoMode
 import shifa.doctor.data.profile.profileRepository
+import shifa.doctor.data.storage.languageStorage
 import shifa.doctor.data.tracking.Tracking
 import shifa.doctor.data.tracking.events.ProfileEvents
 import shifa.doctor.generated.resources.Res
@@ -75,6 +76,29 @@ import shifa.doctor.utils.tr
 const val PRIVACY_URL = "https://shifa.uz/#privacy"
 
 /**
+ * A shifa.uz legal page in the app's language [lang] (en, uz, ru): the site otherwise picks one from the visitor's IP
+ * (UIT B36). `lang` goes before the `#fragment`; a URL that already names a language, or is on another host (an
+ * admin-set page, the licences), is left as it is.
+ */
+fun legalUrl(
+    url: String,
+    lang: String,
+): String {
+    val hash = url.indexOf('#').takeIf { it >= 0 } ?: url.length
+    val base = url.substring(0, hash)
+    val path = base.substringAfter("://")
+    val host = path.substringBefore('/').substringBefore('?').substringBefore(':').lowercase()
+    if ((host != "shifa.uz" && !host.endsWith(".shifa.uz")) || Regex("[?&]lang=").containsMatchIn(base)) return url
+    val join =
+        when {
+            '?' in base -> "&"
+            '/' in path -> "?"
+            else -> "/?"
+        }
+    return "$base${join}lang=$lang${url.substring(hash)}"
+}
+
+/**
  * About (LEGAL-01/02, flow 08/13, board `DaProfile` legalAbout): the app and its version (seven taps, or the row, copy
  * diagnostics for support: version, platform, language, practice zone; no names, no patient data), Legal (terms,
  * privacy and licences as the backend lists them, BE-16; the public privacy page when it doesn't) and "My partnership
@@ -111,7 +135,7 @@ fun AboutScreen(
     }
     var taps by remember { mutableIntStateOf(0) }
     val open = { url: String ->
-        if (!browser(url)) {
+        if (!browser(legalUrl(url, languageStorage.language.value.backendCode))) {
             ShellNotice.pending.value = Notice(Res.string.aboutOpenFailed)
         } else {
             val links = state.links

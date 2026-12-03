@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import shifa.doctor.data.storage.languageStorage
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.aboutOpenFailed
 import shifa.doctor.generated.resources.aboutPrivacyPolicy
@@ -96,7 +97,10 @@ fun PrivacyScreen(
         state,
         PrivacyActions(
             back = onClose,
-            openPrivacy = { if (!browser(PRIVACY_URL)) ShellNotice.pending.value = Notice(Res.string.aboutOpenFailed) },
+            openPrivacy = {
+                val url = legalUrl(PRIVACY_URL, languageStorage.language.value.backendCode)
+                if (!browser(url)) ShellNotice.pending.value = Notice(Res.string.aboutOpenFailed)
+            },
             export = { viewModel.export(saver::saveFile) },
             permissions = ::openPermissionSettings,
             dismissBanner = viewModel::dismissBanner,

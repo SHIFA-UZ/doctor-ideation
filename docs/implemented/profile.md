@@ -496,4 +496,7 @@ mention "the Save check" describe the header as it was before this change.
   Price section (with "Add at least one valid price", or a row's or the duplicate error) into view; a missing title
   keeps the form where it is. Saving again with the same error doesn't scroll again. Screenshot
   `Services_editorNoPrice` (a short phone).
+- **Legal pages in the app's language (UIT B36).** `legalUrl` puts `lang=en|uz|ru` (the app's language; Ўзбекча as uz)
+  before the `#fragment` of a shifa.uz page, so the site doesn't pick German or Russian from the IP. About's links and
+  Privacy & data's privacy policy go through it; a URL that names a language or is on another host stays as it is.
 
