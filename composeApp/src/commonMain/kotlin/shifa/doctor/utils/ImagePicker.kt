@@ -11,9 +11,14 @@ class PickedImage(
     val bytes: ByteArray,
 )
 
-/** A picked photo's name: the source file's name as JPEG (it is re-encoded), "photo.jpg" when it has none (a capture). */
+/**
+ * A picked photo's name: the source file's name as JPEG (it is re-encoded), "photo.jpg" when it has none (a capture).
+ * Only an image extension is dropped: iOS names come without one and may hold dots ("… at 10.15.32").
+ */
 fun jpegName(source: String? = null): String =
-    source?.substringBeforeLast('.')?.trim()?.takeIf(String::isNotEmpty)?.let { "$it.jpg" } ?: "photo.jpg"
+    source?.replace(IMAGE_EXTENSION, "")?.trim()?.takeIf(String::isNotEmpty)?.let { "$it.jpg" } ?: "photo.jpg"
+
+private val IMAGE_EXTENSION = Regex("""\.(jpe?g|png|heic|heif|gif|webp|bmp|tiff?|dng)$""", RegexOption.IGNORE_CASE)
 
 const val PHOTO_MAX_SIDE = 1600
 const val PHOTO_JPEG_QUALITY = 85
