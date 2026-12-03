@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
@@ -129,7 +130,13 @@ fun ShifaInputField(
                         Icon(
                             painterResource(Res.drawable.ic_x_20),
                             contentDescription = tr(Res.string.clear),
-                            modifier = Modifier.clip(ShifaRadius.Full).clickable { onValueChange("") },
+                            // Not a Tab or Enter stop (as a search box's clear): from a filled field the keyboard goes
+                            // to the next field instead of landing here and erasing it. Touch and screen readers keep it.
+                            modifier =
+                                Modifier
+                                    .clip(ShifaRadius.Full)
+                                    .focusProperties { canFocus = false }
+                                    .clickable { onValueChange("") },
                             tint = ShifaColors.Icon.Secondary,
                         )
                     }
