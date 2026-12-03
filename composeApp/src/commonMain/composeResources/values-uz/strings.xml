@@ -2361,7 +2361,7 @@
     <string name="scheduleSavedPeriodFailed">Vaqt saqlandi, lekin yangi davr qo'shilmadi. Qayta urinib ko'ring.</string>
     <string name="scheduleValidFrom">Jadval dan amal qiladi:</string>
     <string name="scheduleValidFromNew">Yangi davr boshlanishi</string>
-    <string name="scheduleValidUntil">Jadval tugaguncha amal qiladi:</string>
+    <string name="scheduleValidUntil">Jadval tugaguncha amal qiladi</string>
     <string name="scheduled">Rejalashtirilgan</string>
     <string name="scribeUploadFailed">Yozuvni yuklab bo'lmadi. U saqlanib qoldi: qayta urinib ko'ring.</string>
     <string name="search">Qidirish</string>

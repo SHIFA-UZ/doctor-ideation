@@ -95,7 +95,7 @@ import shifa.doctor.generated.resources.endTimeMustBeAfterStartTime
 import shifa.doctor.generated.resources.fromDate
 import shifa.doctor.generated.resources.ic_block_16
 import shifa.doctor.generated.resources.ic_trash_22
-import shifa.doctor.generated.resources.start
+import shifa.doctor.generated.resources.startTime
 import shifa.doctor.generated.resources.toDate
 import shifa.doctor.generated.resources.unblockConfirm
 import shifa.doctor.generated.resources.unblockFailed
@@ -456,7 +456,7 @@ private fun Hours(
     val starts = quarterHours.dropLast(1)
     val ends = quarterHours.drop(1)
     ShifaDropdown(
-        tr(Res.string.start),
+        tr(Res.string.startTime),
         starts.map(::label),
         label(state.startMinute),
         onSelect = { i ->

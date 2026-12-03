@@ -1862,7 +1862,7 @@
   "scheduleSaved": "Jadval saqlandi!",
   "scheduleValidFrom": "Jadval dan amal qiladi:",
   "scheduleValidFromNew": "Yangi davr boshlanishi",
-  "scheduleValidUntil": "Jadval tugaguncha amal qiladi:",
+  "scheduleValidUntil": "Jadval tugaguncha amal qiladi",
   "scheduled": "Rejalashtirilgan",
   "search": "Qidirish",
   "searchByNameOrId": "Ism yoki ID bo'yicha qidirish",

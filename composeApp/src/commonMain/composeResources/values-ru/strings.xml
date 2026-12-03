@@ -2361,7 +2361,7 @@
     <string name="scheduleSavedPeriodFailed">Часы сохранены, но новый период не добавлен. Попробуйте снова.</string>
     <string name="scheduleValidFrom">Расписание действительно с:</string>
     <string name="scheduleValidFromNew">Новый период с</string>
-    <string name="scheduleValidUntil">Расписание действительно до:</string>
+    <string name="scheduleValidUntil">Расписание действительно до</string>
     <string name="scheduled">Запланировано</string>
     <string name="scribeUploadFailed">Не удалось загрузить запись. Она сохранена: попробуйте ещё раз.</string>
     <string name="search">Поиск</string>

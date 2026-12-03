@@ -330,7 +330,7 @@
     <string name="cameraPermissionDenied">Camera permission denied</string>
     <string name="cameraUnavailable">Camera unavailable</string>
     <string name="cancel">Cancel</string>
-    <string name="cancelAppointment">Cancel Appointment</string>
+    <string name="cancelAppointment">Cancel appointment</string>
     <string name="cancelAppointmentTitle">Cancel appointment?</string>
     <string name="cancelConfirm">Are you sure you want to cancel this appointment?</string>
     <string name="cancelPartnerInvite">Cancel invite</string>
@@ -1033,7 +1033,7 @@
     <string name="deleteUser">Delete user</string>
     <string name="deleteUserConfirm">Permanently delete this user and all their data (appointments, messages, profile)? The phone number and email can then be used to create a new account. This cannot be undone.</string>
     <string name="dentalAddService">Add service</string>
-    <string name="dentalChart">Dental Chart</string>
+    <string name="dentalChart">Dental chart</string>
     <string name="dentalClinicalNotes">Clinical notes</string>
     <string name="dentalCodesLegend">Codes: O missing · R root · C caries · P pulpitis · Pt periodontitis · П filling · A paradontosis · I, II, III mobility · K crown · И implant</string>
     <string name="dentalDentitionPermanent">Adult teeth</string>
@@ -1396,7 +1396,7 @@
     <string name="formsUnavailableNotice">Forms couldn't be loaded, so Edit form isn't shown on their PDFs.</string>
     <string name="freeRemovesPrices">Existing prices will be removed</string>
     <string name="freeSlot">Free slot</string>
-    <string name="freeSlots">Free Slots</string>
+    <string name="freeSlots">Free slots</string>
     <string name="frequentDiagnoses">Your frequent diagnoses</string>
     <string name="friday">Friday</string>
     <string name="fromDate">From date</string>
@@ -2361,7 +2361,7 @@
     <string name="scheduleSavedPeriodFailed">Hours saved, but the new period couldn't be added. Try again.</string>
     <string name="scheduleValidFrom">Schedule valid from:</string>
     <string name="scheduleValidFromNew">New period from</string>
-    <string name="scheduleValidUntil">Schedule valid until:</string>
+    <string name="scheduleValidUntil">Schedule valid until</string>
     <string name="scheduled">Scheduled</string>
     <string name="scribeUploadFailed">Couldn't upload the recording. It is kept: try again.</string>
     <string name="search">Search</string>
@@ -2472,7 +2472,7 @@
     <string name="showAppointments">Show Appointments</string>
     <string name="showBlockedTime">Show blocked time</string>
     <string name="showDetails">Show details</string>
-    <string name="showFreeSlots">Show Free Slots</string>
+    <string name="showFreeSlots">Show free slots</string>
     <string name="showPassword">Show password</string>
     <string name="showingProfilesCount">Profiles: %1$s of %2$s</string>
     <string name="showingUsersCount">Users: %1$s of %2$s</string>
@@ -2540,7 +2540,7 @@
     <string name="startAppointment">Start Appointment</string>
     <string name="startDate">Start Date</string>
     <string name="startTabHelper">Main tab when you open the app. Notifications still open the relevant screen.</string>
-    <string name="startTime">Start Time</string>
+    <string name="startTime">Start time</string>
     <string name="startVideoCall">Start Video Call</string>
     <string name="startingScreen">Starting screen</string>
     <string name="startingScreenHint">Main tab when you open the app. Notifications still open the relevant screen.</string>
