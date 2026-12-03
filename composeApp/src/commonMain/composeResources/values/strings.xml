@@ -2850,6 +2850,7 @@
     <string name="uzbek">Uzbek</string>
     <string name="uzbekCyrillic">Uzbek (Cyrillic)</string>
     <string name="uzbekCyrillicMenu">Uzbek (Cyrillic)</string>
+    <string name="uzbekLatin">Uzbek (Latin)</string>
     <string name="uzbekistan">Uzbekistan</string>
     <string name="value">Value</string>
     <string name="verificationFailed">Verification failed. Please try again.</string>

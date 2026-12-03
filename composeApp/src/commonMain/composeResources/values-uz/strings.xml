@@ -1413,7 +1413,7 @@
     <string name="generate">Yaratish</string>
     <string name="generateBriefing">Brifing yaratish</string>
     <string name="generateToken">Token yaratish</string>
-    <string name="german">Nemis</string>
+    <string name="german">Nemischa</string>
     <string name="germany">Germaniya</string>
     <string name="getCurrentLocation">Joriy joylashuvni olish</string>
     <string name="goToDoctorLogin">Shifokor kirishiga o'tish</string>
@@ -2328,7 +2328,7 @@
     <string name="returnVisits">Qayta tashriflar</string>
     <string name="review">Ko'rib chiqish</string>
     <string name="revoke">Bekor qilish</string>
-    <string name="russian">Rus</string>
+    <string name="russian">Ruscha</string>
     <string name="saturday">Shanba</string>
     <string name="save">Saqlash</string>
     <string name="saveAndSwitch">Saqlash va almashtirish</string>
@@ -2850,6 +2850,7 @@
     <string name="uzbek">O'zbekcha</string>
     <string name="uzbekCyrillic">O'zbekcha (kirill)</string>
     <string name="uzbekCyrillicMenu">Ўзбекча (кирилл)</string>
+    <string name="uzbekLatin">O'zbekcha (lotin)</string>
     <string name="uzbekistan">O'zbekiston</string>
     <string name="value">Qiymat</string>
     <string name="verificationFailed">Tasdiqlash amalga oshmadi. Iltimos, qayta urinib ko'ring.</string>

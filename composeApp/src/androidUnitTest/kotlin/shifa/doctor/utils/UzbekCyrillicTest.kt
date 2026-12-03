@@ -50,4 +50,16 @@ class UzbekCyrillicTest {
         assertThat("%2\$s, %1\$d".withArgs(arrayOf<Any>(3, "Sh"))).isEqualTo("Sh, 3")
         assertThat("100%".withArgs(emptyArray())).isEqualTo("100%")
     }
+
+    @Test
+    fun `the language list reads Ruscha and tells the Latin Uzbek row from the Cyrillic one`() {
+        val uz = java.io.File("src/commonMain/composeResources/values-uz/strings.xml").readText()
+
+        fun value(key: String) = Regex("""<string name="$key">(.*?)</string>""").find(uz)!!.groupValues[1]
+        assertThat(cyr(value("russian"))).isEqualTo("Русча")
+        assertThat(cyr(value("uzbekLatin"))).isEqualTo("Ўзбекча (лотин)")
+        assertThat(
+            cyr(value("uzbekLatin")),
+        ).isNotEqualTo(shifa.doctor.data.storage.AppLanguage.UzbekCyrillic.displayName)
+    }
 }

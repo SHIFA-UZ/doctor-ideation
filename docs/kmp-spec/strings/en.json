@@ -2364,6 +2364,7 @@
   "startTabHelper": "Main tab when you open the app. Notifications still open the relevant screen.",
   "notificationsSystemSettings": "Manage in system settings",
   "uzbekCyrillic": "Uzbek (Cyrillic)",
+  "uzbekLatin": "Uzbek (Latin)",
   "appLockOn": "App lock on",
   "appLockOff": "App lock off",
   "previousMonth": "Previous month",
