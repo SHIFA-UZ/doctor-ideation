@@ -51,7 +51,6 @@ import shifa.doctor.data.model.VisitKind
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.cancel
 import shifa.doctor.generated.resources.delete
-import shifa.doctor.generated.resources.drMedPrefix
 import shifa.doctor.generated.resources.hoursAgo
 import shifa.doctor.generated.resources.ic_chat_18
 import shifa.doctor.generated.resources.ic_download_18
@@ -155,7 +154,7 @@ fun IntelligenceScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val turn by thread.state.collectAsStateWithLifecycle()
     val doctorName =
-        doctorDisplayName(state.doctorFirst, state.doctorLast, tr(Res.string.drMedPrefix)).takeIf { it.isNotEmpty() }
+        doctorDisplayName(state.doctorFirst, state.doctorLast).takeIf { it.isNotEmpty() }
     // A running reply stops when the open chat changes (stopped first, below, so a finishing turn can't reopen the old
     // chat) and when Intelligence leaves the screen (Flutter kept the stream open).
     LaunchedEffect(state.active?.id) { thread.stop() }

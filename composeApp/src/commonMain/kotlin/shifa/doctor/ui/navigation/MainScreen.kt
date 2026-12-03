@@ -67,7 +67,6 @@ import shifa.doctor.generated.resources.chatEmptyHint
 import shifa.doctor.generated.resources.clinicNavClinic
 import shifa.doctor.generated.resources.contactAndClinicAddress
 import shifa.doctor.generated.resources.document
-import shifa.doctor.generated.resources.drMedPrefix
 import shifa.doctor.generated.resources.extendedProfile
 import shifa.doctor.generated.resources.home
 import shifa.doctor.generated.resources.ic_bell_22
@@ -307,7 +306,7 @@ private fun shellIdentity(): ShellIdentity? {
     val p = me?.profile ?: return null
     val profession = p.profession?.split(",")?.map { it.trim() }?.firstOrNull { it.isNotEmpty() }
     return ShellIdentity(
-        doctorDisplayName(p.firstName, p.lastName, tr(Res.string.drMedPrefix)),
+        doctorDisplayName(p.firstName, p.lastName),
         profession?.let { Profession(it, null).label() },
         p.photoUrl,
     )
@@ -572,7 +571,7 @@ private fun RouteContent(
                 if (timezone) PracticeTimezoneSheet(onClose = { timezone = false })
                 HomeScreen(
                     HomeShell(
-                        name = doctorDisplayName(p?.firstName, p?.lastName, tr(Res.string.drMedPrefix)),
+                        name = doctorDisplayName(p?.firstName, p?.lastName),
                         photoUrl = p?.photoUrl,
                         unread = shell.notificationsUnread.takeIf { shell.notificationsKnown },
                         unreadFailed = shell.notificationsFailed,
