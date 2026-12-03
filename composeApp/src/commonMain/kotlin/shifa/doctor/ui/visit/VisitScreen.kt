@@ -221,6 +221,7 @@ import shifa.doctor.ui.documents.UploadStatus
 import shifa.doctor.ui.documents.UploadUiState
 import shifa.doctor.ui.documents.documentTitle
 import shifa.doctor.ui.documents.rememberUploadSources
+import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.emailcode.codeBanner
 import shifa.doctor.ui.navigation.Notice
 import shifa.doctor.ui.navigation.ShellNotice
@@ -835,15 +836,14 @@ internal fun VisitContent(
             val gap = Modifier.padding(horizontal = ShifaSpacing.Inset.Md)
             // Pinned under the header, not in the list: a message for an action far down (Start AI Notes) is seen
             // wherever the list is scrolled.
-            listOfNotNull(state.banner, notes.banner, heard, scribed).forEach { b ->
-                Box(gap.padding(top = ShifaSpacing.Inset.Md)) {
-                    codeBanner(b) {
-                        actions.ui { it.copy(banner = null) }
-                        actions.dismissNotesBanner()
-                        dictation?.dismiss()
-                        actions.dismissScribe()
-                    }?.invoke()
-                }
+            // Each banner closes only itself: a success timing out must not take an error with it.
+            listOf<Pair<CodeBanner?, () -> Unit>>(
+                state.banner to { actions.ui { it.copy(banner = null) } },
+                notes.banner to actions.dismissNotesBanner,
+                heard to { dictation?.dismiss() },
+                scribed to actions.dismissScribe,
+            ).forEach { (b, dismiss) ->
+                if (b != null) Box(gap.padding(top = ShifaSpacing.Inset.Md)) { codeBanner(b, dismiss)?.invoke() }
             }
             LazyColumn(
                 Modifier.weight(1f).imePadding(),
