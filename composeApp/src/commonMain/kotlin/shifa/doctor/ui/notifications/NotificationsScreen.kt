@@ -143,8 +143,9 @@ fun NotificationsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Each time the inbox shows (first time, back from a target, or the app back in front): page 0 (flow §10: on
-    // return the list refreshes; UIT B85: the count was re-read on resume, the list wasn't).
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+    // return the list refreshes; UIT B85: the count was re-read on resume, the list wasn't). ON_START, not ON_RESUME:
+    // shown is enough (a visible web window without focus may never resume).
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
         if (state.items == null) viewModel.load() else viewModel.refresh()
     }
     LaunchedEffect(state.go) {
