@@ -55,7 +55,9 @@ Built 2026-11-04. Flow `01-launch-auth-shell/02-login.md`; board `DaAuth.dc.html
   greets the doctor once (flow 01/14). `forcePasswordReset` is read and ignored (only doctor-created patient accounts
   carry it).
 - **Navigation:** each top-level screen has its own ViewModel store, cleared when it leaves (a finished sign-in can't
-  resurface after a forced logout); the secondary auth screens handle system Back. Sign In → the shell for both roles (the staff shell comes with SHELL-02); "Sign in with Email",
+  resurface after a forced logout); Sign In's store instead lasts the signed-out flow and is cleared whenever a session
+  starts or ends, so the typed address and password survive Email, Forgot Password and Create account (flow §10; UIT
+  B40); the secondary auth screens handle system Back. Sign In → the shell for both roles (the staff shell comes with SHELL-02); "Sign in with Email",
   "Forgot Password?" and "Create account" open a placeholder until AUTH-03…05. Debug builds have a "Debug menu" link.
 - **Verified on the emulator against dev:** debug menu → Development backend, then `seed.doctor1@shifa.dev` /
   `Dev12345!` signs in and reaches the shell placeholder.
@@ -290,7 +292,8 @@ question.
 - **Confirm:** `SessionRepository.signOut()` clears the token, last activity and the language-sync memory (the PIN
   and the language stay, flow §4) and records `SessionEndReason.SignedOut`; the shell's "no session → Sign In" effect
   is the single navigation, and every shell ViewModel goes with the shell's store. Sign In shows a neutral "You've
-  signed out." (flow §5, NEW) in the design's calm teal banner (the design has no info banner). Works offline: nothing is sent.
+  signed out." (flow §5, NEW) in the design's calm teal banner (the design has no info banner); closing it consumes
+  the reason, so a later Sign In doesn't show it again (UIT B40). Works offline: nothing is sent.
 - **Not built:** `PUT /doctors/me/fcm-token ""` waits for PUSH-01 and the Firebase cleanup (D-15). The extra lines
   for a running upload, recording or call (flow §3, §7) come with the features that own those (chat, documents,
   voice, video).

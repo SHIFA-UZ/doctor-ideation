@@ -163,6 +163,11 @@ private fun AppScreens() {
     // screen has its own ViewModel store, cleared when it leaves (Login must not keep a finished sign-in).
     var screen by remember { mutableStateOf<Screen>(Screen.Splash) }
     val session by sessionRepository.session.collectAsState()
+    // Sign In's store lasts the whole signed-out flow, so the typed address and password survive Email, Forgot
+    // password and Create account (flow 01/02 §10); it is dropped whenever a session starts or ends (AUTH-02).
+    val signIn = remember { scopedOwner() }
+    LaunchedEffect(session) { signIn.viewModelStore.clear() }
+    DisposableEffect(signIn) { onDispose { signIn.viewModelStore.clear() } }
 
     // A screen that is leaving (Crossfade keeps it a moment) must not navigate when its request finishes late.
     fun go(
@@ -221,7 +226,7 @@ private fun AppScreens() {
                         })
                     }
                 Screen.SignIn ->
-                    ScopedViewModels {
+                    ScopedViewModels(signIn) {
                         LoginScreen(
                             onSignedIn = { go(Screen.SignIn, Screen.Shell) },
                             onEmailSignIn = { screen = Screen.EmailEntry(EmailCodeMode.SignIn) },
@@ -301,15 +306,21 @@ private fun AppScreens() {
 
 private fun debugLink(open: () -> Unit): @Composable () -> Unit = { ShifaLink("Debug menu", open) }
 
-/** A ViewModel store for what's inside, cleared when it leaves (a backend switch drops every ViewModel). */
+private fun scopedOwner() =
+    object : ViewModelStoreOwner {
+        override val viewModelStore = ViewModelStore()
+    }
+
+/**
+ * A ViewModel store for what's inside, cleared when it leaves (a backend switch drops every ViewModel); with [owner],
+ * that longer-lived store instead.
+ */
 @Composable
-internal fun ScopedViewModels(content: @Composable () -> Unit) {
-    val owner =
-        remember {
-            object : ViewModelStoreOwner {
-                override val viewModelStore = ViewModelStore()
-            }
-        }
-    DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
-    CompositionLocalProvider(LocalViewModelStoreOwner provides owner, content = content)
+internal fun ScopedViewModels(
+    owner: ViewModelStoreOwner? = null,
+    content: @Composable () -> Unit,
+) {
+    val scoped = remember { scopedOwner() }
+    DisposableEffect(scoped) { onDispose { scoped.viewModelStore.clear() } }
+    CompositionLocalProvider(LocalViewModelStoreOwner provides (owner ?: scoped), content = content)
 }
