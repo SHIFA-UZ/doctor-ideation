@@ -200,6 +200,15 @@ class LocationsViewModel(
         }
     }
 
+    /**
+     * The screen is shown (again): the list read, and a "Location saved" left from an earlier visit dropped, since this
+     * ViewModel outlives the screen (UIT B26). Not in [load]: save and delete read the list right after their message.
+     */
+    fun shown() {
+        _state.update { it.copy(banner = null) }
+        load()
+    }
+
     fun ui(change: (LocationsUiState) -> LocationsUiState) = _state.update(change)
 
     fun open(location: DoctorLocation?) {
@@ -379,7 +388,7 @@ fun LocationsScreen(
     viewModel: LocationsViewModel = viewModel { LocationsViewModel() },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.load() }
+    LaunchedEffect(Unit) { viewModel.shown() }
     BackHandler { if (viewModel.back()) onClose() }
     // The editor and the map never share the screen (a hidden field would keep the keyboard and take typing).
     val map = state.map
@@ -549,19 +558,14 @@ private fun LocationEditor(
                 color = ShifaColors.Text.Secondary,
             )
         }
-        ShifaPrimaryButton(
-            tr(Res.string.save),
-            actions.save,
-            Modifier.fillMaxWidth(),
-            enabled = state.dirty && enabled,
-            loading = state.saving,
-        )
+        // Save is the form's bar (one footer for every form, UIT B23); Delete is destructive (UIT B92).
         if (d.id != null) {
             ShifaSecondaryButton(
                 tr(Res.string.deleteLocation),
                 { actions.ui { it.copy(askDelete = true) } },
                 Modifier.fillMaxWidth(),
                 enabled = enabled,
+                destructive = true,
             )
         }
     }

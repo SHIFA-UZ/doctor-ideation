@@ -123,3 +123,10 @@ Built 2026-11-04. Flow `04/13` §3 (the address block) with `08/04-map-pin-picke
 - **Tests:** `LocationsViewModelTest` (+1: the pin goes into the form and the request, Back with a moved pin asks),
   `ProfileFormsViewModelTest` (the contact picker unchanged), `ScheduleScreenshotTest` (`Schedule_locationEditor`
   re-recorded with Pick on map).
+
+## UI test fixes (2026-12-03)
+
+- **Location editor (UIT B23, B92, B26).** Save is only the form's bar (the inline Save is gone; it also ignored the
+  address lookup). "Delete location" is destructive (red). The Locations screen drops a "Location saved / deleted"
+  left from an earlier visit when it is shown again (`LocationsViewModel.shown`): the ViewModel outlives the screen.
+
