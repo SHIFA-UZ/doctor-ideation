@@ -350,7 +350,7 @@ internal fun Composer(
     PatientContextLine(chat)
     val dictating = voice.recording && voice.dictating
     val dictationSent = voice.transcribing && voice.dictating
-    // Board `DaIntel` dictation: the helper line above the box ("Recording… tap the check…" / "Transcribing…"),
+    // Board `DaIntel` dictation: the helper line above the box ("Recording… Tap to stop…" / "Transcribing…"; UIT B160),
     // and the flow's target Discard (03/05 §7: nothing else drops a take).
     if (dictating || dictationSent) {
         Row(

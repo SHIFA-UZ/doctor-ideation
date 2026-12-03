@@ -500,7 +500,7 @@ Built 2026-11-06. Spec 02 §3.4–3.5, flows 03/04–06, ticket INTEL-09. Board 
 - **Composer:** the board's record button (dictate → a check while recording, a spinner while transcribing), mic (a
   red stop while listening, "interrupt" while Shifa speaks) and send; the field is replaced by the take's 22-bar wave
   while dictating (focus border), its hint says "Listening…" / "Shifa is speaking… tap the mic to interrupt";
-  "Recording… tap the check…" / "Transcribing your recording…" above the box, with Discard; "Hands-free is on — the
+  "Recording… Tap to stop…" (not the board's "tap the check"; the orb panel says "Recording…" / "Tap to stop", UIT B160) / "Transcribing your recording…" above the box, with Discard; "Hands-free is on — the
   mic opens after each reply · Turn off" in the idle gap; below PRO the line "Speech requires Pro…" and the buttons
   only say so (banner).
 - **Thread:** the orb panel ends the thread while listening, dictating, speaking, or thinking hands-free; the thread

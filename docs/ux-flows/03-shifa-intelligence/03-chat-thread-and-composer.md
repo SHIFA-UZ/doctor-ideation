@@ -41,7 +41,7 @@ structured card (files 07–19). Daily, many times.
    - mic button (mic outline; red stop while listening; filled mic while Shifa speaks = interrupt);
    - send button (brand when there is text and nothing is running, 35 % otherwise).
    - Helper lines above the box: red error caption (idle only), "Transcribing your recording…", or
-     "Recording… tap the check when you are done. Pauses are fine." Helper line below: "Hands-free is on — the mic
+     "Recording… Tap to stop. Pauses are fine." (UIT B160) Helper line below: "Hands-free is on — the mic
      opens after each reply" while the hands-free loop is armed and idle.
 5. **Disclaimer** "AI-generated responses may require review." (caption, centred, tertiary) under the composer.
 

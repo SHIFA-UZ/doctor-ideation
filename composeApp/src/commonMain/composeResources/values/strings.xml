@@ -1471,9 +1471,9 @@
     <string name="intelBannerGotIt">Got it… keep talking or pause</string>
     <string name="intelBannerHandsFreeSubtitle">Hands-free — tap stop when you are done to send</string>
     <string name="intelBannerListeningNatural">Listening… speak naturally</string>
-    <string name="intelBannerManualSubtitle">Tap Stop when you finish speaking</string>
+    <string name="intelBannerManualSubtitle">Tap to stop</string>
     <string name="intelBannerPauseSend">Listening… pause to send</string>
-    <string name="intelBannerRecording">Recording… speak, then tap stop</string>
+    <string name="intelBannerRecording">Recording…</string>
     <string name="intelBannerSpeakNow">Listening… speak now</string>
     <string name="intelBookThisSlot">Book %1$s</string>
     <string name="intelBookedOk">Appointment booked.</string>
@@ -1596,7 +1596,7 @@
     <string name="intelRangeUpcomingFrom">Upcoming (from %1$s)</string>
     <string name="intelReadingDocuments">Reading documents…</string>
     <string name="intelRecentConversations">Recent conversations</string>
-    <string name="intelRecordingHold">Recording… tap the check when you are done. Pauses are fine.</string>
+    <string name="intelRecordingHold">Recording… Tap to stop. Pauses are fine.</string>
     <string name="intelRecordingLimitReached">Recording limit reached — sending.</string>
     <string name="intelRecordingStoppedBackground">Recording stopped while the app was in the background.</string>
     <string name="intelReject">Reject</string>

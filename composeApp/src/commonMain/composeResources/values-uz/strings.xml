@@ -1471,9 +1471,9 @@
     <string name="intelBannerGotIt">Tushundim… davom eting yoki to‘xtang</string>
     <string name="intelBannerHandsFreeSubtitle">Qo‘lsiz — yuborish uchun tugatgach to‘xtating</string>
     <string name="intelBannerListeningNatural">Eshitilmoqda… oddiy gapiring</string>
-    <string name="intelBannerManualSubtitle">Gapirib bo‘lgach To‘xtatish tugmasini bosing</string>
+    <string name="intelBannerManualSubtitle">To‘xtatish uchun bosing</string>
     <string name="intelBannerPauseSend">Eshitilmoqda… yuborish uchun to‘xtang</string>
-    <string name="intelBannerRecording">Yozilmoqda… gapiring, so‘ng to‘xtating</string>
+    <string name="intelBannerRecording">Yozilmoqda…</string>
     <string name="intelBannerSpeakNow">Eshitilmoqda… hozir gapiring</string>
     <string name="intelBookThisSlot">%1$s ga yozish</string>
     <string name="intelBookedOk">Uchrashuv band qilindi.</string>
@@ -1596,7 +1596,7 @@
     <string name="intelRangeUpcomingFrom">%1$s dan boshlab</string>
     <string name="intelReadingDocuments">Hujjatlar o'qilmoqda…</string>
     <string name="intelRecentConversations">So‘nggi suhbatlar</string>
-    <string name="intelRecordingHold">Yozilmoqda… tugagach belgini bosing. Pauzalar mumkin.</string>
+    <string name="intelRecordingHold">Yozilmoqda… To‘xtatish uchun bosing. Pauzalar mumkin.</string>
     <string name="intelRecordingLimitReached">Yozuv limitiga yetildi — yuborilmoqda.</string>
     <string name="intelRecordingStoppedBackground">Ilova fonda bo'lganida yozuv to'xtadi.</string>
     <string name="intelReject">Rad etish</string>

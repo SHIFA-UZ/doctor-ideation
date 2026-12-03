@@ -1471,9 +1471,9 @@
     <string name="intelBannerGotIt">Поняла… продолжайте или сделайте паузу</string>
     <string name="intelBannerHandsFreeSubtitle">Свободные руки — нажмите стоп, когда нужно отправить</string>
     <string name="intelBannerListeningNatural">Слушаю… говорите естественно</string>
-    <string name="intelBannerManualSubtitle">Когда закончите, нажмите «Стоп»</string>
+    <string name="intelBannerManualSubtitle">Нажмите, чтобы остановить</string>
     <string name="intelBannerPauseSend">Слушаю… пауза отправит фразу</string>
-    <string name="intelBannerRecording">Запись… говорите, затем нажмите стоп</string>
+    <string name="intelBannerRecording">Идёт запись…</string>
     <string name="intelBannerSpeakNow">Слушаю… говорите сейчас</string>
     <string name="intelBookThisSlot">Записать на %1$s</string>
     <string name="intelBookedOk">Приём записан.</string>
@@ -1596,7 +1596,7 @@
     <string name="intelRangeUpcomingFrom">Предстоящие (с %1$s)</string>
     <string name="intelReadingDocuments">Читаем документы…</string>
     <string name="intelRecentConversations">Недавние разговоры</string>
-    <string name="intelRecordingHold">Идёт запись… нажмите галочку, когда закончите. Паузы можно.</string>
+    <string name="intelRecordingHold">Идёт запись… Нажмите, чтобы остановить. Паузы можно.</string>
     <string name="intelRecordingLimitReached">Достигнут лимит записи — отправляем.</string>
     <string name="intelRecordingStoppedBackground">Запись остановлена, пока приложение было в фоне.</string>
     <string name="intelReject">Отклонить</string>
