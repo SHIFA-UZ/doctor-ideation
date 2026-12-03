@@ -889,6 +889,7 @@ class VisitViewModel(
 
     /** A helper's text into the dental record's clinical notes in Dental mode (Flutter's), else the free notes. */
     fun addToNotes(text: String) {
+        if (_state.value.readOnly) return
         if (_state.value.mode == VisitMode.Dental && dentalRecord.state.value.loaded) return dentalRecord.append(text)
         notes.append(text)
         _state.update { it.copy(mode = VisitMode.General) }

@@ -260,11 +260,14 @@ class VisitViewModelTest {
         classToTest.dentalRecord.notes("Addendum")
         classToTest.requestSignature()
         classToTest.photo(PhotoKind.Before)
+        classToTest.addToNotes("From the form")
         assertThat(runBlocking { classToTest.notes.flush() && classToTest.dentalRecord.flush() }).isTrue()
         assertThat(classToTest.notes.state.value.text.free).isEmpty()
         assertThat(classToTest.dentalRecord.state.value.record.notes).isEmpty()
         assertThat(classToTest.state.value.signing).isFalse()
         assertThat(classToTest.state.value.photoSheet).isNull()
+        // A helper's "Add to notes" neither changes the record nor leaves Dental mode.
+        assertThat(classToTest.state.value.mode).isEqualTo(VisitMode.Dental)
         assertThat(calls.filter { !it.startsWith("GET") }).isEmpty()
     }
 

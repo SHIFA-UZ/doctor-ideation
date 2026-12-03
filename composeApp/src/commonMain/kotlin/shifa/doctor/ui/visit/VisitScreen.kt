@@ -1063,12 +1063,13 @@ private fun NotesCard(
     if (state.visit?.completed != true) PlanPanel(plan, state.mode == VisitMode.Dental, state.dental, actions.plan)
     when (state.helper) {
         VisitHelper.Ai -> AiHelper(state, notes, actions)
-        VisitHelper.Form -> FormHelper(state.forms.firstOrNull(), actions)
+        VisitHelper.Form -> FormHelper(state.forms.firstOrNull(), actions, addable = !state.readOnly)
         null -> Unit
     }
     when (state.mode) {
         VisitMode.General -> General(state, notes, actions, scribe, scribeAllowed)
-        VisitMode.Dental -> DentalPanel(dental, state.dentalTooth, actions.dental, plan, actions.plan)
+        VisitMode.Dental ->
+            DentalPanel(dental, state.dentalTooth, actions.dental, plan, actions.plan, readOnly = state.readOnly)
         VisitMode.Form0252 -> Form0252(state.forms, state.visit?.patientId != null, state.icd, actions)
     }
     if (state.cameraDenied) CameraDeniedBanner { actions.ui { it.copy(cameraDenied = false) } }
@@ -1301,6 +1302,8 @@ private fun AiHelper(
                 }
             }
             val busy = d.id in notes.busy
+            // Kept on a completed visit on purpose: AI notes that came after End are saved or dropped here, outside the
+            // filed summary (UIT B68, BE-44).
             Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8)) {
                 ShifaSecondaryButton(tr(Res.string.discard), {
                     actions.discardDraft(d)
@@ -1333,12 +1336,15 @@ private fun AiHelper(
                     actions.ui { it.copy(savedIndex = (i + 1) % saved.size) }
                 }, variant = ShifaIconButtonVariant.Secondary)
             }
-            ShifaIconButton(
-                Res.drawable.ic_plus_16,
-                tr(Res.string.addToNotes),
-                { actions.addToNotes(saved[i].displayText) },
-                variant = ShifaIconButtonVariant.Secondary,
-            )
+            // A completed visit's notes take nothing more (05/04 §8).
+            if (!state.readOnly) {
+                ShifaIconButton(
+                    Res.drawable.ic_plus_16,
+                    tr(Res.string.addToNotes),
+                    { actions.addToNotes(saved[i].displayText) },
+                    variant = ShifaIconButtonVariant.Secondary,
+                )
+            }
         }
         Text(saved[i].displayText, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Primary)
     }
@@ -1348,6 +1354,8 @@ private fun AiHelper(
 private fun FormHelper(
     form: PatientForm?,
     actions: VisitActions,
+    // False on a completed visit: the form is read, nothing goes into the notes (05/04 §8).
+    addable: Boolean = true,
 ) = HelperBox(tr(Res.string.lastForm0252), Res.drawable.ic_clipboard_22, actions) {
     form ?: return@HelperBox
     listOf(
@@ -1365,12 +1373,14 @@ private fun FormHelper(
                 Text(labelText, style = ShifaTextStyles.caption(), color = ShifaColors.Text.Secondary)
                 Text(text, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Primary)
             }
-            ShifaIconButton(
-                Res.drawable.ic_plus_16,
-                tr(Res.string.addToNotes),
-                { actions.addToNotes("$labelText: $text") },
-                variant = ShifaIconButtonVariant.Secondary,
-            )
+            if (addable) {
+                ShifaIconButton(
+                    Res.drawable.ic_plus_16,
+                    tr(Res.string.addToNotes),
+                    { actions.addToNotes("$labelText: $text") },
+                    variant = ShifaIconButtonVariant.Secondary,
+                )
+            }
         }
     }
 }

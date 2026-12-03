@@ -705,8 +705,11 @@ Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appo
   autosaved over the filed summary; Request signature and the photo sheet do nothing and the signature isn't polled.
   The workspace shows the saved note as text (no fields, no dictation, no Start AI Notes, no focus mode), no Upload, no
   photo add or remove, and the footer offers Open Summary (this session's summary, or the patient's APPOINTMENT_NOTE
-  with this visit's id). Retry summary and opening documents still work. The backend still accepts notes on a
-  completed visit (BE-44).
+  with this visit's id). Dental mode shows the tooth chart without taps, the totals and the clinical notes as text (no
+  dentition switch, general services, services sheet or discount field). The Shifa AI and last 025-2 helpers still
+  open but have no "Add to notes" (`addToNotes` does nothing). A Shifa AI draft keeps Save as note and Discard on
+  purpose: AI notes that came after End are saved there, outside the filed summary (B68). Retry summary and opening
+  documents still work. The backend still accepts notes on a completed visit (BE-44).
 - **Open Summary opens the summary (UIT B59, flow 05/01 §4-5).** Appointment details' Open Summary reads the patient's
   documents and opens the APPOINTMENT_NOTE filed for this visit (by its `appointmentId`; an older one without an id by
   the visit's day) in the document viewer, with a spinner meanwhile; none says "No saved appointment documentation

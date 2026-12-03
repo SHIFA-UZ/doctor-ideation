@@ -731,5 +731,8 @@ keeps the old text.
 **Change:** a product decision first (the Shifa AI assistant and older store builds also write notes): either refuse
 notes on a COMPLETED visit, or regenerate the summary when they change.
 
-**App until then:** a completed visit is read-only in the workspace (`VisitUiState.readOnly`).
+**App until then:** a completed visit is read-only in the workspace (`VisitUiState.readOnly`), with one deliberate
+exception: a Shifa AI draft that arrived after End can still be saved as a note or discarded (`VisitNotes.confirm` /
+`discard`), as the end-of-visit message promises (UIT B68). That note is not in the filed summary PDF; whichever way
+BE-44 is decided, the AI's notes on a completed visit need the same rule.
 

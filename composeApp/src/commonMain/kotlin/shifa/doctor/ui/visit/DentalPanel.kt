@@ -119,9 +119,11 @@ internal fun ColumnScope.DentalPanel(
     planActions: PlanActions = PlanActions(),
     // DENTAL-04: a treatment plan's record (the plan editor): its intro, "Plan notes" and "Planned total".
     editor: Boolean = false,
+    // A completed visit's record is read, not edited (05/04 §8): the chart and totals, no controls, notes as text.
+    readOnly: Boolean = false,
 ) {
-    val planMode = plan.selectedId != null
-    if (!planMode) {
+    val planMode = plan.selectedId != null && !readOnly
+    if (!planMode && !readOnly) {
         Text(
             tr(if (editor) Res.string.dentalPlanEditorIntro else Res.string.dentalDocIntroFree),
             style = ShifaTextStyles.caption(),
@@ -136,19 +138,38 @@ internal fun ColumnScope.DentalPanel(
         ShifaSkeleton(Modifier.fillMaxWidth().heightIn(min = ShifaSize.S160))
         return
     }
-    if (planMode) PlanChart(plan, planActions) else FreeChart(state, selected, actions)
-    SpeechOrPlainField(
-        state.record.notes,
-        { v -> actions.edit { it.copy(notes = v) } },
-        tr(if (editor) Res.string.dentalPlanEditorNotes else Res.string.dentalClinicalNotes),
-        "dental-notes",
-        { t -> actions.edit { it.copy(notes = appendTranscript(it.notes, t)) } },
-        Modifier.fillMaxWidth(),
-        multiline = true,
-        areaMinHeight = ShifaSize.S56,
-    )
+    if (planMode) PlanChart(plan, planActions) else FreeChart(state, selected, actions, readOnly)
+    if (readOnly) {
+        ReadNotes(state.record.notes)
+    } else {
+        SpeechOrPlainField(
+            state.record.notes,
+            { v -> actions.edit { it.copy(notes = v) } },
+            tr(if (editor) Res.string.dentalPlanEditorNotes else Res.string.dentalClinicalNotes),
+            "dental-notes",
+            { t -> actions.edit { it.copy(notes = appendTranscript(it.notes, t)) } },
+            Modifier.fillMaxWidth(),
+            multiline = true,
+            areaMinHeight = ShifaSize.S56,
+        )
+    }
     if (planMode) PlanFinance(plan, planActions) else Totals(state.record, editor)
     state.saveError?.let { codeBanner(it)?.invoke() }
+}
+
+/** The clinical notes of a completed visit, as text under their label; nothing when there are none. */
+@Composable
+private fun ReadNotes(notes: String) {
+    if (notes.isBlank()) return
+    Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S4)) {
+        Text(tr(Res.string.dentalClinicalNotes), style = ShifaTextStyles.caption(), color = ShifaColors.Text.Secondary)
+        Text(
+            notes,
+            Modifier.fillMaxWidth().background(ShifaColors.Bg.Canvas, ShifaRadius.ControlMd).padding(ShifaSize.S12),
+            style = ShifaTextStyles.bodyText(),
+            color = ShifaColors.Text.Primary,
+        )
+    }
 }
 
 /** Free mode (no plan): dentition, the chart with service counts, its legend, the general services, the discount. */
@@ -157,15 +178,19 @@ private fun ColumnScope.FreeChart(
     state: DentalNotesState,
     selected: String?,
     actions: DentalActions,
+    // Read only: the chart without taps; no dentition switch, general services or discount (its % is in the totals).
+    readOnly: Boolean = false,
 ) {
     val record = state.record
     val kind = record.dentitionKind
-    SegmentedTabs(
-        listOf(TabItem(tr(Res.string.dentalDentitionPermanent)), TabItem(tr(Res.string.dentalDentitionPrimary))),
-        if (kind == Dentition.Primary) 1 else 0,
-        { actions.dentition(if (it == 1) Dentition.Primary else Dentition.Permanent) },
-        block = true,
-    )
+    if (!readOnly) {
+        SegmentedTabs(
+            listOf(TabItem(tr(Res.string.dentalDentitionPermanent)), TabItem(tr(Res.string.dentalDentitionPrimary))),
+            if (kind == Dentition.Primary) 1 else 0,
+            { actions.dentition(if (it == 1) Dentition.Primary else Dentition.Permanent) },
+            block = true,
+        )
+    }
     Text(
         tr(Res.string.toothMap).uppercase(),
         style = ShifaTextStyles.caption(),
@@ -177,12 +202,13 @@ private fun ColumnScope.FreeChart(
         counts,
         selected = selected,
         describe = { tooth, count, _ -> trPlural(Res.plurals.toothA11y, count, tooth, count) },
-        onTap = { actions.open(it) },
+        onTap = if (readOnly) null else { t -> actions.open(t) },
     )
     Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S12)) {
         Legend(ShifaColors.Bg.Surface, ShifaColors.Border.Default, tr(Res.string.dentalLegendNone))
         Legend(ShifaColors.Interactive.Primary, ShifaColors.Interactive.Primary, tr(Res.string.dentalLegendAdded))
     }
+    if (readOnly) return
     val general = record.lines(DentalChartCodec.GENERAL_KEY).size
     Row(
         Modifier

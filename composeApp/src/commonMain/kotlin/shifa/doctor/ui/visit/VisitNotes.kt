@@ -250,7 +250,10 @@ class VisitNotes(
         }
     }
 
-    /** A Shifa AI draft saved as the visit's note; the notes and drafts are read again. */
+    /**
+     * A Shifa AI draft saved as the visit's note; the notes and drafts are read again. Not [locked] on purpose: a draft
+     * that came after End is still saved (or discarded) on a completed visit, outside its filed summary (B68, BE-44).
+     */
     fun confirm(draft: DraftNote) =
         act(
             draft,

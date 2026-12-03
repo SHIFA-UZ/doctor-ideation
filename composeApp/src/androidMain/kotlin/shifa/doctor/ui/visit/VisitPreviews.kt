@@ -266,6 +266,28 @@ internal fun VisitDentalPreview() =
         )
     }
 
+// A completed dentist's visit (05/04 §8, UIT B06): the chart without taps, the totals and the clinical notes as text;
+// Shifa AI's draft keeps Save as note / Discard (B68), its saved note has no Add to notes.
+@Composable
+internal fun VisitCompletedDentalPreview() =
+    PreviewTheme {
+        VisitContent(
+            state.copy(
+                visit = visit.copy(status = "COMPLETED", signatureRequested = false),
+                mode = VisitMode.Dental,
+                dental = true,
+                soapOpen = false,
+                photos = emptyList(),
+            ),
+            notes,
+            VisitActions(),
+            documents,
+            clock = clock,
+            now = { now },
+            dental = dental,
+        )
+    }
+
 private val planSummary =
     shifa.doctor.data.model.TreatmentPlanSummary(
         id = 501,
