@@ -55,7 +55,6 @@ import shifa.doctor.ui.widgets.ShifaInputField
 import shifa.doctor.ui.widgets.ShifaSection
 import shifa.doctor.ui.widgets.ShifaSettingsItem
 import shifa.doctor.ui.widgets.ShifaSheetHost
-import shifa.doctor.ui.widgets.ShifaSwitch
 import shifa.doctor.utils.rememberBiometrics
 import shifa.doctor.utils.tr
 
@@ -237,7 +236,7 @@ fun AppLockSectionContent(
         onToggleLock,
         subtitle = tr(Res.string.appLockSubtitle),
         divider = state.enabled,
-        trailing = { ShifaSwitch(state.enabled, { onToggleLock() }) },
+        checked = state.enabled,
     )
     if (state.enabled) {
         // No face or finger enrolled: the row says so instead of disappearing (flow 01/11 §6 target).
@@ -245,7 +244,7 @@ fun AppLockSectionContent(
             tr(Res.string.biometricUnlock),
             { if (biometricsAvailable) onToggleBiometric(!state.biometric) },
             subtitle = if (biometricsAvailable) null else tr(Res.string.biometricsNotSetUp),
-            trailing = if (biometricsAvailable) ({ ShifaSwitch(state.biometric, onToggleBiometric) }) else null,
+            checked = state.biometric.takeIf { biometricsAvailable },
         )
         ShifaSettingsItem(tr(Res.string.changePin), onChangePin, divider = false)
     }

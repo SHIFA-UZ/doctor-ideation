@@ -89,7 +89,6 @@ import shifa.doctor.ui.widgets.ShifaSection
 import shifa.doctor.ui.widgets.ShifaSettingsItem
 import shifa.doctor.ui.widgets.ShifaSpinner
 import shifa.doctor.ui.widgets.ShifaSubHeader
-import shifa.doctor.ui.widgets.ShifaSwitch
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.utils.askBrowserNotifications
 import shifa.doctor.utils.browserNotificationPermission
@@ -372,7 +371,7 @@ fun SettingsContent(
                         tr(Res.string.usageData),
                         { actions.usageData(!state.usageData) },
                         divider = false,
-                        trailing = { ShifaSwitch(state.usageData, actions.usageData) },
+                        checked = state.usageData,
                     )
                     Text(
                         tr(Res.string.usageDataHint),

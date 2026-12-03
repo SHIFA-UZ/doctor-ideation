@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -121,7 +122,8 @@ fun ShifaStatusDisc(
 
 /**
  * `.sh-press--listrow`: a settings or list row inside a grouped section, at least 44 tall, a hairline below.
- * [trailing] replaces the chevron (a switch, a value).
+ * [trailing] replaces the chevron (a value). [checked] makes it a switch row: the switch replaces the chevron and the
+ * whole row is the switch, read out with its title and subtitle (a bare switch had no name for screen readers).
  */
 @Composable
 fun ShifaSettingsItem(
@@ -134,6 +136,7 @@ fun ShifaSettingsItem(
     selected: Boolean = false,
     divider: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    checked: Boolean? = null,
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(
@@ -141,8 +144,14 @@ fun ShifaSettingsItem(
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = ShifaSize.Touch)
                 .background(if (selected) ShifaColors.Bg.Selected else Color.Transparent)
-                .pointerHoverIcon(PointerIcon.Hand).clickable(role = Role.Button, onClick = onClick)
-                .padding(vertical = ShifaSpacing.Inset.Xs),
+                .pointerHoverIcon(PointerIcon.Hand)
+                .then(
+                    if (checked != null) {
+                        Modifier.toggleable(checked, role = Role.Switch, onValueChange = { onClick() })
+                    } else {
+                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                    },
+                ).padding(vertical = ShifaSpacing.Inset.Xs),
             horizontalArrangement = Arrangement.spacedBy(ShifaSpacing.Gap.Sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -152,7 +161,11 @@ fun ShifaSettingsItem(
                 CardTitle(title, color = if (destructive) ShifaColors.Text.Error else ShifaColors.Text.Primary)
                 subtitle?.let { CardBody(it, ShifaColors.Text.Secondary) }
             }
-            if (trailing != null) trailing() else Chevron()
+            when {
+                trailing != null -> trailing()
+                checked != null -> ShifaSwitch(checked, null)
+                else -> Chevron()
+            }
         }
         if (divider) HorizontalDivider(thickness = ShifaSize.S1, color = ShifaColors.Bg.Canvas)
     }

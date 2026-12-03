@@ -25,7 +25,6 @@ import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.widgets.ShifaSection
 import shifa.doctor.ui.widgets.ShifaSettingsItem
 import shifa.doctor.ui.widgets.ShifaSubHeader
-import shifa.doctor.ui.widgets.ShifaSwitch
 import shifa.doctor.utils.tr
 
 /**
@@ -104,13 +103,13 @@ fun DebugMenuScreenContent(
             "Demo data",
             { onDemo(!demo) },
             subtitle = "Answers from the app; real GETs and sign-in, no writes",
-            trailing = { ShifaSwitch(demo, onDemo) },
+            checked = demo,
         )
         ShifaSettingsItem(
             "Development backend",
             { onDevelopment(!development) },
             subtitle = backendUrl,
-            trailing = { ShifaSwitch(development, onDevelopment) },
+            checked = development,
         )
         ShifaSettingsItem("Splash gate (demo data)", onBootGate, subtitle = "$bootGate · restart the app to see it")
         ShifaSettingsItem("Native spikes", onSpikes, divider = onSignOut != null)
