@@ -456,7 +456,6 @@ private fun Hours(
     fun label(m: Int) = if (m >= DAY) "24:00" else displayTime(LocalTime(m / 60, m % 60))
     val starts = quarterHours.dropLast(1)
     val ends = quarterHours.drop(1)
-    FieldLabel(tr(Res.string.start))
     ShifaDropdown(
         tr(Res.string.start),
         starts.map(::label),
@@ -469,7 +468,6 @@ private fun Hours(
         onExpandedChange = { menu = if (it && !state.saving) true else null },
         modifier = Modifier.fillMaxWidth(),
     )
-    FieldLabel(tr(Res.string.bookingEndTime))
     ShifaDropdown(
         tr(Res.string.bookingEndTime),
         ends.map(::label),

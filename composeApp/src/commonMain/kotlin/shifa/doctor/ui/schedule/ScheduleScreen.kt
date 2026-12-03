@@ -961,7 +961,6 @@ private fun RangeFields(
     // The backend reads "HH:mm" as a time of day, so a range ends by 23:45 (no 24:00 here, unlike a block).
     val starts = quarterHours.dropLast(2)
     val ends = quarterHours.drop(1).dropLast(1)
-    FieldLabel(tr(Res.string.startTime))
     ShifaDropdown(
         tr(Res.string.startTime),
         starts.map(::label),
@@ -974,7 +973,6 @@ private fun RangeFields(
         onExpandedChange = { menu = if (it) true else null },
         modifier = Modifier.fillMaxWidth(),
     )
-    FieldLabel(tr(Res.string.bookingEndTime))
     ShifaDropdown(
         tr(Res.string.bookingEndTime),
         ends.map(::label),
