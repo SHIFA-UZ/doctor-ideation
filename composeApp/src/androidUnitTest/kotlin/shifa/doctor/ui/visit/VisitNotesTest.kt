@@ -3,6 +3,7 @@
 package shifa.doctor.ui.visit
 
 import com.google.common.truth.Truth.assertThat
+import com.russhwolf.settings.MapSettings
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -19,6 +20,7 @@ import org.junit.After
 import org.junit.Test
 import shifa.doctor.data.api.createHttpClient
 import shifa.doctor.data.consultation.ConsultationRepository
+import shifa.doctor.data.storage.ScribeFillStorage
 import shifa.doctor.data.tracking.RecordingTracker
 import shifa.doctor.data.tracking.events.VisitEvents
 import shifa.doctor.generated.resources.Res
@@ -55,12 +57,72 @@ class VisitNotesTest {
         }
     }
 
-    private fun opened(): VisitNotes =
-        VisitNotes(7, { 14 }, scope, ConsultationRepository({ createHttpClient({ null }, engine) })).also {
+    private fun opened(
+        store: MapSettings = MapSettings(),
+        locked: Boolean = false,
+    ): VisitNotes =
+        VisitNotes(
+            7,
+            { 14 },
+            scope,
+            ConsultationRepository({ createHttpClient({ null }, engine) }),
+            locked = { locked },
+            fills = ScribeFillStorage { store },
+        ).also {
             it.labels = SoapLabels("S:", "O:", "A:", "P:")
             it.load()
             settle { it.state.value.notes != null }
         }
+
+    private val scribeNote =
+        """[{"id":2,"body":"SUBJECTIVE:\nToothache\n\nOBJECTIVE:\nDeep caries on 46\n\nASSESSMENT:\nCaries\n\nPLAN:\nFilling\n\nAI RECOMMENDATIONS (not spoken in the visit):\n[AI recommendation] X-ray\n\nTRANSCRIPT:\nDoctor: open wide","source":"AI_DRAFT"}]"""
+
+    @Test
+    fun `one recording fills the empty SOAP fields, never over the doctor's text, and is saved like typed text`() {
+        notes = "[]"
+        val store = MapSettings()
+        val classToTest = opened(store)
+        classToTest.edit { it.copy(assessment = "Pulpitis") }
+        // Shifa AI's note arrives while the visit is open.
+        notes = scribeNote
+        classToTest.load()
+        settle { classToTest.state.value.aiFilled }
+        assertThat(classToTest.state.value.text)
+            .isEqualTo(SoapNotes("Toothache", "Deep caries on 46", "Pulpitis", "Filling"))
+        assertThat(classToTest.state.value.dirty).isTrue()
+        assertThat(runBlocking { classToTest.flush() }).isTrue()
+        assertThat(puts().single()).isEqualTo(
+            """PUT appointments/7/consultation-notes {"body":"S:\nToothache\n\nO:\nDeep caries on 46\n\nA:\nPulpitis\n\nP:\nFilling"}""",
+        )
+        // Opened again on this device: the note was offered once, so an emptied field stays empty.
+        val again = opened(store)
+        assertThat(again.state.value.text.blank).isTrue()
+        assertThat(again.state.value.aiFilled).isFalse()
+    }
+
+    @Test
+    fun `a completed visit is not filled from Shifa AI's note`() {
+        notes = scribeNote
+        val classToTest = opened(locked = true)
+        assertThat(classToTest.state.value.text.blank).isTrue()
+        assertThat(classToTest.state.value.aiFilled).isFalse()
+        assertThat(classToTest.state.value.dirty).isFalse()
+    }
+
+    @Test
+    fun `the scribe's sections are read without its recommendations and transcript`() {
+        val text = "SUBJECTIVE:\nPain at night\n\nPLAN: Filling\nReview in a week\n\nAI RECOMMENDATIONS:\nX-ray\n\nTRANSCRIPT:\nPLAN:\nnot this"
+        assertThat(SoapNotes.fromScribe(text))
+            .isEqualTo(SoapNotes(subjective = "Pain at night", plan = "Filling\nReview in a week"))
+        // No section: nothing to offer (an AI answer in free text stays under From Shifa AI).
+        assertThat(SoapNotes.fromScribe("AI SOAP")).isNull()
+        // An older AI note has its sections as separate fields.
+        val older = shifa.doctor.data.model.ConsultationNote(3, subjective = "Cough", plan = "Rest", source = "AI_DRAFT")
+        assertThat(older.scribeSoap()).isEqualTo(SoapNotes(subjective = "Cough", plan = "Rest"))
+        // Only the empty fields are filled.
+        assertThat(SoapNotes(plan = "Mine").filledFrom(SoapNotes("S", "O", "A", "P")))
+            .isEqualTo(SoapNotes("S", "O", "A", "Mine"))
+    }
 
     private fun puts() = calls.filter { it.startsWith("PUT") }
 
@@ -93,6 +155,18 @@ class VisitNotesTest {
         assertThat(SoapNotes.parse("Intro\n\nP:\nReview", classToTest.labels))
             .isEqualTo(SoapNotes(plan = "Review", free = "Intro"))
         assertThat(SoapNotes.parse("Жалобы\nБоль", classToTest.labels)).isEqualTo(SoapNotes(free = "Жалобы\nБоль"))
+    }
+
+    @Test
+    fun `a note saved under another interface language keeps its SOAP sections`() {
+        val uzbek = SoapLabels("Subyektiv", "Obyektiv", "Baholash", "Reja")
+        // Saved in English and Russian, read with the app in Uzbek: the sections are found, not left as free notes.
+        assertThat(SoapNotes.parse("Subjective\nPain\n\nОбъективно\nCaries", uzbek))
+            .isEqualTo(SoapNotes(subjective = "Pain", objective = "Caries"))
+        assertThat(SoapNotes.parse("Intro\n\nSubyektiv\nOg'riq\n\nPlan\nReview", SoapLabels()))
+            .isEqualTo(SoapNotes(subjective = "Og'riq", plan = "Review", free = "Intro"))
+        // Saved again, it carries the labels of the language the app is in now.
+        assertThat(SoapNotes.parse("Subjective\nPain", uzbek).body(uzbek)).isEqualTo("Subyektiv\nPain")
     }
 
     @Test

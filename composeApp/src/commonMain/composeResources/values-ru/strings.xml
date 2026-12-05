@@ -127,11 +127,13 @@
     <string name="aiInsightAppointments">Сегодня осталось %1$s приёмов.</string>
     <string name="aiInsightTasks">%1$s задач на контроль ожидают.</string>
     <string name="aiNote">Заметка ИИ</string>
+    <string name="aiNotesFilledSoap">Shifa AI заполнил пустые поля SOAP по записи. Проверьте и исправьте их до завершения визита.</string>
     <string name="aiNotesHeading">От Shifa AI</string>
     <string name="aiNotesNeedPro">Для AI-заметок нужен PRO</string>
     <string name="aiNotesNotInSummary">Заметки ИИ не были готовы и не вошли в эту сводку. Они появятся в заметках визита.</string>
     <string name="aiNotesNotReadyTryLater">Заметки AI ещё не готовы. Попробуйте снова через 30 секунд.</string>
     <string name="aiNotesUploaded">Запись загружена. Заметки будут готовы через несколько минут.</string>
+    <string name="aiNotesWriting">Shifa AI пишет заметки по записи. Обычно это занимает около минуты.</string>
     <string name="aiPatientCopilot">AI-помощник по пациенту</string>
     <string name="aiPatientCopilotSubtitle">Спросите об истории, рисках и наблюдении этого пациента.</string>
     <string name="aiRateLimit">Вы исчерпали дневной лимит использования AI. Попробуйте завтра.</string>
@@ -1436,6 +1438,7 @@
     <string name="hideDetails">Скрыть детали</string>
     <string name="hideEarlier">Скрыть прошедшие</string>
     <string name="hidePassword">Скрыть пароль</string>
+    <string name="hideTranscript">Скрыть транскрипт</string>
     <string name="history">История</string>
     <string name="historyOtherTeethHidden">Прежние строки для других зубов скрыты; переключитесь обратно, чтобы их увидеть.</string>
     <string name="holdToCollapseAnswer">Удерживайте, чтобы свернуть ответ</string>
@@ -2475,6 +2478,7 @@
     <string name="showDetails">Показать детали</string>
     <string name="showFreeSlots">Показать свободные слоты</string>
     <string name="showPassword">Показать пароль</string>
+    <string name="showTranscript">Показать транскрипт</string>
     <string name="showingProfilesCount">Профили: %1$s из %2$s</string>
     <string name="showingUsersCount">Пользователи: %1$s из %2$s</string>
     <string name="sidebarAiCta">Поговорить с AI</string>
@@ -2903,6 +2907,7 @@
     <string name="visitCompleted">Визит завершён</string>
     <string name="visitFactCards">Факты визита из разговора</string>
     <string name="visitFactCardsHint">Только сказанное. Проверьте, затем задокументируйте всё.</string>
+    <string name="visitFactCardsInPerson">Факты визита из разговора</string>
     <string name="visitFactsCommittedWithTasks">Задокументировано фактов: %1$s, подготовлено черновиков задач по препаратам: %2$s. Они на временной шкале пациента.</string>
     <string name="visitFactsDocumentFailed">Не удалось задокументировать факты. Проверьте подключение и попробуйте ещё раз.</string>
     <string name="visitFactsHint">Только то, что было сказано. Проверьте, затем задокументируйте всё.</string>

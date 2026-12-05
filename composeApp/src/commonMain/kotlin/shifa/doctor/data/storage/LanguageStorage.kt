@@ -34,6 +34,13 @@ enum class AppLanguage(
 }
 
 /**
+ * The language told to the speech service for dictation: the interface language, except English, where the service
+ * detects it. A doctor who reads the app in English usually still dictates in Uzbek or Russian, and "English" as a
+ * hint turned Uzbek speech into another language's text (the user's call, 2026-12-05).
+ */
+val AppLanguage.speechHint: AppLanguage? get() = takeUnless { it == AppLanguage.English }
+
+/**
  * The app language (CORE-04, 01 §4 and §8, LANG-02). A saved language always wins, whether the doctor chose it
  * ([set]) or a phone number set it ([applyRegionalDefault]): LANG-02's Fix drops Flutter's cold-start override of a
  * saved non-explicit value. With nothing saved, Uzbekistan (device language `uz`, region `UZ` or time zone

@@ -127,11 +127,13 @@
     <string name="aiInsightAppointments">Bugun yana %1$s ta uchrashuvingiz bor.</string>
     <string name="aiInsightTasks">%1$s ta kuzatuv vazifasi kutilmoqda.</string>
     <string name="aiNote">AI qaydi</string>
+    <string name="aiNotesFilledSoap">Shifa AI bo'sh SOAP maydonlarini yozuv asosida to'ldirdi. Tashrifni yakunlashdan oldin ularni tekshiring va tuzating.</string>
     <string name="aiNotesHeading">Shifa AI dan</string>
     <string name="aiNotesNeedPro">AI qaydlari uchun PRO kerak</string>
     <string name="aiNotesNotInSummary">AI qaydlari tayyor bo'lmadi, shuning uchun ular bu xulosada yo'q. Ular tashrif qaydlarida paydo bo'ladi.</string>
     <string name="aiNotesNotReadyTryLater">AI yozuvchining qaydlari hali tayyor emas. Iltimos, 30 soniyadan so'ng qayta urinib ko'ring.</string>
     <string name="aiNotesUploaded">Yozuv yuklandi. Yozuvlar bir necha daqiqada tayyor bo'ladi.</string>
+    <string name="aiNotesWriting">Shifa AI yozuv asosida qaydlarni yozmoqda. Odatda bu bir daqiqacha davom etadi.</string>
     <string name="aiPatientCopilot">Shifa AI bemor yordamchisi</string>
     <string name="aiPatientCopilotSubtitle">Ushbu bemor tarixi, xavflar va kuzatuvlar haqida so'rang.</string>
     <string name="aiRateLimit">AI dan kunlik foydalanish limitiga yetdingiz. Ertaga qayta urinib ko'ring.</string>
@@ -1436,6 +1438,7 @@
     <string name="hideDetails">Batafsilni yashirish</string>
     <string name="hideEarlier">Oldingilarini yashirish</string>
     <string name="hidePassword">Parolni yashirish</string>
+    <string name="hideTranscript">Transkripsiyani yashirish</string>
     <string name="history">Tarix</string>
     <string name="historyOtherTeethHidden">Boshqa tishlar uchun yozilgan oldingi qatorlar yashirilgan; ko'rish uchun qayta almashtiring.</string>
     <string name="holdToCollapseAnswer">Javobni yig'ish uchun bosib turing</string>
@@ -2475,6 +2478,7 @@
     <string name="showDetails">Batafsil ko'rsatish</string>
     <string name="showFreeSlots">Bo'sh vaqtlarni ko'rsatish</string>
     <string name="showPassword">Parolni ko'rsatish</string>
+    <string name="showTranscript">Transkripsiyani ko'rsatish</string>
     <string name="showingProfilesCount">Profillar: %1$s / %2$s</string>
     <string name="showingUsersCount">Foydalanuvchilar: %1$s / %2$s</string>
     <string name="sidebarAiCta">AI bilan suhbatlashish</string>
@@ -2903,6 +2907,7 @@
     <string name="visitCompleted">Tashrif yakunlandi</string>
     <string name="visitFactCards">Suhbatdagi tashrif faktlari</string>
     <string name="visitFactCardsHint">Faqat aytilganlar. Ko‘rib chiqing, keyin hammasini hujjatlashtiring.</string>
+    <string name="visitFactCardsInPerson">Suhbatdagi tashrif faktlari</string>
     <string name="visitFactsCommittedWithTasks">Hujjatlashtirilgan faktlar: %1$s. Dori vazifalari qoralamalari: %2$s. Ular bemorning vaqt chizig'ida.</string>
     <string name="visitFactsDocumentFailed">Faktlarni hujjatlashtirib bo'lmadi. Ulanishni tekshiring va qayta urinib ko'ring.</string>
     <string name="visitFactsHint">Faqat aytilganlar. Ko'rib chiqing, so'ng hammasini hujjatlashtiring.</string>

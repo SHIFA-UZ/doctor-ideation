@@ -108,6 +108,7 @@ import shifa.doctor.utils.currentInstant
 import shifa.doctor.utils.displayDate
 import shifa.doctor.utils.displayTime
 import shifa.doctor.utils.doctorDisplayName
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** How the visit is documented (05 §2.4): free notes, the dental record (DENTAL-02) or the 025-2 form. */
@@ -207,6 +208,8 @@ data class VisitUiState(
     val scribeRetry: Boolean = false,
     // A recording is on its way: no second one meanwhile (uploads never overlap).
     val scribeUploading: Boolean = false,
+    // The recording is with the scribe and its note is being waited for (D-21): the screen says so.
+    val scribeWriting: Boolean = false,
     // APPT-07: End appointment.
     val end: EndUiState = EndUiState(),
     // APPT-08: an AI-suggested ICD-10 code applied here, filled into the 025-2 opened next.
@@ -507,6 +510,7 @@ class VisitViewModel(
                 scribeRetry = result.isFailure,
             )
         }
+        if (result.isSuccess) followScribe()
         return result.fold(
             { CodeBanner(Res.string.aiNotesUploaded, error = false) },
             { e ->
@@ -520,6 +524,34 @@ class VisitViewModel(
                 )
             },
         )
+    }
+
+    private var writing: Job? = null
+
+    // Each follow has its number, so one that was replaced or stopped doesn't clear the newer one's sign.
+    private var follows = 0
+
+    /**
+     * After a recording went up (D-21): the scribe's status is followed until its note is there ([SCRIBE_WRITE_WAIT] at
+     * most), then the notes are read, which puts the note's sections into the empty SOAP fields while the visit is
+     * still open. End takes over from here ([end] stops this; its own wait is SCRIBE-02).
+     */
+    private fun followScribe() {
+        writing?.cancel()
+        val follow = ++follows
+        _state.update { it.copy(scribeWriting = true) }
+        writing =
+            viewModelScope.launch {
+                try {
+                    var ready = false
+                    consultation.scribeUpdates(appointmentId, SCRIBE_WRITE_POLL, SCRIBE_WRITE_WAIT).collect {
+                        ready = it.getOrNull()?.hasScribeNote == true
+                    }
+                    if (ready && !_state.value.readOnly) notes.read()
+                } finally {
+                    if (follow == follows) _state.update { it.copy(scribeWriting = false) }
+                }
+            }
     }
 
     /** The kept recording, sent again. */
@@ -589,7 +621,12 @@ class VisitViewModel(
                 EndStep.Scribe.takeIf { s.awaitingScribe },
                 EndStep.Summary,
             )
-        _state.update { it.copy(end = EndUiState(running = true, steps = steps, at = EndStep.Notes)) }
+        // The scribe's note is no longer waited for to fill the fields: from here End's own steps read the notes.
+        follows++
+        writing?.cancel()
+        _state.update {
+            it.copy(scribeWriting = false, end = EndUiState(running = true, steps = steps, at = EndStep.Notes))
+        }
         tracker.track(
             VisitEvents.VisitEndStarted(s.kind, EndStep.Plan in steps, EndStep.Payment in steps, s.awaitingScribe),
         )
@@ -751,12 +788,15 @@ class VisitViewModel(
         val labels = endLabels
         // The doctor's text as typed when the server has no manual note yet (Flutter's extraDoctorNotes).
         val local = n.text.body(notes.labels).takeIf { n.notes.orEmpty().none { note -> !note.fromAi } }.orEmpty()
+        // The user's call (2026-12-05): the summary holds only what the doctor wrote or took over. Shifa AI's own notes
+        // and its pending drafts stay out of the document (they were printed unread, transcript and all); what the
+        // doctor accepted from them ("From Shifa AI", "Document everything") is already in the doctor's notes.
         val text =
             composeVisitDocumentationText(
                 labels.aiHeading,
                 labels.doctorHeading,
-                n.notes.orEmpty(),
-                n.drafts.orEmpty(),
+                n.notes.orEmpty().filterNot { it.fromAi },
+                emptyList(),
                 local,
             )
         if (visit != null) _state.update { it.copy(visit = visit.copy(status = "COMPLETED")) }
@@ -784,7 +824,10 @@ class VisitViewModel(
         }
         val patient = _state.value.patient
         val at = endedAt ?: clock().local(currentInstant())
-        val (doctorName, clinic) = doctor()
+        val (doctorName, profileClinic) = doctor()
+        // Where this visit took place, not the profile's clinic: with two locations the header named the wrong one.
+        val clinic =
+            visit?.takeIf { it.kind != VisitKind.Video }?.location?.trim()?.takeIf { it.isNotEmpty() } ?: profileClinic
         val start = visit?.start
         val end = visit?.end
         val pdf =
@@ -1071,6 +1114,11 @@ class VisitViewModel(
 }
 
 private val AI_LATER = Res.string.aiDocumentationWillAppearShortly
+
+// The scribe's note is looked for every 5 s for up to 5 minutes after a recording went up (a visit of half an hour
+// took about a minute to write).
+private val SCRIBE_WRITE_POLL = 5.seconds
+private val SCRIBE_WRITE_WAIT = 5.minutes
 
 // Flow 05/04 §8: photos per visit.
 const val MAX_PHOTOS = 20

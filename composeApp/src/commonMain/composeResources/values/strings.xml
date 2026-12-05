@@ -127,11 +127,13 @@
     <string name="aiInsightAppointments">You have %1$s appointments remaining today.</string>
     <string name="aiInsightTasks">%1$s follow-up tasks are pending.</string>
     <string name="aiNote">AI note</string>
+    <string name="aiNotesFilledSoap">Shifa AI filled the empty SOAP fields from the recording. Check and correct them before you end the visit.</string>
     <string name="aiNotesHeading">From Shifa AI</string>
     <string name="aiNotesNeedPro">AI notes need PRO</string>
     <string name="aiNotesNotInSummary">AI notes weren't ready, so they aren't in this summary. They will appear in the visit's notes.</string>
     <string name="aiNotesNotReadyTryLater">AI notes are not ready yet. Please try again in 30 seconds.</string>
     <string name="aiNotesUploaded">Recording uploaded. Notes will be ready in a few minutes.</string>
+    <string name="aiNotesWriting">Shifa AI is writing the notes from the recording. This usually takes about a minute.</string>
     <string name="aiPatientCopilot">AI Patient Copilot</string>
     <string name="aiPatientCopilotSubtitle">Ask about this patient's history, risks, and follow-ups.</string>
     <string name="aiRateLimit">You've reached your daily AI usage limit. Try again tomorrow.</string>
@@ -1436,6 +1438,7 @@
     <string name="hideDetails">Hide details</string>
     <string name="hideEarlier">Hide earlier</string>
     <string name="hidePassword">Hide password</string>
+    <string name="hideTranscript">Hide transcript</string>
     <string name="history">History</string>
     <string name="historyOtherTeethHidden">Earlier rows recorded for the other teeth are hidden; switch back to see them.</string>
     <string name="holdToCollapseAnswer">Hold to collapse answer</string>
@@ -2475,6 +2478,7 @@
     <string name="showDetails">Show details</string>
     <string name="showFreeSlots">Show free slots</string>
     <string name="showPassword">Show password</string>
+    <string name="showTranscript">Show transcript</string>
     <string name="showingProfilesCount">Profiles: %1$s of %2$s</string>
     <string name="showingUsersCount">Users: %1$s of %2$s</string>
     <string name="sidebarAiCta">Talk with AI</string>
@@ -2903,6 +2907,7 @@
     <string name="visitCompleted">Visit completed</string>
     <string name="visitFactCards">Visit facts from the call</string>
     <string name="visitFactCardsHint">Only what was spoken. Review, then document everything.</string>
+    <string name="visitFactCardsInPerson">Visit facts from the conversation</string>
     <string name="visitFactsCommittedWithTasks">Facts documented: %1$s. Medication tasks drafted: %2$s. They are on the patient timeline.</string>
     <string name="visitFactsDocumentFailed">Could not document the facts. Check your connection and try again.</string>
     <string name="visitFactsHint">Only what was spoken. Review, then document everything.</string>

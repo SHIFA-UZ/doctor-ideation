@@ -2982,5 +2982,10 @@
   "uploadedByDoctor": "Shifokor yuklagan",
   "visitBriefingNoBriefing": "Bu tashrif uchun AI xulosasi yo'q.",
   "codeNotReceivedEmail": "Kod kelmadimi? Kiritilgan emailni tekshiring.",
-  "codeNotReceivedPhone": "Kod kelmadimi? Kiritilgan telefon raqamini yoki hisobingizdagi emailni tekshiring."
+  "codeNotReceivedPhone": "Kod kelmadimi? Kiritilgan telefon raqamini yoki hisobingizdagi emailni tekshiring.",
+  "aiNotesWriting": "Shifa AI yozuv asosida qaydlarni yozmoqda. Odatda bu bir daqiqacha davom etadi.",
+  "aiNotesFilledSoap": "Shifa AI bo'sh SOAP maydonlarini yozuv asosida to'ldirdi. Tashrifni yakunlashdan oldin ularni tekshiring va tuzating.",
+  "visitFactCardsInPerson": "Suhbatdagi tashrif faktlari",
+  "showTranscript": "Transkripsiyani ko'rsatish",
+  "hideTranscript": "Transkripsiyani yashirish"
 }
