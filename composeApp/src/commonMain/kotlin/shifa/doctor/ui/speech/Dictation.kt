@@ -18,6 +18,7 @@ import shifa.doctor.data.speech.TranscriptionRepository
 import shifa.doctor.data.speech.transcriptionRepository
 import shifa.doctor.data.storage.AppLanguage
 import shifa.doctor.data.storage.languageStorage
+import shifa.doctor.data.storage.speechHint
 import shifa.doctor.data.tracking.Tracker
 import shifa.doctor.data.tracking.Tracking
 import shifa.doctor.data.tracking.durationBucket
@@ -145,7 +146,7 @@ class Dictation(
                 tracker.track(VisitEvents.DictationFailed(fieldKind(field), RECORDING_FAILED))
                 return@launch _state.update { DictationState(banner = CodeBanner(Res.string.errorRecordingVoice)) }
             }
-            val result = repo.transcribe(audio, language(), id)
+            val result = repo.transcribe(audio, language().speechHint, id)
             val transcript = result.getOrNull()
             tracker.track(
                 if (transcript == null) {

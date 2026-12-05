@@ -21,6 +21,9 @@ data class ConsultationNote(
             body?.takeIf { it.isNotBlank() }?.let(::stripScribeTranscript)
                 ?: listOfNotNull(subjective, assessment, plan).filter { it.isNotBlank() }.joinToString("\n\n")
 
+    /** The recording's raw dialogue kept with a scribe note; for the doctor only, never in a patient document. */
+    val transcript: String? get() = body?.let(::scribeTranscript)
+
     companion object {
         const val MANUAL = "MANUAL"
         const val AI_DRAFT = "AI_DRAFT"
@@ -76,6 +79,10 @@ private val TRANSCRIPT = Regex("^TRANSCRIPT:\\s*", setOf(RegexOption.IGNORE_CASE
 /** The SOAP part of a scribe note: everything before a line starting "TRANSCRIPT:" (the raw dialogue). */
 fun stripScribeTranscript(text: String): String =
     (TRANSCRIPT.find(text)?.let { text.substring(0, it.range.first) } ?: text).trim()
+
+/** The raw dialogue of a scribe note: what follows its "TRANSCRIPT:" line; null when there is none. */
+fun scribeTranscript(text: String): String? =
+    TRANSCRIPT.find(text)?.let { text.substring(it.range.last + 1).trim() }?.takeIf { it.isNotEmpty() }
 
 /** The doctor's own notes (not Shifa AI's), joined by blank lines. */
 fun joinedManualNotes(notes: List<ConsultationNote>): String =

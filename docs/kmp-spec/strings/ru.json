@@ -2982,5 +2982,10 @@
   "uploadedByDoctor": "Загружено врачом",
   "visitBriefingNoBriefing": "Для этого визита нет сводки ИИ.",
   "codeNotReceivedEmail": "Не пришёл код? Проверьте введённый email.",
-  "codeNotReceivedPhone": "Не пришёл код? Проверьте введённый номер телефона или email вашего аккаунта."
+  "codeNotReceivedPhone": "Не пришёл код? Проверьте введённый номер телефона или email вашего аккаунта.",
+  "aiNotesWriting": "Shifa AI пишет заметки по записи. Обычно это занимает около минуты.",
+  "aiNotesFilledSoap": "Shifa AI заполнил пустые поля SOAP по записи. Проверьте и исправьте их до завершения визита.",
+  "visitFactCardsInPerson": "Факты визита из разговора",
+  "showTranscript": "Показать транскрипт",
+  "hideTranscript": "Скрыть транскрипт"
 }

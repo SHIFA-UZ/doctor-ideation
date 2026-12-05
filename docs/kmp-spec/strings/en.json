@@ -2982,5 +2982,10 @@
   "uploadedByDoctor": "Uploaded by the doctor",
   "visitBriefingNoBriefing": "No AI briefing for this visit.",
   "codeNotReceivedEmail": "Didn't get a code? Check the email you entered.",
-  "codeNotReceivedPhone": "Didn't get a code? Check the phone number you entered, or the email on your account."
+  "codeNotReceivedPhone": "Didn't get a code? Check the phone number you entered, or the email on your account.",
+  "aiNotesWriting": "Shifa AI is writing the notes from the recording. This usually takes about a minute.",
+  "aiNotesFilledSoap": "Shifa AI filled the empty SOAP fields from the recording. Check and correct them before you end the visit.",
+  "visitFactCardsInPerson": "Visit facts from the conversation",
+  "showTranscript": "Show transcript",
+  "hideTranscript": "Hide transcript"
 }

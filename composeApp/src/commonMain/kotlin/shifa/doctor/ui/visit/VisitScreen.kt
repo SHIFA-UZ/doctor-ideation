@@ -60,6 +60,7 @@ import shifa.doctor.data.model.PatientForm
 import shifa.doctor.data.model.PatientOption
 import shifa.doctor.data.model.SignatureState
 import shifa.doctor.data.model.VisitKind
+import shifa.doctor.data.model.scribeTranscript
 import shifa.doctor.data.model.stripScribeTranscript
 import shifa.doctor.data.model.summaryOf
 import shifa.doctor.data.profile.profileRepository
@@ -68,9 +69,11 @@ import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.addToNotes
 import shifa.doctor.generated.resources.afterTreatment
 import shifa.doctor.generated.resources.aiNote
+import shifa.doctor.generated.resources.aiNotesFilledSoap
 import shifa.doctor.generated.resources.aiNotesHeading
 import shifa.doctor.generated.resources.aiNotesNeedPro
 import shifa.doctor.generated.resources.aiNotesNotInSummary
+import shifa.doctor.generated.resources.aiNotesWriting
 import shifa.doctor.generated.resources.aiSuggestedDiagnoses
 import shifa.doctor.generated.resources.allergyChip
 import shifa.doctor.generated.resources.apply
@@ -129,6 +132,7 @@ import shifa.doctor.generated.resources.fromShifaAi
 import shifa.doctor.generated.resources.gender
 import shifa.doctor.generated.resources.genderFemale
 import shifa.doctor.generated.resources.genderMale
+import shifa.doctor.generated.resources.hideTranscript
 import shifa.doctor.generated.resources.ic_alert_16
 import shifa.doctor.generated.resources.ic_camera_22
 import shifa.doctor.generated.resources.ic_chev_d_16
@@ -141,6 +145,7 @@ import shifa.doctor.generated.resources.ic_lock_16
 import shifa.doctor.generated.resources.ic_menu_16
 import shifa.doctor.generated.resources.ic_mic_16
 import shifa.doctor.generated.resources.ic_plus_16
+import shifa.doctor.generated.resources.ic_sparkles_16
 import shifa.doctor.generated.resources.ic_sparkles_22
 import shifa.doctor.generated.resources.ic_upload_16
 import shifa.doctor.generated.resources.ic_users_22
@@ -175,6 +180,7 @@ import shifa.doctor.generated.resources.retry
 import shifa.doctor.generated.resources.retryScribeUpload
 import shifa.doctor.generated.resources.retrySummary
 import shifa.doctor.generated.resources.saveAsNote
+import shifa.doctor.generated.resources.showTranscript
 import shifa.doctor.generated.resources.soapAssessment
 import shifa.doctor.generated.resources.soapNotesSectionSubtitle
 import shifa.doctor.generated.resources.soapNotesSectionTitle
@@ -249,6 +255,8 @@ import shifa.doctor.ui.widgets.EmptyState
 import shifa.doctor.ui.widgets.OptionItem
 import shifa.doctor.ui.widgets.SegmentedTabs
 import shifa.doctor.ui.widgets.ShifaBackButton
+import shifa.doctor.ui.widgets.ShifaBanner
+import shifa.doctor.ui.widgets.ShifaBannerType
 import shifa.doctor.ui.widgets.ShifaButtonSize
 import shifa.doctor.ui.widgets.ShifaDialogSheet
 import shifa.doctor.ui.widgets.ShifaIconButton
@@ -260,6 +268,7 @@ import shifa.doctor.ui.widgets.ShifaPrimaryButton
 import shifa.doctor.ui.widgets.ShifaSecondaryButton
 import shifa.doctor.ui.widgets.ShifaSettingsItem
 import shifa.doctor.ui.widgets.ShifaSkeleton
+import shifa.doctor.ui.widgets.ShifaSpinner
 import shifa.doctor.ui.widgets.ShifaSubHeader
 import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.ui.widgets.TabItem
@@ -456,6 +465,7 @@ fun VisitScreen(
                     state.awaitingScribe,
                     viewModel.notes::flush,
                     viewModel.notes::appendSaved,
+                    inPerson = state.kind != VisitKind.Video,
                 )
             }
         } else {
@@ -1179,6 +1189,10 @@ private fun General(
             actions.ui { it.copy(soapOpen = true) }
         }
     }
+    // Shifa AI's note of the recording just filled SOAP fields (D-21): the section opens so the doctor sees them.
+    LaunchedEffect(notes.aiFilled) {
+        if (notes.aiFilled) actions.ui { it.copy(soapOpen = true) }
+    }
     // A SOAP field recording keeps the section open (flow 05/05 §8: its pill would go with it).
     val recordingSoap =
         LocalDictation.current?.state?.collectAsStateWithLifecycle()?.value?.field?.startsWith("soap-") == true
@@ -1237,6 +1251,10 @@ private fun General(
         Modifier.fillMaxWidth(),
         multiline = true,
     )
+    // Not in the design: filled by Shifa AI, so the doctor is asked to check before the visit ends (D-21).
+    if (notes.aiFilled) {
+        ShifaBanner(tr(Res.string.aiNotesFilledSoap), Res.drawable.ic_sparkles_16, ShifaBannerType.Warning)
+    }
     scribe?.let { ScribeRecorder(state, it, scribeAllowed, actions) }
     notes.saveError?.let { codeBanner(it)?.invoke() }
     notes.loadError?.let {
@@ -1260,6 +1278,7 @@ private fun AiHelper(
         ) {
             ProfileChip(tr(Res.string.draft), ShifaColors.Bg.WarningSubtle, ShifaColors.Text.Warning)
             Text(stripScribeTranscript(d.body), style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Primary)
+            Transcript(d.id, scribeTranscript(d.body))
             if (d.icdSuggestions.isNotEmpty()) {
                 Text(
                     tr(Res.string.aiSuggestedDiagnoses),
@@ -1334,7 +1353,23 @@ private fun AiHelper(
             }
         }
         Text(saved[i].displayText, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Primary)
+        Transcript(saved[i].id, saved[i].transcript)
     }
+}
+
+/**
+ * The recording's transcript under its AI note (D-22, not in the design): for the doctor only, closed until asked
+ * for. It is never added to the notes or to the patient's document.
+ */
+@Composable
+private fun Transcript(
+    key: Any,
+    text: String?,
+) {
+    text ?: return
+    var open by remember(key) { mutableStateOf(false) }
+    ShifaLink(tr(if (open) Res.string.hideTranscript else Res.string.showTranscript), { open = !open })
+    if (open) Text(text, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Secondary)
 }
 
 @Composable
@@ -1719,6 +1754,28 @@ private fun ScribeRecorder(
                 loading = state.scribeUploading,
                 enabled = !state.scribeUploading,
             )
+        // Not in the design: the recording is with the scribe; said until its note is there (D-21).
+        state.scribeWriting ->
+            Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
+                ) {
+                    ShifaSpinner(ShifaColors.Text.BrandStrong)
+                    Text(
+                        tr(Res.string.aiNotesWriting),
+                        Modifier.weight(1f),
+                        style = ShifaTextStyles.caption(),
+                        color = ShifaColors.Text.Secondary,
+                    )
+                }
+                ShifaSecondaryButton(
+                    tr(Res.string.startAiNotesAgain),
+                    actions.startScribe,
+                    Modifier.fillMaxWidth(),
+                    icon = Res.drawable.ic_mic_16,
+                )
+            }
         else ->
             ShifaSecondaryButton(
                 tr(if (state.awaitingScribe) Res.string.startAiNotesAgain else Res.string.startAiNotes),

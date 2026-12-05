@@ -372,6 +372,39 @@ class VisitViewModelTest {
     }
 
     @Test
+    fun `after a recording, the scribe's note is waited for and its sections fill the empty SOAP fields`() {
+        val classToTest = opened()
+        settle { classToTest.notes.state.value.notes != null }
+        classToTest.notes.edit { it.copy(plan = "Review in a week") }
+        // The scribe has finished by the time its status is asked (scribePending is false).
+        notesList =
+            """[{"id":2,"body":"SUBJECTIVE:\nToothache\n\nOBJECTIVE:\nDeep caries on 46\n\nPLAN:\nFilling\n\nTRANSCRIPT:\nDoctor: open wide","source":"AI_DRAFT"}]"""
+        runBlocking { classToTest.uploadScribe(byteArrayOf(1, 2, 3), "rec-1") }
+        settle { classToTest.notes.state.value.aiFilled }
+        val text = classToTest.notes.state.value.text
+        assertThat(text.subjective).isEqualTo("Toothache")
+        assertThat(text.objective).isEqualTo("Deep caries on 46")
+        assertThat(text.assessment).isEmpty()
+        assertThat(text.plan).isEqualTo("Review in a week")
+        settle { !classToTest.state.value.scribeWriting }
+        assertThat(classToTest.state.value.scribeWriting).isFalse()
+    }
+
+    @Test
+    fun `while the scribe is still writing, the screen is told, and End stops the wait`() {
+        scribePending = true
+        completeBody = """{"status":"COMPLETED","scribePending":true}"""
+        val classToTest = opened()
+        runBlocking { classToTest.uploadScribe(byteArrayOf(1, 2, 3), "rec-1") }
+        assertThat(classToTest.state.value.scribeWriting).isTrue()
+        classToTest.end()
+        settle { classToTest.state.value.end.at == EndStep.Scribe }
+        assertThat(classToTest.state.value.scribeWriting).isFalse()
+        classToTest.skipScribe()
+        ended(classToTest)
+    }
+
+    @Test
     fun `a scribe upload outlives the screen that started it, and its failure still offers to send again`() {
         val classToTest = opened()
         uploadStatus = HttpStatusCode.InternalServerError

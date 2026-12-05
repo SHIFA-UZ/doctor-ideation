@@ -14,6 +14,14 @@ class LanguageStorageTest {
     ) = LanguageStorage(settings, language, region, zone)
 
     @Test
+    fun `dictation is told the interface language, except English, which is detected`() {
+        assertThat(AppLanguage.English.speechHint).isNull()
+        assertThat(AppLanguage.Uzbek.speechHint).isEqualTo(AppLanguage.Uzbek)
+        assertThat(AppLanguage.UzbekCyrillic.speechHint).isEqualTo(AppLanguage.UzbekCyrillic)
+        assertThat(AppLanguage.Russian.speechHint).isEqualTo(AppLanguage.Russian)
+    }
+
+    @Test
     fun `outside Uzbekistan with nothing saved it is English`() {
         assertThat(storage().language.value).isEqualTo(AppLanguage.English)
     }

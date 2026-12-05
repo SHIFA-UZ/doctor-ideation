@@ -751,3 +751,60 @@ Fixes from the full UI test of the release build (branch `fix/uit-web-visit-appo
   set (its part of B60). The demo's blood count on visit
   101 is the patient's upload.
 
+
+## Voice test fixes (2026-12-05, D-20)
+
+Found on production with a scripted Uzbek visit (appointment 1301); the backend half is on its branch
+`fix/scribe-language-summary-transcript`.
+
+- **Summary content.** `VisitViewModel.summary()` passes only the doctor's notes to `composeVisitDocumentationText`:
+  Shifa AI's notes and drafts are left out. Before, the PDF printed the scribe's note unread, including a sentence the
+  doctor had rejected as a fact and, when the backend stored a broken answer, raw JSON. What the doctor takes over
+  ("From Shifa AI", "Document everything") is in the doctor's notes and so in the summary.
+- **Summary header.** The clinic line is the visit's location (`AppointmentDetail.location`), the profile's clinic only
+  for a video visit or when the visit has none. A visit at the second location was headed with the first.
+- **Dictation language.** `Dictation` sends `AppLanguage.speechHint`: the interface language, or nothing for English, so
+  the backend detects it. With the app in English, Uzbek dictation came back as Azerbaijani text and was autosaved.
+- **SOAP sections across languages.** `SoapNotes.parse` accepts the labels of every app language
+  (`KNOWN_SOAP_LABELS`: en, uz, ru); the body is saved again with the current language's labels. Before, a note saved
+  in English fell whole into the free notes once the app was in Uzbek. Not covered: labels written while the app was
+  in Uzbek Cyrillic are only read back in Uzbek Cyrillic.
+- **Not done here** (in the test report): the notes written by "Document everything" lose the dose schedule; the
+  drafted medication task's schedule is set by the backend. The title, the progress sign and the SOAP fields are in
+  the next section.
+- Tests: `VisitNotesTest` (cross-language parse), `LanguageStorageTest` (speech hint).
+
+## SOAP from one recording (2026-12-05, D-21)
+
+The doctor records the visit once ("Start AI Notes"); the four SOAP fields are not dictated one by one. The backend
+half (same branch as above) writes Shifa AI's note with all four sections, Objective included, transcribes with
+Gemini, and keeps the AI note out of the patient's document and summary.
+
+- **Waiting for the note.** After a successful upload `VisitViewModel.followScribe` follows `scribe-status` (every
+  5 s, 5 minutes at most), then reads the notes. Meanwhile `VisitUiState.scribeWriting` shows a spinner line "Shifa AI
+  is writing the notes from the recording" above "Start AI Notes again". End stops the follow (its own wait is
+  SCRIBE-02).
+- **Filling the fields.** `VisitNotes.read` takes the newest Shifa AI note not offered before, reads its sections
+  (`SoapNotes.fromScribe`: "SUBJECTIVE:", "OBJECTIVE:", "ASSESSMENT:", "PLAN:"; the AI's own recommendations and the
+  transcript are left out) and puts them into the fields that are still empty (`SoapNotes.filledFrom`). The doctor's
+  text is never overwritten. The result is saved like typed text, so the doctor's note holds it and End files it.
+  The SOAP section opens and a warning banner asks the doctor to check the fields before ending the visit.
+- **Once per note.** `ScribeFillStorage` remembers on the device which AI notes were offered (the last 200), so a
+  field the doctor emptied is not filled again when the visit is opened again. On another device the empty fields
+  are offered once more.
+- **Not on a completed visit.** A note that arrives after End (always the case for a video visit, whose recording is
+  processed after the call) is shown under "From Shifa AI" and stays the doctor's: it is not in the patient's document
+  or summary. Open point for the user: a step to review and file such a note after the visit.
+- **Facts card title.** "Visit facts from the conversation" for a visit in person (`visitFactCardsInPerson`), "from
+  the call" for a video visit; Uzbek and Russian already said "conversation".
+- **Transcript for the doctor (D-22).** Under the AI note (and under a pending draft) in "From Shifa AI", a "Show
+  transcript" / "Hide transcript" link opens the recording's raw dialogue (`ConsultationNote.transcript`: the part of
+  the note after its "TRANSCRIPT:" line). Closed by default; "Add to notes" still takes only the SOAP part, and the
+  summary never holds it. Not in the design. The preview note in `VisitPreviews` no longer carries a transcript, so
+  the recorded screenshots stay as they are; the link itself has no recorded state yet.
+- **Not in the design:** the spinner line and the "filled by Shifa AI" banner (built from `ShifaSpinner` and
+  `ShifaBanner`). No screenshot states were added for them (references are recorded on macOS); the existing references
+  are unchanged because both appear only with the new flags.
+- Tests: `VisitNotesTest` (fill, never over typed text, saved, once per note, not when completed, section parsing),
+  `ScribeFillStorageTest`, `VisitViewModelTest` (the follow after an upload, End stops it), `ConsultationModelsTest`
+  (the transcript kept apart).
