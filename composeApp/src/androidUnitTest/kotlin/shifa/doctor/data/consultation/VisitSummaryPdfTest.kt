@@ -270,7 +270,8 @@ class VisitSummaryPdfTest {
             // Recording never passes: a flag left on can't accept a regression. Run again without it to verify.
             org.junit.Assert.fail("Golden recorded to ${golden.path}; run again without RECORD_GOLDEN to verify.")
         }
-        assertThat(drawn + "\n").isEqualTo(golden.readText())
+        // A Windows checkout gives the golden file CRLF line breaks; the layout is what is compared.
+        assertThat(drawn + "\n").isEqualTo(golden.readText().replace("\r\n", "\n"))
     }
 
     @Test
