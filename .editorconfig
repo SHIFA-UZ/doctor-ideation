@@ -22,6 +22,11 @@ ktlint_standard_filename = disabled
 # The generated Compose resources (Res.string.x, Res.drawable.x) are imported on demand.
 ij_kotlin_packages_to_use_import_on_demand = shifa.doctor.generated.resources.*
 
+# Generated code (the Compose resource accessors under build/) is not ours to format. The Gradle filter skips it too;
+# this holds wherever that filter does not (a Windows checkout).
+[**/build/generated/**/*]
+ktlint = disabled
+
 [*.md]
 max_line_length = off
 trim_trailing_whitespace = false

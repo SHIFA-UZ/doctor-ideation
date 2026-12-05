@@ -274,8 +274,13 @@ ktlint {
     version.set("1.1.1")
     android.set(true)
     ignoreFailures.set(false)
-    // Compose resource accessors are generated into build/; only our sources are checked.
-    filter { exclude { it.file.path.contains("/build/") } }
+    // Compose resource accessors are generated into build/; only our sources are checked. The path is compared with
+    // forward slashes, so the filter also holds on Windows (where it was skipped and generated files failed the check).
+    filter {
+        exclude { it.file.invariantSeparatorsPath.contains("/build/") }
+        // The generated package, by its path inside the generated source folders.
+        exclude("**/generated/resources/**")
+    }
     reporters {
         reporter(org.jlleitschuh.gradle.ktlint.reporter.ReporterType.PLAIN)
         reporter(org.jlleitschuh.gradle.ktlint.reporter.ReporterType.CHECKSTYLE)

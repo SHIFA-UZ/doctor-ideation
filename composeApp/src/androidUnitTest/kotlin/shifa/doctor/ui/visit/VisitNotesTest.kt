@@ -117,7 +117,13 @@ class VisitNotesTest {
         // No section: nothing to offer (an AI answer in free text stays under From Shifa AI).
         assertThat(SoapNotes.fromScribe("AI SOAP")).isNull()
         // An older AI note has its sections as separate fields.
-        val older = shifa.doctor.data.model.ConsultationNote(3, subjective = "Cough", plan = "Rest", source = "AI_DRAFT")
+        val older =
+            shifa.doctor.data.model.ConsultationNote(
+                3,
+                subjective = "Cough",
+                plan = "Rest",
+                source = "AI_DRAFT",
+            )
         assertThat(older.scribeSoap()).isEqualTo(SoapNotes(subjective = "Cough", plan = "Rest"))
         // Only the empty fields are filled.
         assertThat(SoapNotes(plan = "Mine").filledFrom(SoapNotes("S", "O", "A", "P")))
