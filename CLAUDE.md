@@ -278,14 +278,14 @@ iosApp/                     # Xcode host app (Swift bridges for Daily and push, 
 ### CI/CD (GitHub Actions, ported from this repo's Flutter workflows like the patient app's; deploys are manual `workflow_dispatch`)
 - `ci.yml`: runs on every pull request (and by hand): ktlint and unit tests on Linux, Roborazzi verify on macOS (the
   goldens are recorded on macOS). The deploy workflows don't run tests.
-- `web_cpanel_deploy.yml` (WEB-09): builds the wasm bundle and rsyncs it to the cPanel folder of the doctor site.
+- `web_cpanel_deploy.yml` (WEB-09): builds the wasm bundle and copies it over FTPS to the cPanel folder of the chosen
+  site (`site` input: development by default, production only takes commits that are on `main`).
 - `google_play_deploy.yml`: signed `bundleRelease` → Google Play (`com.shifa.doc`). Signing via root
   `keystore.properties` written by CI (gitignored); versionCode = `VERSION_CODE_OFFSET + run_number` (set the offset
   above the Flutter app's last versionCode, which was `1 + run_number`). Keep the existing `track` input
   (internal / beta) and add alpha / production, defaulting to `internal`, so a run does not replace the Flutter app
   for every doctor before testers have it.
-- `ios_testflight.yml`: builds the Kotlin framework (`linkReleaseFrameworkIosArm64`) in its own step so Kotlin errors
-  show in full, then the fastlane `beta` lane in `iosApp/fastlane` → TestFlight (`uz.shifa.doc`, team `NH97PGA9PT`).
+- `ios_testflight.yml`: the fastlane `beta` lane (Xcode builds the Kotlin framework once, during the archive) in `iosApp/fastlane` → TestFlight (`uz.shifa.doc`, team `NH97PGA9PT`).
   Build number = `BUILD_NUMBER_OFFSET + run_number`; version from `MARKETING_VERSION`. Keep the "Prepare App Store
   Connect API key" whitespace-trimming step from the Flutter workflow.
 - Version name lives in one place: `MARKETING_VERSION` in `iosApp/Configuration/Config.xcconfig`;
