@@ -2987,5 +2987,14 @@
   "aiNotesFilledSoap": "Shifa AI filled the empty SOAP fields from the recording. Check and correct them before you end the visit.",
   "visitFactCardsInPerson": "Visit facts from the conversation",
   "showTranscript": "Show transcript",
-  "hideTranscript": "Hide transcript"
+  "hideTranscript": "Hide transcript",
+  "factTypeAllergy": "Allergy",
+  "factTypeCurrentMedication": "Regular medication",
+  "taskDraftHint": "Shifa AI drafted this task from the visit. Check it, then activate it. The patient is told only after that.",
+  "checkAndActivate": "Check and activate",
+  "activateTask": "Activate task",
+  "taskActivated": "Task activated. The patient has been notified.",
+  "failedToActivate": "Couldn't activate the task",
+  "timesPerDayRange": "Enter a whole number from 1 to 15",
+  "durationDaysRange": "Enter a whole number of days from 1 to 365"
 }

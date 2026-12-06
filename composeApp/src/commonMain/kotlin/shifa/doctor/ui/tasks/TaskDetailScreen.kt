@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -40,15 +42,18 @@ import shifa.doctor.data.model.CheckInStatus
 import shifa.doctor.data.model.RemoteCareTask
 import shifa.doctor.data.model.TaskCheckIn
 import shifa.doctor.data.model.TaskInputType
+import shifa.doctor.data.model.TaskStatus
 import shifa.doctor.data.profile.profileRepository
 import shifa.doctor.data.tasks.effectiveStatus
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.activateTask
 import shifa.doctor.generated.resources.awaitingSubmission
 import shifa.doctor.generated.resources.back
 import shifa.doctor.generated.resources.boolean
 import shifa.doctor.generated.resources.cancelTask
 import shifa.doctor.generated.resources.cancelTaskConfirm
 import shifa.doctor.generated.resources.category
+import shifa.doctor.generated.resources.checkAndActivate
 import shifa.doctor.generated.resources.checkInCompleted
 import shifa.doctor.generated.resources.checkInDetails
 import shifa.doctor.generated.resources.checkIns
@@ -56,7 +61,10 @@ import shifa.doctor.generated.resources.checkInsLoadFailed
 import shifa.doctor.generated.resources.close
 import shifa.doctor.generated.resources.description
 import shifa.doctor.generated.resources.duration
+import shifa.doctor.generated.resources.durationDays
+import shifa.doctor.generated.resources.durationDaysRange
 import shifa.doctor.generated.resources.endDate
+import shifa.doctor.generated.resources.ic_sparkles_16
 import shifa.doctor.generated.resources.ic_tasks_22
 import shifa.doctor.generated.resources.ic_trash_22
 import shifa.doctor.generated.resources.inputLabel
@@ -71,6 +79,7 @@ import shifa.doctor.generated.resources.patient
 import shifa.doctor.generated.resources.patientNoSubmissionsYet
 import shifa.doctor.generated.resources.patientTimeSuffix
 import shifa.doctor.generated.resources.pending
+import shifa.doctor.generated.resources.pleaseEnterTaskName
 import shifa.doctor.generated.resources.progress
 import shifa.doctor.generated.resources.retry
 import shifa.doctor.generated.resources.scheduled
@@ -79,9 +88,13 @@ import shifa.doctor.generated.resources.status
 import shifa.doctor.generated.resources.submission
 import shifa.doctor.generated.resources.submittedAt
 import shifa.doctor.generated.resources.taskDetails
+import shifa.doctor.generated.resources.taskDraftHint
+import shifa.doctor.generated.resources.taskName
 import shifa.doctor.generated.resources.taskNotFound
 import shifa.doctor.generated.resources.taskZoneUnknown
 import shifa.doctor.generated.resources.text
+import shifa.doctor.generated.resources.timesPerDay
+import shifa.doctor.generated.resources.timesPerDayRange
 import shifa.doctor.generated.resources.value
 import shifa.doctor.generated.resources.yes
 import shifa.doctor.generated.resources.yesCancel
@@ -99,7 +112,10 @@ import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.DialogTone
 import shifa.doctor.ui.widgets.EmptyState
 import shifa.doctor.ui.widgets.PressVariant
+import shifa.doctor.ui.widgets.ShifaBanner
+import shifa.doctor.ui.widgets.ShifaBannerType
 import shifa.doctor.ui.widgets.ShifaDialogSheet
+import shifa.doctor.ui.widgets.ShifaInputField
 import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaListSkeleton
 import shifa.doctor.ui.widgets.ShifaLoadError
@@ -120,6 +136,10 @@ class TaskDetailActions(
     val view: (TaskCheckIn?) -> Unit = {},
     val askCancel: (Boolean) -> Unit = {},
     val cancel: () -> Unit = {},
+    val openActivation: () -> Unit = {},
+    val editActivation: ((TaskActivation) -> TaskActivation) -> Unit = {},
+    val closeActivation: () -> Unit = {},
+    val activate: () -> Unit = {},
 )
 
 /**
@@ -154,6 +174,10 @@ fun TaskDetailScreen(
             view = viewModel::view,
             askCancel = viewModel::askCancel,
             cancel = viewModel::cancel,
+            openActivation = viewModel::openActivation,
+            editActivation = viewModel::editActivation,
+            closeActivation = viewModel::closeActivation,
+            activate = viewModel::activate,
         ),
         fallback,
         currentInstant(),
@@ -197,6 +221,23 @@ internal fun TaskDetailContent(
                 ) {
                     if (error != null) item { codeBanner(error)?.invoke() }
                     item { Info(task, state.checkIns, zone, now, actions) }
+                    // D-23, not in the design: a draft is a proposal; the doctor checks it and makes it active.
+                    if (state.canActivate) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S8)) {
+                                ShifaBanner(
+                                    tr(Res.string.taskDraftHint),
+                                    Res.drawable.ic_sparkles_16,
+                                    ShifaBannerType.Warning,
+                                )
+                                ShifaPrimaryButton(
+                                    tr(Res.string.checkAndActivate),
+                                    actions.openActivation,
+                                    Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
                     item {
                         Text(
                             tr(Res.string.checkIns),
@@ -267,6 +308,12 @@ internal fun TaskDetailContent(
                     { actions.askCancel(false) },
                 ) { CancelTaskDialog(state.cancelling, actions) }
             }
+            state.activation?.let { form ->
+                ProfileSheet(
+                    actions.closeActivation,
+                    { !state.activating },
+                ) { ActivationTray(form, state.activationTried, state.activating, actions) }
+            }
         }
     }
 }
@@ -301,6 +348,8 @@ private fun Info(
     InfoRow(tr(Res.string.inputType), tr(t.inputType.label))
     t.inputLabel?.let { InfoRow(tr(Res.string.inputLabel), it) }
     t.description?.let { InfoRow(tr(Res.string.description), it) }
+    // A draft has no check-ins to show its rhythm yet, so the doses a day are named (D-23).
+    if (t.status == TaskStatus.Draft) InfoRow(tr(Res.string.timesPerDay), t.schedule.timesPerDay.toString())
     InfoRow(tr(Res.string.startDate), taskDate(t.startDate))
     t.endDate?.let { InfoRow(tr(Res.string.endDate), taskDate(it)) }
     taskDays(t)?.let { InfoRow(tr(Res.string.duration), it) }
@@ -521,6 +570,64 @@ val TaskInputType.label
             TaskInputType.Text -> Res.string.text
             TaskInputType.Boolean -> Res.string.boolean
         }
+
+/**
+ * "Activate task" (D-23, not in the design): the draft's name, doses a day and days as the doctor corrects them, then
+ * Activate. The patient is told and the check-ins are scheduled only after that.
+ */
+@Composable
+internal fun ActivationTray(
+    form: TaskActivation,
+    tried: Boolean,
+    activating: Boolean,
+    actions: TaskDetailActions,
+) {
+    ShifaTray(tr(Res.string.activateTask), actions.closeActivation) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(ShifaSpacing.Inset.Md),
+            verticalArrangement = Arrangement.spacedBy(ShifaSize.S12),
+        ) {
+            val noName = tried && form.name.isBlank()
+            val badTimes = tried && form.times == null
+            val badDays = tried && form.duration == null
+            ShifaInputField(
+                form.name,
+                { v -> actions.editActivation { it.copy(name = v) } },
+                "${tr(Res.string.taskName)} *",
+                Modifier.fillMaxWidth(),
+                isError = noName,
+                supportingText = tr(Res.string.pleaseEnterTaskName).takeIf { noName },
+            )
+            ShifaInputField(
+                form.timesPerDay,
+                { v -> if (v.length <= NUMBER_CHARS) actions.editActivation { it.copy(timesPerDay = v) } },
+                tr(Res.string.timesPerDay),
+                Modifier.fillMaxWidth(),
+                isError = badTimes,
+                supportingText = tr(Res.string.timesPerDayRange).takeIf { badTimes },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            ShifaInputField(
+                form.days,
+                { v -> if (v.length <= NUMBER_CHARS) actions.editActivation { it.copy(days = v) } },
+                tr(Res.string.durationDays),
+                Modifier.fillMaxWidth(),
+                isError = badDays,
+                supportingText = tr(Res.string.durationDaysRange).takeIf { badDays },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            ShifaPrimaryButton(
+                tr(Res.string.activateTask),
+                actions.activate,
+                Modifier.fillMaxWidth(),
+                loading = activating,
+            )
+        }
+    }
+}
+
+// Longer than any number the form accepts; a longer edit is refused whole, not cut.
+private const val NUMBER_CHARS = 4
 
 /** "Cancel Task?" (flow 07/12 §7): No, or the destructive "Yes, Cancel" (a spinner while it goes). */
 @Composable

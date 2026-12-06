@@ -266,6 +266,9 @@ object ApiConfig {
 
         fun taskCancel(id: Long) = "tasks/$id/cancel"
 
+        // D-23: a drafted task becomes active, with the doctor's corrections.
+        fun taskActivate(id: Long) = "tasks/$id/activate"
+
         // ANALYTICS-01 (15 §2.3).
         const val ANALYTICS_OVERVIEW = "doctor/analytics/overview"
         const val ANALYTICS_TREND = "doctor/analytics/appointments-trend"

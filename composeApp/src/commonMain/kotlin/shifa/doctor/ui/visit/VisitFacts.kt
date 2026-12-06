@@ -54,6 +54,8 @@ import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.documentEverything
 import shifa.doctor.generated.resources.documenting
 import shifa.doctor.generated.resources.droppedFacts
+import shifa.doctor.generated.resources.factTypeAllergy
+import shifa.doctor.generated.resources.factTypeCurrentMedication
 import shifa.doctor.generated.resources.factTypeDiagnosis
 import shifa.doctor.generated.resources.factTypeMedication
 import shifa.doctor.generated.resources.factTypeSymptom
@@ -466,4 +468,7 @@ private val FACT_TYPES: Map<String, StringResource> =
         "DIAGNOSIS" to Res.string.factTypeDiagnosis,
         "THERAPY" to Res.string.factTypeTherapy,
         "MEDICATION" to Res.string.factTypeMedication,
+        // The longitudinal facts: they describe the patient, not one visit.
+        "ALLERGY" to Res.string.factTypeAllergy,
+        "CURRENT_MEDICATION" to Res.string.factTypeCurrentMedication,
     )

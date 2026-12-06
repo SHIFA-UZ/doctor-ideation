@@ -2987,5 +2987,14 @@
   "aiNotesFilledSoap": "Shifa AI bo'sh SOAP maydonlarini yozuv asosida to'ldirdi. Tashrifni yakunlashdan oldin ularni tekshiring va tuzating.",
   "visitFactCardsInPerson": "Suhbatdagi tashrif faktlari",
   "showTranscript": "Transkripsiyani ko'rsatish",
-  "hideTranscript": "Transkripsiyani yashirish"
+  "hideTranscript": "Transkripsiyani yashirish",
+  "factTypeAllergy": "Allergiya",
+  "factTypeCurrentMedication": "Doimiy dori",
+  "taskDraftHint": "Shifa AI bu topshiriqni qabuldagi suhbat asosida tayyorladi. Tekshiring, so'ng faollashtiring. Bemorga shundan keyingina xabar beriladi.",
+  "checkAndActivate": "Tekshirish va faollashtirish",
+  "activateTask": "Topshiriqni faollashtirish",
+  "taskActivated": "Topshiriq faollashtirildi. Bemorga xabar yuborildi.",
+  "failedToActivate": "Topshiriqni faollashtirib bo'lmadi",
+  "timesPerDayRange": "1 dan 15 gacha butun son kiriting",
+  "durationDaysRange": "1 dan 365 gacha kunlar sonini kiriting"
 }

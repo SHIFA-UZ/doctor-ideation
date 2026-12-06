@@ -32,6 +32,7 @@
     <string name="accountDisabledBanner">Этот аккаунт отключён. Обратитесь к администратору клиники.</string>
     <string name="accountInformation">Данные аккаунта</string>
     <string name="accountPending">Ваш аккаунт на модерации.</string>
+    <string name="activateTask">Активировать задание</string>
     <string name="active">Активно</string>
     <string name="activeDoctors">Активные врачи</string>
     <string name="activePatient">Активный пациент</string>
@@ -445,6 +446,7 @@
     <string name="chatStatusSent">Отправлено</string>
     <string name="chatUnreadEmptyHint">Смените фильтр, чтобы увидеть все переписки.</string>
     <string name="chatVoicePlayFailed">Не удалось воспроизвести голосовое сообщение</string>
+    <string name="checkAndActivate">Проверить и активировать</string>
     <string name="checkInCompleted">Выполнено</string>
     <string name="checkInDetails">Детали отметки</string>
     <string name="checkIns">Отметки</string>
@@ -1205,6 +1207,7 @@
     <string name="durationChanged">Длительность изменена</string>
     <string name="durationDays">Продолжительность (дни)</string>
     <string name="durationDaysInvalid">Введите число дней (не меньше 1)</string>
+    <string name="durationDaysRange">Введите целое число дней от 1 до 365</string>
     <string name="durationHours">%1$s ч</string>
     <string name="durationHoursMinutes">%1$s ч %2$s мин</string>
     <string name="durationLabelShort">Длительность</string>
@@ -1322,11 +1325,14 @@
     <string name="extendedProfile">Расширенный профиль</string>
     <string name="extendedProfileSaved">Расширенный профиль сохранён</string>
     <string name="extendedProfileSubtitle">Биография, Услуги, Сертификаты, Социальные сети</string>
+    <string name="factTypeAllergy">Аллергия</string>
+    <string name="factTypeCurrentMedication">Постоянный препарат</string>
     <string name="factTypeDiagnosis">Диагноз</string>
     <string name="factTypeMedication">Препарат</string>
     <string name="factTypeSymptom">Симптом</string>
     <string name="factTypeTherapy">Терапия</string>
     <string name="factsAlreadyDocumented">Эти факты визита уже на временной шкале пациента.</string>
+    <string name="failedToActivate">Не удалось активировать задание</string>
     <string name="failedToAssign">Не удалось назначить</string>
     <string name="failedToCancel">Не удалось отменить</string>
     <string name="failedToChangePassword">Не удалось изменить пароль</string>
@@ -2609,11 +2615,13 @@
     <string name="tapSlotOrManageHint">Сначала выберите строку в списке расписания выше — здесь завершите запись или изменение.</string>
     <string name="tapToAddFindings">Нажмите, чтобы добавить данные</string>
     <string name="tapToSearch">Нажмите для поиска и выбора пациента</string>
+    <string name="taskActivated">Задание активировано. Пациент уведомлён.</string>
     <string name="taskCancelled">Задача успешно отменена</string>
     <string name="taskCompleted">Выполнено</string>
     <string name="taskCreated">Задача успешно создана</string>
     <string name="taskDescription">Описание задачи, показанное пациенту</string>
     <string name="taskDetails">Детали задачи</string>
+    <string name="taskDraftHint">Shifa AI составил это задание по разговору на приёме. Проверьте его и активируйте. Пациент узнает о нём только после этого.</string>
     <string name="taskName">Название задачи</string>
     <string name="taskNotFound">Задача не найдена</string>
     <string name="taskOther">Другое</string>
@@ -2639,6 +2647,7 @@
     <string name="timePeriod">Временной период</string>
     <string name="timeYesterday">Вчера %1$s</string>
     <string name="timesPerDay">Раз в день</string>
+    <string name="timesPerDayRange">Введите целое число от 1 до 15</string>
     <string name="timezoneDetectionFailed">Не удалось определить ваш часовой пояс. Выберите его.</string>
     <string name="timezoneScheduleHint">Ваше расписание и записи используют этот часовой пояс.</string>
     <string name="toDate">Дата окончания</string>

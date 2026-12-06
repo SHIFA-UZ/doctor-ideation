@@ -32,6 +32,7 @@
     <string name="accountDisabledBanner">This account has been disabled. Contact your clinic administrator.</string>
     <string name="accountInformation">Account Information</string>
     <string name="accountPending">Your account is pending approval.</string>
+    <string name="activateTask">Activate task</string>
     <string name="active">Active</string>
     <string name="activeDoctors">Active Doctors</string>
     <string name="activePatient">Active patient</string>
@@ -445,6 +446,7 @@
     <string name="chatStatusSent">Sent</string>
     <string name="chatUnreadEmptyHint">Switch the filter to see all conversations.</string>
     <string name="chatVoicePlayFailed">Couldn't play the voice message</string>
+    <string name="checkAndActivate">Check and activate</string>
     <string name="checkInCompleted">Completed</string>
     <string name="checkInDetails">Check-in Details</string>
     <string name="checkIns">Check-ins</string>
@@ -1205,6 +1207,7 @@
     <string name="durationChanged">Duration changed</string>
     <string name="durationDays">Duration (days)</string>
     <string name="durationDaysInvalid">Enter a number of days (at least 1)</string>
+    <string name="durationDaysRange">Enter a whole number of days from 1 to 365</string>
     <string name="durationHours">%1$s h</string>
     <string name="durationHoursMinutes">%1$s h %2$s min</string>
     <string name="durationLabelShort">Duration</string>
@@ -1322,11 +1325,14 @@
     <string name="extendedProfile">Extended Profile</string>
     <string name="extendedProfileSaved">Extended profile saved</string>
     <string name="extendedProfileSubtitle">Biography, Services, Certificates, Social Media</string>
+    <string name="factTypeAllergy">Allergy</string>
+    <string name="factTypeCurrentMedication">Regular medication</string>
     <string name="factTypeDiagnosis">Diagnosis</string>
     <string name="factTypeMedication">Medication</string>
     <string name="factTypeSymptom">Symptom</string>
     <string name="factTypeTherapy">Therapy</string>
     <string name="factsAlreadyDocumented">These visit facts are already in the patient timeline.</string>
+    <string name="failedToActivate">Couldn't activate the task</string>
     <string name="failedToAssign">Failed to assign</string>
     <string name="failedToCancel">Failed to cancel</string>
     <string name="failedToChangePassword">Failed to change password</string>
@@ -2609,11 +2615,13 @@
     <string name="tapSlotOrManageHint">First pick an entry in the schedule list above — then book, reschedule, or cancel here.</string>
     <string name="tapToAddFindings">Tap to add findings</string>
     <string name="tapToSearch">Tap to search and select patient</string>
+    <string name="taskActivated">Task activated. The patient has been notified.</string>
     <string name="taskCancelled">Task cancelled successfully</string>
     <string name="taskCompleted">Completed</string>
     <string name="taskCreated">Task created successfully</string>
     <string name="taskDescription">Task description shown to patient</string>
     <string name="taskDetails">Task Details</string>
+    <string name="taskDraftHint">Shifa AI drafted this task from the visit. Check it, then activate it. The patient is told only after that.</string>
     <string name="taskName">Task Name</string>
     <string name="taskNotFound">Task not found</string>
     <string name="taskOther">Other</string>
@@ -2639,6 +2647,7 @@
     <string name="timePeriod">Time Period</string>
     <string name="timeYesterday">Yesterday %1$s</string>
     <string name="timesPerDay">Times per day</string>
+    <string name="timesPerDayRange">Enter a whole number from 1 to 15</string>
     <string name="timezoneDetectionFailed">We could not detect your timezone. Please choose it.</string>
     <string name="timezoneScheduleHint">Your schedule and bookings use this timezone.</string>
     <string name="toDate">To date</string>

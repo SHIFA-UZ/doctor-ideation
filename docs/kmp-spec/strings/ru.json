@@ -2987,5 +2987,14 @@
   "aiNotesFilledSoap": "Shifa AI заполнил пустые поля SOAP по записи. Проверьте и исправьте их до завершения визита.",
   "visitFactCardsInPerson": "Факты визита из разговора",
   "showTranscript": "Показать транскрипт",
-  "hideTranscript": "Скрыть транскрипт"
+  "hideTranscript": "Скрыть транскрипт",
+  "factTypeAllergy": "Аллергия",
+  "factTypeCurrentMedication": "Постоянный препарат",
+  "taskDraftHint": "Shifa AI составил это задание по разговору на приёме. Проверьте его и активируйте. Пациент узнает о нём только после этого.",
+  "checkAndActivate": "Проверить и активировать",
+  "activateTask": "Активировать задание",
+  "taskActivated": "Задание активировано. Пациент уведомлён.",
+  "failedToActivate": "Не удалось активировать задание",
+  "timesPerDayRange": "Введите целое число от 1 до 15",
+  "durationDaysRange": "Введите целое число дней от 1 до 365"
 }

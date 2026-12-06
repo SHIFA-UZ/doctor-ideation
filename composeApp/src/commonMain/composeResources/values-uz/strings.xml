@@ -32,6 +32,7 @@
     <string name="accountDisabledBanner">Bu hisob o'chirilgan. Klinika administratoriga murojaat qiling.</string>
     <string name="accountInformation">Hisob ma'lumotlari</string>
     <string name="accountPending">Hisobingiz tasdiq kutyapti.</string>
+    <string name="activateTask">Topshiriqni faollashtirish</string>
     <string name="active">Faol</string>
     <string name="activeDoctors">Faol shifokorlar</string>
     <string name="activePatient">Faol bemor</string>
@@ -445,6 +446,7 @@
     <string name="chatStatusSent">Yuborildi</string>
     <string name="chatUnreadEmptyHint">Barcha suhbatlarni ko'rish uchun filtrni o'zgartiring.</string>
     <string name="chatVoicePlayFailed">Ovozli xabarni ijro etib bo'lmadi</string>
+    <string name="checkAndActivate">Tekshirish va faollashtirish</string>
     <string name="checkInCompleted">Bajarildi</string>
     <string name="checkInDetails">Tekshiruv tafsilotlari</string>
     <string name="checkIns">Tekshiruvlar</string>
@@ -1205,6 +1207,7 @@
     <string name="durationChanged">Davomiylik o'zgartirildi</string>
     <string name="durationDays">Davomiylik (kunlar)</string>
     <string name="durationDaysInvalid">Kunlar sonini kiriting (kamida 1)</string>
+    <string name="durationDaysRange">1 dan 365 gacha kunlar sonini kiriting</string>
     <string name="durationHours">%1$s soat</string>
     <string name="durationHoursMinutes">%1$s soat %2$s daq</string>
     <string name="durationLabelShort">Davomiyligi</string>
@@ -1322,11 +1325,14 @@
     <string name="extendedProfile">Kengaytirilgan profil</string>
     <string name="extendedProfileSaved">Kengaytirilgan profil saqlandi</string>
     <string name="extendedProfileSubtitle">Biografiya, Xizmatlar, Sertifikatlar, Ijtimoiy tarmoqlar</string>
+    <string name="factTypeAllergy">Allergiya</string>
+    <string name="factTypeCurrentMedication">Doimiy dori</string>
     <string name="factTypeDiagnosis">Tashxis</string>
     <string name="factTypeMedication">Dori</string>
     <string name="factTypeSymptom">Simptom</string>
     <string name="factTypeTherapy">Davolash</string>
     <string name="factsAlreadyDocumented">Bu tashrif faktlari allaqachon bemor vaqt chizig‘ida.</string>
+    <string name="failedToActivate">Topshiriqni faollashtirib bo'lmadi</string>
     <string name="failedToAssign">Tayinlashda xatolik</string>
     <string name="failedToCancel">Bekor qilishda xatolik</string>
     <string name="failedToChangePassword">Parolni o'zgartirib bo'lmadi</string>
@@ -2609,11 +2615,13 @@
     <string name="tapSlotOrManageHint">Avval yuqoridagi jadvaldan band yoki bo'sh slotni tanlang — keyin shu yerda amalni yakunlang.</string>
     <string name="tapToAddFindings">Topilmalarni qo'shish uchun bosing</string>
     <string name="tapToSearch">Qidirish va tanlash uchun bosing</string>
+    <string name="taskActivated">Topshiriq faollashtirildi. Bemorga xabar yuborildi.</string>
     <string name="taskCancelled">Vazifa muvaffaqiyatli bekor qilindi</string>
     <string name="taskCompleted">Bajarildi</string>
     <string name="taskCreated">Vazifa muvaffaqiyatli yaratildi</string>
     <string name="taskDescription">Bemorga ko'rsatiladigan vazifa tavsifi</string>
     <string name="taskDetails">Vazifa tafsilotlari</string>
+    <string name="taskDraftHint">Shifa AI bu topshiriqni qabuldagi suhbat asosida tayyorladi. Tekshiring, so'ng faollashtiring. Bemorga shundan keyingina xabar beriladi.</string>
     <string name="taskName">Vazifa nomi</string>
     <string name="taskNotFound">Vazifa topilmadi</string>
     <string name="taskOther">Boshqa</string>
@@ -2639,6 +2647,7 @@
     <string name="timePeriod">Vaqt oralig'i</string>
     <string name="timeYesterday">Kecha %1$s</string>
     <string name="timesPerDay">Kuniga necha marta</string>
+    <string name="timesPerDayRange">1 dan 15 gacha butun son kiriting</string>
     <string name="timezoneDetectionFailed">Vaqt zonangizni aniqlab bo'lmadi. Iltimos, uni tanlang.</string>
     <string name="timezoneScheduleHint">Jadvalingiz va qabullar shu vaqt zonasida ko'rsatiladi.</string>
     <string name="toDate">Tugash sanasi</string>
