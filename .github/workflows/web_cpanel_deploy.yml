@@ -53,14 +53,14 @@ jobs:
             *) echo "::error::The production site only takes commits that are on main; $GITHUB_REF_NAME ($GITHUB_SHA) is not."; exit 1 ;;
           esac
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # The wasm link needs about 6 GB (CLAUDE.md "Web build"); the runner has 16 GB.
       - name: Build the web bundle

@@ -34,7 +34,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Runs first, before the ~25 minute build, so a malformed key fails in
       # seconds instead of at the upload step.
@@ -103,16 +103,16 @@ jobs:
 
       # Xcode's "Compile Kotlin Framework" build phase runs Gradle.
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: '17'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Cache Kotlin/Native toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.konan
           # The toolchain is per processor: runner.arch keeps the Intel copy apart from Apple silicon's (a cache key
@@ -122,7 +122,7 @@ jobs:
 
       # The Swift packages Fastlane clones (gym's cloned_source_packages_path), per Package.resolved.
       - name: Cache Swift packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: iosApp/build/SourcePackages
           key: spm-${{ runner.os }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
@@ -147,7 +147,7 @@ jobs:
         run: echo "POSTHOG_API_KEY_PROD = $POSTHOG_API_KEY_PROD" > iosApp/Configuration/Secrets.xcconfig
 
       - name: Setup Ruby & cache gems (Fastlane)
-        uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1.347.0
         with:
           ruby-version: '3.2'
           working-directory: iosApp
@@ -226,7 +226,7 @@ jobs:
       # Also when the time cap cancels the run: the log shows how far the build got.
       - name: Upload build logs (on failure)
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: doctor-ios-logs-${{ steps.version.outputs.build_number }}
           path: |
