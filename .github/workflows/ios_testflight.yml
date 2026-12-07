@@ -1,6 +1,9 @@
-name: Deploy Doctor App to TestFlight
+name: Deploy Doctor iOS (TestFlight)
+run-name: Doctor iOS → TestFlight (${{ github.ref_name }})
 
-# Tests run on pull requests (ci.yml), not here.
+# Run by hand from the Actions tab. Tests run on pull requests (ci.yml), not here. TestFlight is the testing track;
+# the App Store release is submitted from that build in App Store Connect.
+# Do not rename this file: the build number counts this workflow's runs, and a renamed file starts again at 1.
 on:
   workflow_dispatch:
 
@@ -8,9 +11,10 @@ on:
 permissions:
   contents: read
 
+# One upload at a time, never cancelled half-way: each run takes the next build number.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: testflight-deploy
+  cancel-in-progress: false
 
 env:
   # build number = offset + github.run_number. The Flutter app used 1 + run_number (last upload: run 5 =
@@ -29,12 +33,8 @@ jobs:
     timeout-minutes: 120
 
     steps:
-      #########################
-      # PHASE 1: CHECKOUT & SETUP
-      #########################
-
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Runs first, before the ~25 minute build, so a malformed key fails in
       # seconds instead of at the upload step.
@@ -103,16 +103,16 @@ jobs:
 
       # Xcode's "Compile Kotlin Framework" build phase runs Gradle.
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: '17'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Cache Kotlin/Native toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.konan
           # The toolchain is per processor: runner.arch keeps the Intel copy apart from Apple silicon's (a cache key
@@ -122,15 +122,11 @@ jobs:
 
       # The Swift packages Fastlane clones (gym's cloned_source_packages_path), per Package.resolved.
       - name: Cache Swift packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: iosApp/build/SourcePackages
           key: spm-${{ runner.os }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-
-
-      #########################
-      # PHASE 2: FIREBASE CONFIGURATION
-      #########################
 
       - name: Decode Firebase iOS config
         env:
@@ -150,31 +146,19 @@ jobs:
           POSTHOG_API_KEY_PROD: ${{ secrets.POSTHOG_API_KEY_PROD }}
         run: echo "POSTHOG_API_KEY_PROD = $POSTHOG_API_KEY_PROD" > iosApp/Configuration/Secrets.xcconfig
 
-      #########################
-      # PHASE 3: FASTLANE
-      #########################
-
       - name: Setup Ruby & cache gems (Fastlane)
-        uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1.347.0
         with:
           ruby-version: '3.2'
           working-directory: iosApp
           bundler-cache: true
 
-      #########################
-      # PHASE 4: VERSIONING
-      #########################
-
       - name: Calculate version
         id: version
         run: |
-          BUILD_NUMBER=$(( BUILD_NUMBER_OFFSET + ${{ github.run_number }} ))
-          echo "build_number=$BUILD_NUMBER" >> $GITHUB_OUTPUT
+          BUILD_NUMBER=$(( BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER ))
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
           echo "Build: $BUILD_NUMBER"
-
-      #########################
-      # PHASE 5: CODE SIGNING SETUP
-      #########################
 
       - name: Import iOS Distribution Certificate
         env:
@@ -217,10 +201,6 @@ jobs:
 
           rm -rf "$CERT_DIR"
 
-      #########################
-      # PHASE 6: FASTLANE - BUILD, SIGN, ARCHIVE & UPLOAD
-      #########################
-
       # The Kotlin framework is built once, by Xcode's "Compile Kotlin Framework" phase during the archive. (A separate
       # Gradle step before it was built again inside Xcode on CI, doubling an hour-long build.) That Gradle reads this
       # file, which overrides the project's gradle.properties: the release link needs more than 5 GB of heap; 10 GB
@@ -243,14 +223,10 @@ jobs:
           FASTLANE_XCODEBUILD_SETTINGS_RETRIES: '1'
         run: bundle exec fastlane beta
 
-      #########################
-      # PHASE 7: ARTIFACTS & CLEANUP
-      #########################
-
       # Also when the time cap cancels the run: the log shows how far the build got.
       - name: Upload build logs (on failure)
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: doctor-ios-logs-${{ steps.version.outputs.build_number }}
           path: |
@@ -263,33 +239,12 @@ jobs:
         if: always()
         run: rm -rf ~/private_keys
 
-      #########################
-      # PHASE 8: SUMMARY
-      #########################
-
-      - name: Deployment Summary
-        if: success()
+      - name: Summary
         env:
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          echo "============================================="
-          echo "  iOS TestFlight Deployment Successful"
-          echo "============================================="
-          echo "  Bundle ID: uz.shifa.doc"
-          echo "  Build: ${{ steps.version.outputs.build_number }}"
-          echo "  Branch: $BRANCH"
-          echo "  Commit: ${{ github.sha }}"
-          echo "  Apple processing: ~10-20 minutes"
-          echo "============================================="
+          BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
+        run: echo "uz.shifa.doc build $BUILD_NUMBER → TestFlight, from \`$GITHUB_REF_NAME\` ($GITHUB_SHA). Apple processes it for 10–20 minutes." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Failure Summary
+      - name: Failure hints
         if: failure()
         run: |
-          echo "============================================="
-          echo "  iOS TestFlight Deployment FAILED"
-          echo "============================================="
-          echo "  Common issues:"
-          echo "    - Missing or invalid secrets"
-          echo "    - Code signing problems"
-          echo "    - Build number already used (raise BUILD_NUMBER_OFFSET)"
-          echo "============================================="
+          echo "Common issues: missing or invalid secrets, code signing, build number already used (raise BUILD_NUMBER_OFFSET)."

@@ -50,7 +50,10 @@ secrets. Debug builds have a debug menu (Profile → Debug) with demo data and t
 ## CI/CD
 
 - `.github/workflows/ci.yml`: ktlint, unit tests and screenshots on pull requests.
-- `google_play_deploy.yml`: signed bundle to Google Play (`workflow_dispatch`, track input).
+- `google_play_deploy.yml`: signed bundle to Google Play (`workflow_dispatch`; track input: internal by default,
+  `alpha` = closed testing, `beta` = open testing, production only takes commits that are on `main`).
+- `web_cpanel_deploy.yml`: the web bundle to cPanel (`workflow_dispatch`; site input: development by default,
+  production only takes commits that are on `main`).
 - `ios_testflight.yml`: Kotlin framework, then fastlane `beta` to TestFlight (`workflow_dispatch`).
 - Version name: `MARKETING_VERSION` in `iosApp/Configuration/Config.xcconfig`.
 

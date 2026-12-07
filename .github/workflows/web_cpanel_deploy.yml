@@ -1,4 +1,5 @@
-name: Deploy Doctor Web to cPanel
+name: Deploy Doctor Web (cPanel)
+run-name: Doctor Web → ${{ inputs.site }} (${{ github.ref_name }})
 
 # WEB-09: the web app (Kotlin/Wasm) built and copied over FTPS (FTP with TLS) to the chosen site's folder on cPanel. Run
 # by hand from the Actions tab; tests run on pull requests (ci.yml), not here. Replaces the Flutter app's Firebase Hosting
@@ -19,10 +20,10 @@ on:
   workflow_dispatch:
     inputs:
       site:
-        description: Which site
+        description: 'Site: development = doctor-dev.shifa.uz, production = doctor.shifa.uz'
         type: choice
-        options: [production, development]
-        default: production
+        options: [development, production]
+        default: development
 
 # One deploy at a time per site, from any branch: they all write to the same folder.
 # The jobs only read the repository; nothing here needs to write to it.
@@ -35,19 +36,31 @@ concurrency:
 
 jobs:
   deploy:
-    name: Build & deploy Shifa Doctor web
+    name: Build & deploy Doctor Web to ${{ inputs.site }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v4
+      # main itself, or an older commit of main (a rollback: run this on a tag or a branch made at that commit).
+      - name: Production gets only commits that are on main
+        if: inputs.site == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          STATUS=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          case "$STATUS" in
+            identical | behind) ;;
+            *) echo "::error::The production site only takes commits that are on main; $GITHUB_REF_NAME ($GITHUB_SHA) is not."; exit 1 ;;
+          esac
 
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # The wasm link needs about 6 GB (CLAUDE.md "Web build"); the runner has 16 GB.
       - name: Build the web bundle
@@ -123,3 +136,8 @@ jobs:
           lftp --env-password -u "$FTP_USER" \
             -e "$FTPS; mirror --reverse --delete --no-perms --parallel=4 --exclude '^\.well-known/' composeApp/build/dist/wasmJs/productionExecutable/ $DIR/; bye" \
             "$FTP_HOST"
+
+      - name: Summary
+        env:
+          SITE: ${{ inputs.site }}
+        run: echo "Doctor web → **$SITE** site, from \`$GITHUB_REF_NAME\` ($GITHUB_SHA)." >> "$GITHUB_STEP_SUMMARY"
