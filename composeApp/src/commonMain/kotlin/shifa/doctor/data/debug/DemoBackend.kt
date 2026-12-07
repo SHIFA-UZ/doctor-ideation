@@ -512,6 +512,9 @@ class DemoBackend(
             }
             get && path.matches(Regex("patients/\\d+/appointments")) -> ok(JsonArray(emptyList()))
             get && path.matches(Regex("patients/\\d+/twin")) -> ok(DemoTwin.twin(path.split('/')[1].toLong()))
+            // TWIN-02: a fixed briefing for any scope that has a confirmed demo fact, 400 otherwise (as the backend).
+            request.method == HttpMethod.Post && path.matches(Regex("ai/twin-briefing/\\d+")) ->
+                DemoTwin.briefing(body)?.let { ok(it) } ?: fail(HttpStatusCode.BadRequest, "VALIDATION")
             get && path.matches(Regex("clinics/\\d+/patients/\\d+/appointments")) -> ok(JsonArray(emptyList()))
             // Documents (DOCS-01): a shared blood test anyone can open, and the patient's own ECG, locked (404 to download).
             get && path.matches(Regex("patients/\\d+/documents")) ->

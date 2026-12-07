@@ -205,6 +205,9 @@ object ApiConfig {
         // TWIN-01: the patient twin (doctors only).
         fun patientTwin(patientId: Long) = "patients/$patientId/twin"
 
+        // TWIN-02: a briefing written from the twin's confirmed facts.
+        fun twinBriefing(patientId: Long) = "ai/twin-briefing/$patientId"
+
         const val SUBSCRIPTION_PLANS = "doctor/subscription/plans"
         const val SUBSCRIPTION_ME = "doctor/subscription/me"
         const val SUBSCRIPTION_CHECKOUT = "doctor/subscription/checkout"

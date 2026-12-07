@@ -168,6 +168,7 @@ import shifa.doctor.ui.profile.SettingsScreen
 import shifa.doctor.ui.register.label
 import shifa.doctor.ui.schedule.LocationsScreen
 import shifa.doctor.ui.schedule.ScheduleScreen
+import shifa.doctor.ui.sevara.AgentsSection
 import shifa.doctor.ui.sevara.LocalSevaraRecorder
 import shifa.doctor.ui.tasks.CreateTaskScreen
 import shifa.doctor.ui.tasks.TaskDetailScreen
@@ -182,6 +183,7 @@ import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.visit.VisitScreen
+import shifa.doctor.ui.visitrecord.VisitRecordScreen
 import shifa.doctor.ui.widgets.EmptyState
 import shifa.doctor.ui.widgets.LocalRootReselect
 import shifa.doctor.ui.widgets.LocalWideLayout
@@ -411,6 +413,16 @@ fun MainScreenContent(
                 actions.openCalendar()
             },
             onOpen = actions.push,
+            // AGENTS-01: the agents above the chat (doctors only): Sevara, what waits for a check, later agents.
+            agents = {
+                if (!state.staff) {
+                    AgentsSection(
+                        onOpenCheck = {
+                            actions.push(ShellRoute.VisitRecord(it, currentInstant().toEpochMilliseconds()))
+                        },
+                    )
+                }
+            },
         )
     },
     // A route's screen; shell previews pass a stand-in (the tabs' screens read repositories and the clock).
@@ -635,6 +647,9 @@ private fun RouteContent(
                             actions.push(
                                 ShellRoute.Visit(it, VisitKind.InPerson, currentInstant().toEpochMilliseconds()),
                             )
+                        },
+                        openCheck = {
+                            actions.push(ShellRoute.VisitRecord(it, currentInstant().toEpochMilliseconds()))
                         },
                     ),
                 )
@@ -875,6 +890,11 @@ private fun RouteContent(
                 onStart = {
                     actions.push(ShellRoute.Visit(it.appointmentId, it.kind, currentInstant().toEpochMilliseconds()))
                 },
+                // VISIT-REC-01: the finished visit's notes, facts and transcript (the doctor's own visits only).
+                onOpenRecord =
+                    { id: Long ->
+                        actions.push(ShellRoute.VisitRecord(id, currentInstant().toEpochMilliseconds()))
+                    }.takeIf { !staff },
                 onOpenDocument = {
                         patientId,
                         d,
@@ -904,6 +924,15 @@ private fun RouteContent(
                 },
                 video = route.kind == shifa.doctor.data.model.VisitKind.Video,
             )
+        is ShellRoute.VisitRecord ->
+            VisitRecordScreen(
+                route.appointmentId,
+                onBack = actions.back,
+                // CHECK-01: a visit that is still open is edited and ended in its own screen.
+                onOpenVisit = {
+                    actions.push(ShellRoute.Visit(it, VisitKind.InPerson, currentInstant().toEpochMilliseconds()))
+                },
+            )
         ShellRoute.Locations -> LocationsScreen(onClose = actions.back)
         is ShellRoute.Search ->
             PatientSearchScreen(
@@ -925,6 +954,9 @@ private fun RouteContent(
                 },
                 onOpenDocument = { d, title ->
                     actions.push(ShellRoute.Document(route.id, d.id, title, route.clinicId))
+                },
+                onOpenVisitRecord = { visit ->
+                    actions.push(ShellRoute.VisitRecord(visit, currentInstant().toEpochMilliseconds()))
                 },
                 onOpenForm = { formId ->
                     actions.push(

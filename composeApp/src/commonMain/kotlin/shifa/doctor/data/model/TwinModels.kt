@@ -3,9 +3,10 @@ package shifa.doctor.data.model
 import kotlinx.serialization.Serializable
 
 /**
- * `GET patients/{id}/twin` (TWIN-01): the patient as one model. What is always relevant, the status of every body
- * region, and one history of confirmed facts (from every doctor), the viewer's own facts still to confirm, the
- * documents he may open and booked visits. Instants are ISO-8601 in UTC.
+ * `GET patients/{id}/twin` (TWIN-01): the patient as one model. What is always relevant, the status of every place
+ * in the body (TWIN-03: the groups of the figure's five views), and one history of confirmed facts (from every
+ * doctor), the viewer's own facts still to confirm, the documents he may open and booked visits. Instants are
+ * ISO-8601 in UTC.
  */
 @Serializable
 data class PatientTwin(
@@ -36,6 +37,8 @@ data class TwinEntry(
     val doctorName: String? = null,
     val appointmentId: Long? = null,
     val documentId: Long? = null,
+    // TWIN-03: LEFT, RIGHT or BOTH, when the fact names a side of the body.
+    val side: String? = null,
 ) {
     val isFact: Boolean get() = kind == FACT
     val isDraft: Boolean get() = kind == DRAFT_FACT
@@ -47,6 +50,9 @@ data class TwinEntry(
         const val DRAFT_FACT = "DRAFT_FACT"
         const val DOCUMENT = "DOCUMENT"
         const val PLANNED_VISIT = "PLANNED_VISIT"
+        const val LEFT = "LEFT"
+        const val RIGHT = "RIGHT"
+        const val BOTH = "BOTH"
     }
 }
 
@@ -72,3 +78,21 @@ data class TwinRegion(
         const val VISIT_PLANNED = "VISIT_PLANNED"
     }
 }
+
+/** `POST ai/twin-briefing/{patientId}` (TWIN-02): what to brief on (nothing: the whole patient) and the language. */
+@Serializable
+data class TwinBriefingRequest(
+    val region: String? = null,
+    // FDI number.
+    val tooth: Int? = null,
+    val language: String,
+)
+
+/** A few sentences written from the twin's confirmed facts; [factCount] says from how many. */
+@Serializable
+data class TwinBriefing(
+    val briefing: String = "",
+    val factCount: Int = 0,
+    val region: String? = null,
+    val tooth: Int? = null,
+)

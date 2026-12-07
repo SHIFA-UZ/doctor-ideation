@@ -148,6 +148,8 @@ fun IntelligenceScreen(
     onOpenCalendar: (LocalDate?) -> Unit = {},
     // A visit or a document opened from a card (INTEL-07/08), over Intelligence: Back returns to the thread.
     onOpen: (ShellRoute) -> Unit = {},
+    // AGENTS-01: the agents, first on the welcome (above the greeting and the starters); nothing in a conversation.
+    agents: @Composable () -> Unit = {},
     viewModel: IntelligenceViewModel = viewModel { IntelligenceViewModel() },
     thread: ThreadViewModel = viewModel { ThreadViewModel() },
 ) {
@@ -298,6 +300,7 @@ fun IntelligenceScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = ShifaSpacing.Inset.Md, vertical = ShifaSize.S16),
                 ) {
+                    agents()
                     WelcomeBody(doctorName, s.store.sessions, s.active?.id, currentInstant(), thread::send, {
                         thread.stop()
                         viewModel.select(it)

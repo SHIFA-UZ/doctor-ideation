@@ -126,6 +126,7 @@ import shifa.doctor.generated.resources.videoStartHint
 import shifa.doctor.generated.resources.visitBriefingPending
 import shifa.doctor.generated.resources.visitBriefingRowFailed
 import shifa.doctor.generated.resources.visitBriefingTitle
+import shifa.doctor.generated.resources.visitRecordOpen
 import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.emailcode.codeBanner
 import shifa.doctor.ui.navigation.Notice
@@ -543,6 +544,8 @@ fun AppointmentPanelScreen(
     scope: CalendarScope? = null,
     // The patient's record (Back returns here).
     onOpenPatient: ((Long) -> Unit)? = null,
+    // VISIT-REC-01: a finished visit's notes, facts and transcript; null hides the button (clinic staff).
+    onOpenRecord: ((Long) -> Unit)? = null,
     viewModel: AppointmentPanelViewModel =
         viewModel(key = "appointment-${appointment.appointmentId}-$opened") {
             AppointmentPanelViewModel(
@@ -579,6 +582,8 @@ fun AppointmentPanelScreen(
             noShow = viewModel::noShow,
             durations = { viewModel.durations },
             patient = onOpenPatient,
+            // The doctor's own visit only: a colleague's notes and transcript are theirs.
+            record = onOpenRecord?.takeIf { scope == null }?.let { open -> { open(appointment.appointmentId) } },
         ),
     )
     state.summary?.let { d ->
@@ -620,6 +625,8 @@ class PanelActions(
     val durations: () -> List<Int> = { emptyList() },
     // The patient's record (the name is a link when set and the patient is known).
     val patient: ((Long) -> Unit)? = null,
+    // VISIT-REC-01: "Notes and transcript" under a finished visit's Open summary.
+    val record: (() -> Unit)? = null,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -818,6 +825,9 @@ private fun ActionBox(
             enabled = cta.enabled,
             loading = state.busy && cta.kind == CtaKind.OpenSummary,
         )
+        if (cta.kind == CtaKind.OpenSummary) {
+            actions.record?.let { ShifaSecondaryButton(tr(Res.string.visitRecordOpen), it, Modifier.fillMaxWidth()) }
+        }
         cta.hint?.let { hint ->
             Text(
                 tr(

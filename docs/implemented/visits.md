@@ -808,3 +808,45 @@ Gemini, and keeps the AI note out of the patient's document and summary.
 - Tests: `VisitNotesTest` (fill, never over typed text, saved, once per note, not when completed, section parsing),
   `ScribeFillStorageTest`, `VisitViewModelTest` (the follow after an upload, End stops it), `ConsultationModelsTest`
   (the transcript kept apart).
+
+## VISIT-REC-01 · The visit record
+
+Built 2026-12-07 (D-27, the user's call after the first test of Sevara on development). Not in `docs/design`.
+
+- **Why:** the recording's transcript showed only inside the open visit ("From Shifa AI", "Show transcript"); once the
+  visit was ended no screen showed it, and the finished visit's notes and facts could not be read together either.
+- **The page** (`VisitRecordScreen`, route `ShellRoute.VisitRecord`, read-only): the visit's line (patient, day and
+  time in practice time, place, status), "Notes" (what the doctor wrote or accepted), "Sevara's note" (the AI note
+  without its transcript), "Facts" (confirmed ones and the ones still to confirm, each with its quote; the ones Sevara
+  dropped herself are left out) and "Transcript" (the full text, open).
+- **Reads:** `GET /appointments/{id}`, `GET /appointments/{id}/consultation-notes`, `GET /ai/visit-facts/appointment/{id}`,
+  together. The notes decide: without them the page shows the error with Retry; the visit's line and the facts are
+  left out when they can't be read (the facts need the AI notes plan). A failed re-read keeps what shows.
+- **Where it opens:** a finished appointment's details ("Notes and transcript" under Open summary; not for a
+  colleague's appointment), the finished visits in the patient's appointment history (the doctor's own record of the
+  patient; the row gets a chevron), and the twin's entries of the doctor's own visits ("Notes and transcript").
+- **Whose:** the doctor's own visits only. Another doctor's visit shows in the twin as the fact and its quote; its
+  notes and transcript are theirs (confirmed by the user, 2026-12-07). Clinic staff get none of the three entries.
+- **Not built:** screenshot tests and previews; a route address on the web (a reload returns to the tab's root);
+  copying or exporting the transcript.
+- **Tests:** `VisitRecordViewModelTest`: the sections of a finished visit; notes without the facts and the visit's
+  line; a failed first read and a failed re-read; which twin entries open a record.
+
+## SEVARA-02 · Checking a visit on the visit record
+
+Built 2026-12-07 (D-29). After board 3 of the Sevara design canvas, reduced to what the backend has.
+
+- **Why:** a "To check" row opened the visit; a completed visit hides its facts panel (`VisitScreen` shows it only
+  while the visit can be edited), so the facts of a finished visit could not be confirmed anywhere.
+- **Check mode:** when the visit has facts in `DRAFT`, the page shows the card "To confirm" above the rest: each
+  proposed fact with its quote and a way to take it out (it then shows "Rejected"), and one button, "Confirm the facts" (or "Reject all" when
+  every one is taken out). One call, `POST /ai/visit-facts/commit` with the kept and the rejected ids (the backend
+  rejects every draft that is not named as accepted, so both lists are always sent), then the facts are read again.
+  A failure shows in a banner with the request id and keeps the choices.
+- **Opens from:** the To-check rows of the Sevara card on Home and of "Your agents" in Shifa Intelligence
+  (`openCheck`). "Open the visit" on the page leads to the visit screen while the visit is not finished (notes are
+  edited there).
+- **Not built:** editing a fact's text, editing the notes on this page, tasks and the next appointment as proposals,
+  "Confirm everything and file the visit" ending the visit as well.
+- **Tests:** `VisitRecordViewModelTest`: confirming sends the kept and the rejected ids and re-reads the facts; a
+  failed confirmation keeps the choices and says so.

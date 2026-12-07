@@ -17,7 +17,10 @@ import org.junit.Test
 import shifa.doctor.data.api.apiJson
 import shifa.doctor.data.api.createHttpClient
 import shifa.doctor.data.model.PatientTwin
+import shifa.doctor.data.storage.AppLanguage
 import shifa.doctor.data.twin.TwinRepository
+import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.twinBriefingFailed
 import shifa.doctor.stopAll
 import shifa.doctor.ui.patients.RecordTab
 import shifa.doctor.ui.patients.recordTabs
@@ -25,6 +28,11 @@ import shifa.doctor.utils.PracticeClock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PatientTwinViewModelTest {
+    private companion object {
+        // A label's height as a part of the stage's (ShifaDimens.TwinLabelHeight / TwinStageHeight).
+        const val MIN_LABEL_STEP = 0.055f
+    }
+
     private val created = mutableListOf<androidx.lifecycle.ViewModel>()
 
     // Each twin request takes the next answer.
@@ -42,7 +50,8 @@ class PatientTwinViewModelTest {
             },
         )
 
-    private fun classToTest() = PatientTwinViewModel(11, TwinRepository { client }).also { created += it }
+    private fun classToTest() =
+        PatientTwinViewModel(11, TwinRepository { client }, { AppLanguage.English }).also { created += it }
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -80,6 +89,11 @@ class PatientTwinViewModelTest {
         val state = classToTest.state.value
         assertThat(asked).containsExactly("patients/11/twin")
         assertThat(state.region).isEqualTo("TEETH_MOUTH")
+        // TWIN-03: it opens in the view that shows the teeth, and each view counts its own facts.
+        assertThat(state.layer).isEqualTo(TwinLayer.Skeleton)
+        assertThat(state.count(TwinLayer.Skeleton)).isEqualTo(1)
+        assertThat(state.count(TwinLayer.Organs)).isEqualTo(2)
+        assertThat(state.count(TwinLayer.Skin)).isEqualTo(0)
         assertThat(state.statusOf("HEART_CIRCULATION")).isEqualTo("INFO")
         assertThat(state.statusOf("SKIN")).isEqualTo("NONE")
         assertThat(state.error).isNull()
@@ -127,14 +141,105 @@ class PatientTwinViewModelTest {
         classToTest.load()
         settle { classToTest.state.value.twin != null }
 
-        classToTest.select("LIVER")
         classToTest.show(TwinLayer.Vessels)
+        classToTest.select("AORTA")
         classToTest.load()
         settle { asked.size == 2 && answers.isEmpty() }
         Thread.sleep(50)
 
-        assertThat(classToTest.state.value.region).isEqualTo("LIVER")
+        assertThat(classToTest.state.value.region).isEqualTo("AORTA")
         assertThat(classToTest.state.value.layer).isEqualTo(TwinLayer.Vessels)
+    }
+
+    @Test
+    fun `each view offers its own groups and opens on what it holds`() {
+        answers += HttpStatusCode.OK to
+            twin(
+                region("GENERAL", "INFO"),
+                region("TEETH_MOUTH", "ATTENTION"),
+                region("THIGH_KNEE_SHIN", "INFO"),
+                region("MUSCLES_UPPER_ARM", "INFO"),
+            )
+        val classToTest = classToTest()
+        classToTest.load()
+        settle { classToTest.state.value.twin != null }
+
+        // The teeth are a group of the skeleton view, with the bones.
+        assertThat(classToTest.state.value.layer).isEqualTo(TwinLayer.Skeleton)
+        assertThat(classToTest.state.value.groups.map { it.key })
+            .containsAtLeast("GENERAL", "TEETH_MOUTH", "SPINE", "THIGH_KNEE_SHIN")
+        assertThat(classToTest.state.value.groups.map { it.key }).doesNotContain("MUSCLES_UPPER_ARM")
+
+        // Another view opens on its own group that holds something.
+        classToTest.show(TwinLayer.Muscles)
+        assertThat(classToTest.state.value.region).isEqualTo("MUSCLES_UPPER_ARM")
+        assertThat(classToTest.state.value.groups.map { it.key }).contains("MUSCLES_THIGH")
+
+        // A view with nothing on file opens on no group; General stays chosen across views.
+        classToTest.show(TwinLayer.Skin)
+        assertThat(classToTest.state.value.region).isNull()
+        classToTest.select("GENERAL")
+        classToTest.show(TwinLayer.Organs)
+        assertThat(classToTest.state.value.region).isEqualTo("GENERAL")
+
+        // Choosing a place of another view brings its view.
+        classToTest.select("TEETH_MOUTH")
+        assertThat(classToTest.state.value.layer).isEqualTo(TwinLayer.Skeleton)
+    }
+
+    @Test
+    fun `every backend place is a group of one view and the pictured ones have their label`() {
+        assertThat(BodyRegion.entries.map { it.key }).containsNoDuplicates()
+        assertThat(BodyRegion.entries.filter { it.view == null }).containsExactly(BodyRegion.General)
+        assertThat(TwinLayer.entries.map { BodyRegion.onFigure(it).size }).containsExactly(7, 9, 10, 7, 4).inOrder()
+        assertThat(BodyRegion.entries.filter { (it.picture == null) != (it.spot == null) }).isEmpty()
+        // No two labels of a view's side overlap: their centres are at least a label's height apart on the stage.
+        TwinLayer.entries.forEach { layer ->
+            BodyRegion.onFigure(layer).mapNotNull { it.spot }.groupBy { it.left }.values.forEach { side ->
+                val ys = side.map { it.chipY }.sorted()
+                assertThat(ys.zipWithNext { a, b -> b - a }.all { it >= MIN_LABEL_STEP }).isTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `a briefing is written for the chosen tooth, and one that fails says so`() {
+        answers += HttpStatusCode.OK to
+            """{"patientId":11,"regions":[],"entries":[
+              {"key":"fact-1","kind":"FACT","region":"TEETH_MOUTH","tooth":46,"at":"2026-12-07T05:00:00Z"},
+              {"key":"fact-2","kind":"FACT","region":"TEETH_MOUTH","tooth":36,"at":"2026-12-07T05:00:00Z"},
+              {"key":"fact-3","kind":"DRAFT_FACT","region":"LUNGS","at":"2026-12-07T05:00:00Z"}]}"""
+        answers += HttpStatusCode.OK to
+            """{"briefing":"Tooth 46 was filled.","factCount":1,"region":"TEETH_MOUTH","tooth":46}"""
+        answers += failure
+        val classToTest = classToTest()
+        classToTest.load()
+        settle { classToTest.state.value.twin != null }
+
+        classToTest.select("TEETH_MOUTH")
+        classToTest.tooth(46)
+        assertThat(classToTest.state.value.teeth).containsExactly(36, 46).inOrder()
+        assertThat(classToTest.state.value.chosen.map { it.key }).containsExactly("fact-1")
+        assertThat(classToTest.state.value.briefable("TEETH_MOUTH", 46)).isTrue()
+        // A fact still to confirm is not briefed on.
+        assertThat(classToTest.state.value.briefable("LUNGS")).isFalse()
+
+        classToTest.brief("TEETH_MOUTH", 46)
+        settle { classToTest.state.value.briefing?.text != null }
+        assertThat(asked.last()).isEqualTo("ai/twin-briefing/11")
+        assertThat(classToTest.state.value.briefing?.text).isEqualTo("Tooth 46 was filled.")
+        assertThat(classToTest.state.value.briefing?.factCount).isEqualTo(1)
+
+        classToTest.brief(null)
+        settle { classToTest.state.value.briefing?.error != null }
+        assertThat(classToTest.state.value.briefing?.error?.text).isEqualTo(Res.string.twinBriefingFailed)
+        assertThat(classToTest.state.value.briefing?.tooth).isNull()
+
+        classToTest.closeBriefing()
+        assertThat(classToTest.state.value.briefing).isNull()
+        // Another region drops the chosen tooth.
+        classToTest.select("LUNGS")
+        assertThat(classToTest.state.value.tooth).isNull()
     }
 
     @Test
@@ -142,11 +247,13 @@ class PatientTwinViewModelTest {
         val status = mapOf("TEETH_MOUTH" to "ATTENTION", "LUNGS" to "INFO")
         val statusOf = { region: String -> status[region] ?: "NONE" }
 
-        assertThat(neededPictures(statusOf, "LIVER", TwinLayer.Skeleton))
-            .containsExactly(TWIN_BASE, TWIN_FAINT, "twin_teeth_red", "twin_lungs_teal", "twin_liver_teal")
-        // The muscle layer hides the faint organs and brings its own picture.
-        assertThat(neededPictures(statusOf, null, TwinLayer.Muscles))
-            .containsExactly(TWIN_BASE, "twin_view_muscles", "twin_teeth_red", "twin_lungs_teal")
+        assertThat(neededPictures(statusOf, "LIVER", TwinLayer.Organs))
+            .containsExactly(TWIN_BASE, TWIN_FAINT, "twin_lungs_teal", "twin_liver_teal")
+        // The skeleton view lights its own groups: the teeth that need attention and the chosen bones.
+        assertThat(neededPictures(statusOf, "SKULL", TwinLayer.Skeleton))
+            .containsExactly(TWIN_BASE, "twin_g_bone_skull", "twin_g_bone_jaw")
+        // The muscle view brings its own picture and none of the other views' groups.
+        assertThat(neededPictures(statusOf, null, TwinLayer.Muscles)).containsExactly(TWIN_BASE, "twin_view_muscles")
     }
 
     @Test
@@ -168,7 +275,7 @@ class PatientTwinViewModelTest {
         assertThat(days[0].entries.map { it.key }).containsExactly("fact-2", "fact-1")
         assertThat(days[0].planned).isFalse()
         assertThat(days[1].planned).isTrue()
-        assertThat(historyLanes(days)).containsExactly(BodyRegion.TeethMouth, BodyRegion.Lungs).inOrder()
+        assertThat(historyLanes(days)).containsExactly(BodyRegion.Lungs, BodyRegion.TeethMouth).inOrder()
     }
 
     @Test

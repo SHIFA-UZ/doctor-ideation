@@ -28,6 +28,7 @@ import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.activityHint
 import shifa.doctor.generated.resources.ic_calendar_16
 import shifa.doctor.generated.resources.ic_check_circle_16
+import shifa.doctor.generated.resources.ic_chev_r_16
 import shifa.doctor.generated.resources.ic_pin_16
 import shifa.doctor.generated.resources.ic_video_16
 import shifa.doctor.generated.resources.inClinic
@@ -57,11 +58,13 @@ import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
+import shifa.doctor.ui.widgets.PressVariant
 import shifa.doctor.ui.widgets.ShifaButtonSize
 import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaListSkeleton
 import shifa.doctor.ui.widgets.ShifaLoadError
 import shifa.doctor.ui.widgets.ShifaPrimaryButton
+import shifa.doctor.ui.widgets.pressable
 import shifa.doctor.utils.displayTime
 import shifa.doctor.utils.tr
 
@@ -148,7 +151,13 @@ internal fun LazyListScope.appointmentRows(
         if (visits.isEmpty()) {
             item { Box(gap) { Empty(tr(Res.string.noPatientAppointments)) } }
         } else {
-            items(visits, key = { "visit-${it.id}" }) { Box(gap) { VisitCard(it) } }
+            items(visits, key = { "visit-${it.id}" }) { visit ->
+                val open =
+                    actions.openVisitRecord
+                        ?.takeIf { visit.status.equals("COMPLETED", ignoreCase = true) }
+                        ?.let { record -> { record(visit.id) } }
+                Box(gap) { VisitCard(visit, open) }
+            }
         }
     }
 }
@@ -191,34 +200,42 @@ private fun Empty(text: String) =
 
 /** "4 November 2026 · 09:00–09:30", "Check-up · In Clinic" (or the place, or Video Call), the status pill. */
 @Composable
-private fun VisitCard(v: Visit) =
-    Row(
-        Modifier.fillMaxWidth().background(ShifaColors.Bg.Surface, ShifaRadius.ControlLg).padding(ShifaSize.S12),
-        horizontalArrangement = Arrangement.spacedBy(ShifaSize.S12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Tile(
-            if (v.video) Res.drawable.ic_video_16 else Res.drawable.ic_pin_16,
-            ShifaColors.Bg.Canvas,
-            ShifaColors.Text.Primary,
+private fun VisitCard(
+    v: Visit,
+    // VISIT-REC-01: a finished visit opens its record (notes, facts, transcript).
+    onOpen: (() -> Unit)? = null,
+) = Row(
+    if (onOpen != null) {
+        Modifier.fillMaxWidth().pressable(onOpen, PressVariant.Card).padding(ShifaSize.S12)
+    } else {
+        Modifier.fillMaxWidth().background(ShifaColors.Bg.Surface, ShifaRadius.ControlLg).padding(ShifaSize.S12)
+    },
+    horizontalArrangement = Arrangement.spacedBy(ShifaSize.S12),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Tile(
+        if (v.video) Res.drawable.ic_video_16 else Res.drawable.ic_pin_16,
+        ShifaColors.Bg.Canvas,
+        ShifaColors.Text.Primary,
+    )
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S2)) {
+        Text(
+            longDate(v.date) + " · " + times(v),
+            style = ShifaTextStyles.buttonCompact(),
+            color = ShifaColors.Text.Primary,
         )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S2)) {
-            Text(
-                longDate(v.date) + " · " + times(v),
-                style = ShifaTextStyles.buttonCompact(),
-                color = ShifaColors.Text.Primary,
-            )
-            val place = if (v.video) tr(Res.string.videoCall) else v.location ?: tr(Res.string.inClinic)
-            Text(
-                listOfNotNull(v.reason, place).joinToString(" · "),
-                style = ShifaTextStyles.metaSmall(),
-                color = ShifaColors.Text.Secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        status(v.status)?.let { (label, bg, ink) -> ProfileChip(label, bg, ink) }
+        val place = if (v.video) tr(Res.string.videoCall) else v.location ?: tr(Res.string.inClinic)
+        Text(
+            listOfNotNull(v.reason, place).joinToString(" · "),
+            style = ShifaTextStyles.metaSmall(),
+            color = ShifaColors.Text.Secondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
+    status(v.status)?.let { (label, bg, ink) -> ProfileChip(label, bg, ink) }
+    if (onOpen != null) Icon(painterResource(Res.drawable.ic_chev_r_16), null, tint = ShifaColors.Text.Tertiary)
+}
 
 /** One feed row: a tinted icon, what happened, the reason and time, and when (Today / Yesterday / the date). */
 @Composable

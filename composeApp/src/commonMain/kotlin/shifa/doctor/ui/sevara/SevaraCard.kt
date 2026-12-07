@@ -104,6 +104,8 @@ class SevaraActions(
     val choose: () -> Unit = {},
     val retry: () -> Unit = {},
     val openVisit: (Long) -> Unit = {},
+    // CHECK-01: a visit to check, on its record page (facts to confirm, notes, transcript).
+    val openCheck: (Long) -> Unit = {},
     val refresh: () -> Unit = {},
     val dismissBanner: () -> Unit = {},
 )
@@ -116,6 +118,8 @@ class SevaraActions(
 @Composable
 fun SevaraCard(
     onOpenVisit: (Long) -> Unit,
+    // CHECK-01: a visit to check, by its id.
+    onOpenCheck: (Long) -> Unit = onOpenVisit,
     viewModel: SevaraViewModel = viewModel { SevaraViewModel() },
 ) {
     val allowed = rememberAllowed(DoctorFeature.AiNotes)
@@ -139,6 +143,7 @@ fun SevaraCard(
             choose = { viewModel.picking(true) },
             retry = viewModel::retry,
             openVisit = onOpenVisit,
+            openCheck = onOpenCheck,
             refresh = viewModel::refresh,
             dismissBanner = viewModel::dismissBanner,
         ),
@@ -348,14 +353,14 @@ private fun ToCheck(
                     color = ShifaColors.Text.Secondary,
                 )
                 visits.orEmpty().take(TO_CHECK_ROWS).forEach { visit ->
-                    VisitRow(visit, clock) { actions.openVisit(visit.appointmentId) }
+                    VisitRow(visit, clock) { actions.openCheck(visit.appointmentId) }
                 }
             }
     }
 }
 
 @Composable
-private fun VisitRow(
+internal fun VisitRow(
     visit: VisitToCheck,
     clock: PracticeClock,
     onClick: () -> Unit,
@@ -399,4 +404,4 @@ private fun VisitRow(
     }
 }
 
-private const val TO_CHECK_ROWS = 5
+internal const val TO_CHECK_ROWS = 5

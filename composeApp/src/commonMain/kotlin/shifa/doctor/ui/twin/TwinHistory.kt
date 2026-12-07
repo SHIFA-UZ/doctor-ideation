@@ -36,9 +36,13 @@ import shifa.doctor.generated.resources.twinConfirmedBy
 import shifa.doctor.generated.resources.twinDraftSource
 import shifa.doctor.generated.resources.twinFromDocuments
 import shifa.doctor.generated.resources.twinPlanned
+import shifa.doctor.generated.resources.twinSideBoth
+import shifa.doctor.generated.resources.twinSideLeft
+import shifa.doctor.generated.resources.twinSideRight
 import shifa.doctor.generated.resources.twinToConfirmTag
 import shifa.doctor.generated.resources.twinToothNumber
 import shifa.doctor.generated.resources.twinVisitWith
+import shifa.doctor.generated.resources.visitRecordOpen
 import shifa.doctor.ui.calendar.longDate
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaDimens
@@ -46,6 +50,7 @@ import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.visit.factTypeLabel
+import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.StatusBadge
 import shifa.doctor.ui.widgets.StatusTone
 import shifa.doctor.utils.PracticeClock
@@ -85,6 +90,8 @@ internal fun TwinHistory(
     days: List<HistoryDay>,
     today: LocalDate,
     modifier: Modifier = Modifier,
+    // VISIT-REC-01: what opening an entry does, or null when it opens nothing.
+    open: (TwinEntry) -> (() -> Unit)? = { null },
 ) {
     val scroll = rememberScrollState()
     // Opens at the newest day: once the row has been measured and is wider than the screen.
@@ -105,7 +112,7 @@ internal fun TwinHistory(
                 )
                 Days(days, scroll) { day ->
                     Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
-                        day.of(region.key).forEach { HistoryEntry(it) }
+                        day.of(region.key).forEach { HistoryEntry(it, onOpen = open(it)) }
                     }
                 }
             }
@@ -131,7 +138,7 @@ private fun DayHead(
     today: LocalDate,
 ) = Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S4)) {
     Text(
-        "${longDate(day.date)} ${day.date.year}",
+        longDate(day.date),
         style = ShifaTextStyles.chipSlot(),
         color = if (day.date == today) ShifaColors.Text.BrandStrong else ShifaColors.Text.Primary,
     )
@@ -164,6 +171,8 @@ internal fun HistoryEntry(
     entry: TwinEntry,
     modifier: Modifier = Modifier,
     quote: Boolean = false,
+    // VISIT-REC-01: opens the visit this entry comes from (notes, facts, transcript); null shows no link.
+    onOpen: (() -> Unit)? = null,
 ) = Column(
     modifier
         .fillMaxWidth()
@@ -177,7 +186,15 @@ internal fun HistoryEntry(
 ) {
     StatusBadge(entryKind(entry), tone = entryTone(entry))
     val tooth = entry.tooth?.let { tr(Res.string.twinToothNumber, it) }
-    val title = listOfNotNull(entry.title.takeIf { it.isNotBlank() }, tooth).joinToString(" · ")
+    // TWIN-03: the side of the body, when the doctor named one.
+    val side =
+        when (entry.side) {
+            TwinEntry.LEFT -> tr(Res.string.twinSideLeft)
+            TwinEntry.RIGHT -> tr(Res.string.twinSideRight)
+            TwinEntry.BOTH -> tr(Res.string.twinSideBoth)
+            else -> null
+        }
+    val title = listOfNotNull(entry.title.takeIf { it.isNotBlank() }, tooth, side).joinToString(" · ")
     if (title.isNotEmpty()) Text(title, style = ShifaTextStyles.chipSlot(), color = ShifaColors.Text.Primary)
     if (quote) {
         entry.quote?.takeIf { it.isNotBlank() }?.let {
@@ -189,6 +206,7 @@ internal fun HistoryEntry(
         }
     }
     entrySource(entry)?.let { Text(it, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Secondary) }
+    onOpen?.let { ShifaLink(tr(Res.string.visitRecordOpen), it) }
 }
 
 @Composable
