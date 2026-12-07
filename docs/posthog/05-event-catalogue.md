@@ -440,6 +440,7 @@ ownership table in `03-developer-guide.md` §2; "sent from" is the file that nam
 | `patient_documents` | `PatientDocuments` | B4 | `PatientDetail` |
 | `patient_forms` | `PatientForms` | B4 | `PatientDetail` |
 | `patient_activity` | `PatientActivity` | B4 | `PatientDetail` |
+| `patient_twin` | `PatientTwin` | B4 | `PatientDetail` |
 | `clinic_overview` | `ClinicOverview` | B8 | `ClinicWorkspace` |
 | `clinic_calendar` | `ClinicCalendar` | B8 | `ClinicWorkspace` |
 | `clinic_doctors` | `ClinicDoctors` | B8 | `ClinicWorkspace` |

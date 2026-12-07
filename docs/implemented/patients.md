@@ -595,3 +595,29 @@ partnerships, partnerDetail (`data/care/CarePartnershipsRepository.kt`, `data/mo
   the detail's question, server answer, posting only when active, a failed post kept, a failed progress read, 404),
   `DemoBackendTest` (the demo rules); screenshots `Care_find`, `Care_find_empty`, `Care_list`, `Care_list_empty`,
   `Care_invite`, `Care_active`.
+
+## TWIN-01 · Patient twin tab
+
+- **Source:** the Sevara design canvas, board 5 "Patient twin" (not in `docs/design`; decision D-25). Backend:
+  `GET /patients/{id}/twin` (backend branch `feature/patient-twin`).
+- **What it shows**, top to bottom, each in a white card:
+  1. **Digital twin:** the layer switch (`SegmentedTabs`: Skeleton, Muscles, Vessels, Skin), the figure, the chosen
+     region in words (status, why it needs attention, how much is known and since when), the model's credit line.
+  2. **Always relevant:** allergies and regular medication.
+  3. **History:** days as columns on one time axis (practice time), regions as rows; the region names stay in place
+     while the days scroll and it opens at the newest day; a planned visit is outlined in the warning colour.
+  4. **By organ:** all sixteen regions as chips with their counts, then the chosen region's entries with the quote.
+- **The figure** (`TwinFigure`): from 560 dp wide a 720 x 800 stage (scaled down to fit) with ten labels at the sides
+  and a leader line to each place on the body; narrower, the figure alone with the labels in a grid under it. A
+  region's status is a mark and never colour alone: a red disc with "!" (attention), a filled teal dot
+  (information), a hollow ring (nothing recorded). Pictures are stacked bottom to top: faint organs, the muscle
+  layer, lit organs, the skeleton, the vessel layer, lit bones and teeth, the skin layer.
+- **Pictures:** sixteen 720 x 1648 WebP layers in `composeResources/files/twin`, rendered from BodyParts3D. They are
+  read with `Res.readBytes` and decoded when the tab needs them (`rememberTwinPictures`, only the ones on screen),
+  so they are not in the web's resource warm-up and a phone holds a few of them at a time, not all.
+- **Rules kept:** the tab is second for doctors and absent for clinic staff (`recordTabs`); a failed re-read keeps
+  what is shown; the first open chooses a region that needs attention, else a body region with information.
+- **Not built:** see the log line of 2026-12-07 in `README.md`.
+- **Tests:** `PatientTwinViewModelTest` (first region, error and re-read, kept choice, pictures needed, history by
+  practice day, the tabs per role), `DemoBackendTest` (the demo twin).
+

@@ -1012,6 +1012,17 @@ class DemoBackendTest {
             assertThat(done.committedFacts).hasSize(2)
             assertThat(done.createdTaskIds).hasSize(1)
             assertThat(repo.timeline(11).getOrThrow().facts).hasSize(2)
+            // TWIN-01: the patient twin, every region listed and the two facts that are always relevant.
+            val twin = shifa.doctor.data.twin.TwinRepository({ client }).twin(11).getOrThrow()
+            assertThat(twin.regions).hasSize(16)
+            assertThat(twin.alwaysRelevant.map { it.type }).containsExactly("ALLERGY", "CURRENT_MEDICATION")
+            assertThat(twin.region("TEETH_MOUTH")?.needsAttention).isTrue()
+            // SEVARA-01: a recording without an appointment goes to the patient's in-person demo visit.
+            val consultations = shifa.doctor.data.consultation.ConsultationRepository({ client })
+            val walkIn = consultations.walkIn(12).getOrThrow()
+            assertThat(walkIn.appointmentId).isEqualTo(102)
+            assertThat(walkIn.created).isFalse()
+            assertThat(consultations.toCheck().isSuccess).isTrue()
             assertThat(repo.visitFacts(101).getOrThrow().keptDrafts).isEmpty()
             // A visit the demo never made answers 404 here; it never reaches the real backend.
             assertThat(

@@ -101,6 +101,23 @@ object ShifaBlur {
 // Sizes the design sets per component, named <Component><Part>; `Layout` and `Basis` are the stylesheet's
 // `--layout-*` and `--basis-*` (pane widths, dialog widths, flex bases).
 object ShifaDimens {
+    // The patient twin's figure (TWIN-01; not in docs/design, from the Sevara design canvas): the 340 x 778 figure in a
+    // 720 x 800 stage, region labels 44 tall in a 172 column at each side, leader lines with a 38 elbow.
+    val TwinStageWidth = 720.dp
+    val TwinStageHeight = 800.dp
+    val TwinStageMinWidth = 560.dp
+    val TwinFigureWidth = 340.dp
+    val TwinFigureHeight = 778.dp
+    val TwinFigureLeft = 190.dp
+    val TwinFigureTop = 11.dp
+    val TwinLabelColumn = 172.dp
+    val TwinLabelHeight = 44.dp
+    val TwinElbow = 38.dp
+
+    // The twin's history: the region column and one date column.
+    val TwinHistoryLane = 132.dp
+    val TwinHistoryColumn = 220.dp
+
     // `.sh-fab--docked`: the floating tab bar's height, which a docked create button sits above (bottom 16 + 82).
     val FabDockedClear = 82.dp
 

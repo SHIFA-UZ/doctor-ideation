@@ -106,6 +106,11 @@ object ApiConfig {
 
         const val AI_TRANSCRIBE = "ai/transcribe"
         const val SCRIBE_UPLOAD = "consultations/upload-recording"
+
+        // SEVARA-01: a recording without an appointment, and the visits whose facts wait for the doctor's check.
+        const val WALK_IN_VISIT = "consultations/walk-in"
+        const val VISITS_TO_CHECK = "consultations/to-check"
+
         const val AI_TRANSCRIPTION_FEEDBACK = "ai/transcription-feedback"
 
         fun appointmentBriefing(id: Long) = "appointments/$id/briefing"
@@ -196,6 +201,9 @@ object ApiConfig {
         fun visitFacts(appointmentId: Long) = "ai/visit-facts/appointment/$appointmentId"
 
         fun visitFactsTimeline(patientId: Long) = "ai/visit-facts/patient/$patientId/timeline"
+
+        // TWIN-01: the patient twin (doctors only).
+        fun patientTwin(patientId: Long) = "patients/$patientId/twin"
 
         const val SUBSCRIPTION_PLANS = "doctor/subscription/plans"
         const val SUBSCRIPTION_ME = "doctor/subscription/me"

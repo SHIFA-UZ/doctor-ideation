@@ -73,6 +73,7 @@ enum class TrackScreen(
     PatientDocuments("patient_documents"),
     PatientForms("patient_forms"),
     PatientActivity("patient_activity"),
+    PatientTwin("patient_twin"),
 
     // … the clinic workspace's sections (`ClinicSection`) …
     ClinicOverview("clinic_overview"),
