@@ -511,6 +511,7 @@ class DemoBackend(
                 ok(saved)
             }
             get && path.matches(Regex("patients/\\d+/appointments")) -> ok(JsonArray(emptyList()))
+            get && path.matches(Regex("patients/\\d+/twin")) -> ok(DemoTwin.twin(path.split('/')[1].toLong()))
             get && path.matches(Regex("clinics/\\d+/patients/\\d+/appointments")) -> ok(JsonArray(emptyList()))
             // Documents (DOCS-01): a shared blood test anyone can open, and the patient's own ECG, locked (404 to download).
             get && path.matches(Regex("patients/\\d+/documents")) ->
@@ -689,6 +690,16 @@ class DemoBackend(
                     Reply(HttpStatusCode.Accepted, """{"message":"Recording uploaded","jobId":"demo"}""")
                 }
             }
+            // SEVARA-01: a recording without an appointment goes to the patient's in-person demo visit (else the first
+            // one); the visits to check are the demo visits that got a recording in this session.
+            request.method == HttpMethod.Post && path == Endpoints.WALK_IN_VISIT -> {
+                val patient =
+                    runCatching {
+                        apiJson.parseToJsonElement(body).jsonObject["patientId"]?.jsonPrimitive?.longOrNull
+                    }.getOrNull()
+                demoWalkIn(patient)?.let { ok(it) } ?: fail(HttpStatusCode.NotFound, "NOT_FOUND")
+            }
+            get && path == Endpoints.VISITS_TO_CHECK -> ok(demoToCheck())
             // Speech to text (AI-05): a fixed sentence for any recording; reports are taken and dropped.
             request.method == HttpMethod.Post && path == Endpoints.AI_TRANSCRIBE ->
                 ok(
@@ -1648,6 +1659,44 @@ class DemoBackend(
     }
 
     private fun demoPatientOf(visit: Long) = demoAppointment(visit, null)?.get("patientId")?.jsonPrimitive?.longOrNull
+
+    /** The demo visits of today and the next two days (one of them is a busy day), as the calendar lists them. */
+    private fun demoVisits(): List<JsonObject> {
+        val zone = kotlinx.datetime.TimeZone.of("Asia/Tashkent")
+        val today = currentInstant().toLocalDateTime(zone).date
+        return (0..2)
+            .map { today.plus(it, kotlinx.datetime.DateTimeUnit.DAY) }
+            .flatMap { demoCalendar(it.toString()) }
+            .map { it.jsonObject }
+            .filter { it["appointmentId"] != null }
+    }
+
+    private fun demoWalkIn(patientId: Long?): JsonObject? {
+        val inPerson = demoVisits().filter { it["location"]?.jsonPrimitive?.contentOrNull != "Video Consultation" }
+        val visit =
+            inPerson.firstOrNull { it["patientId"]?.jsonPrimitive?.longOrNull == patientId }
+                ?: inPerson.firstOrNull()
+                ?: return null
+        return buildJsonObject {
+            put("appointmentId", visit.getValue("appointmentId"))
+            put("created", JsonPrimitive(false))
+            put("startAt", visit.getValue("startAt"))
+        }
+    }
+
+    private fun demoToCheck(): JsonArray =
+        JsonArray(
+            demoVisits()
+                .filter { "demo-scribe-${it["appointmentId"]?.jsonPrimitive?.contentOrNull}" in visitDrafts }
+                .map { visit ->
+                    buildJsonObject {
+                        listOf("appointmentId", "patientId", "patientName", "startAt").forEach { key ->
+                            visit[key]?.let { put(key, it) }
+                        }
+                        put("factCount", JsonPrimitive(2))
+                    }
+                },
+        )
 
     /** Today's demo visits as the morning `schedule` card lists them (practice time, "HH:mm"). */
     private fun aiSchedule(): JsonArray {

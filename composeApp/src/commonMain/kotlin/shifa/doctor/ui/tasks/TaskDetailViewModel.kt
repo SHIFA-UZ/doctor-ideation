@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import shifa.doctor.data.api.requestId
 import shifa.doctor.data.api.toFailureReason
 import shifa.doctor.data.api.toUserMessage
+import shifa.doctor.data.model.ActivateTaskRequest
 import shifa.doctor.data.model.ApiException
 import shifa.doctor.data.model.RemoteCareTask
 import shifa.doctor.data.model.TaskCheckIn
@@ -23,7 +24,9 @@ import shifa.doctor.data.tracking.Tracking
 import shifa.doctor.data.tracking.events.HomeEvents
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.couldNotLoadTask
+import shifa.doctor.generated.resources.failedToActivate
 import shifa.doctor.generated.resources.failedToCancel
+import shifa.doctor.generated.resources.taskActivated
 import shifa.doctor.generated.resources.taskCancelled
 import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.navigation.Notice
@@ -44,10 +47,40 @@ data class TaskDetailUiState(
     val cancelled: Boolean = false,
     // The check-in whose sheet is open, by id: a refresh shows its new state in the open sheet.
     val viewingId: Long? = null,
+    // "Check and activate" on a draft (D-23): the open form, whether Activate was tried with it, the request running.
+    val activation: TaskActivation? = null,
+    val activationTried: Boolean = false,
+    val activating: Boolean = false,
 ) {
     val viewing: TaskCheckIn? get() = viewingId?.let { id -> checkIns?.firstOrNull { it.id == id } }
 
     val canCancel: Boolean get() = task?.status == TaskStatus.Active
+
+    // A draft (for example one Shifa AI wrote from a visit recording) is the doctor's to check and make active.
+    val canActivate: Boolean get() = task?.status == TaskStatus.Draft
+}
+
+/** A drafted task as the doctor corrects it before it becomes active (D-23); the numbers as typed. */
+data class TaskActivation(
+    val name: String,
+    val timesPerDay: String,
+    val days: String,
+) {
+    val times: Int? get() = timesPerDay.trim().toIntOrNull()?.takeIf { it in TIMES }
+
+    val duration: Int? get() = days.trim().toIntOrNull()?.takeIf { it in DAYS }
+
+    val valid: Boolean get() = name.isNotBlank() && times != null && duration != null
+
+    companion object {
+        // The backend's own limits (`RemoteCareTaskController`).
+        val TIMES = 1..15
+        val DAYS = 1..365
+        private const val DEFAULT_DAYS = 7
+
+        fun of(t: RemoteCareTask) =
+            TaskActivation(t.name, t.schedule.timesPerDay.toString(), (t.durationDays ?: DEFAULT_DAYS).toString())
+    }
 }
 
 /**
@@ -103,6 +136,46 @@ class TaskDetailViewModel(
     }
 
     fun view(c: TaskCheckIn?) = _state.update { it.copy(viewingId = c?.id) }
+
+    /** "Check and activate" on a draft: the form opens with the draft's own values. */
+    fun openActivation() =
+        _state.update { s ->
+            s.copy(activation = s.task?.takeIf { s.canActivate }?.let(TaskActivation::of), activationTried = false)
+        }
+
+    fun editActivation(change: (TaskActivation) -> TaskActivation) =
+        _state.update { it.copy(activation = it.activation?.let(change)) }
+
+    fun closeActivation() = _state.update { if (it.activating) it else it.copy(activation = null) }
+
+    /** "Activate task": one request however often it's tapped; the patient is told by the backend. */
+    fun activate() {
+        val form = _state.value.activation ?: return
+        if (_state.value.activating) return
+        if (!form.valid) {
+            _state.update { it.copy(activationTried = true) }
+            return
+        }
+        _state.update { it.copy(activating = true) }
+        viewModelScope.launch {
+            repo.activate(id, ActivateTaskRequest(form.name.trim(), form.times, form.duration)).fold(
+                { t ->
+                    ShellNotice.pending.value = Notice(Res.string.taskActivated, success = true)
+                    _state.update { it.copy(task = t, activating = false, activation = null) }
+                    // Its check-ins exist only now.
+                    load()
+                },
+                { e ->
+                    ShellNotice.pending.value =
+                        Notice(
+                            e.toUserMessage(Res.string.failedToActivate),
+                            requestId = e.requestId,
+                        )
+                    _state.update { it.copy(activating = false) }
+                },
+            )
+        }
+    }
 
     fun askCancel(ask: Boolean) = _state.update { it.copy(askCancel = ask) }
 

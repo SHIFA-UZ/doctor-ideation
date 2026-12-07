@@ -62,6 +62,15 @@ internal class DemoTasks(
                     tasks[tasks.indexOf(t)] = cancelled
                     cancelled
                 }
+            // D-23: a draft becomes active with the corrections sent (a null keeps the draft's value).
+            method == "PATCH" && path == Endpoints.taskActivate(id) ->
+                find(id)?.takeIf { it.str("status") == "DRAFT" }?.let { t ->
+                    val req = apiJson.parseToJsonElement(body.ifBlank { "{}" }).jsonObject
+                    val kept = req.filterKeys { it in ACTIVATION_FIELDS }.filterValues { it !is JsonNull }
+                    val active = JsonObject(t + kept + ("status" to JsonPrimitive("ACTIVE")))
+                    tasks[tasks.indexOf(t)] = active
+                    active
+                }
             else -> null
         }
     }
@@ -202,6 +211,9 @@ internal class DemoTasks(
     private fun JsonObject.str(key: String) = this[key]?.jsonPrimitive?.content
 
     private companion object {
+        // What `PATCH /tasks/{id}/activate` may change on a draft.
+        val ACTIVATION_FIELDS = setOf("taskName", "timesPerDay", "durationDays")
+
         val TEMPLATES =
             listOf(
                 """{"taskName":"Blood pressure diary","category":"VITAL","timesPerDay":3,"customTimes":["08:00","13:00","20:00"],"inputType":"NUMERIC","inputLabel":"Systolic (mmHg)","notesRequired":true,"notesLabel":"How do you feel?"}""",

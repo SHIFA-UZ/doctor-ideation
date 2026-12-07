@@ -5,6 +5,7 @@ package shifa.doctor.ui.tasks
 import com.google.common.truth.Truth.assertThat
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
@@ -24,7 +25,9 @@ import shifa.doctor.data.tracking.RecordingTracker
 import shifa.doctor.data.tracking.events.HomeEvents
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.couldNotLoadTask
+import shifa.doctor.generated.resources.failedToActivate
 import shifa.doctor.generated.resources.failedToCancel
+import shifa.doctor.generated.resources.taskActivated
 import shifa.doctor.generated.resources.taskCancelled
 import shifa.doctor.stopAll
 import shifa.doctor.ui.navigation.ShellNotice
@@ -36,6 +39,11 @@ class TaskDetailViewModelTest {
     private val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
     private var taskStatus = HttpStatusCode.OK
     private var cancelStatus = HttpStatusCode.OK
+    private var activateStatus = HttpStatusCode.OK
+
+    // What the backend holds for task 7, and what the last activation sent.
+    private var stored = "ACTIVE"
+    private var activation = ""
     private var checksFail = false
     private var submitted = false
     private val task = """{"id":7,"patientId":14,"patientName":"B","taskName":"BP","category":"VITAL","status":"%s","startDate":"2026-11-01","inputType":"NUMERIC","timesPerDay":2,"patientTimeZone":"Asia/Tashkent"}"""
@@ -78,6 +86,15 @@ class TaskDetailViewModelTest {
                                 cancelStatus,
                                 json,
                             )
+                        path == "tasks/7/activate" -> {
+                            activation = String(req.body.toByteArray())
+                            if (activateStatus == HttpStatusCode.OK) {
+                                stored = "ACTIVE"
+                                respond(task.format("ACTIVE"), HttpStatusCode.OK, json)
+                            } else {
+                                respond("""{"status":409,"requestId":"r-a"}""", activateStatus, json)
+                            }
+                        }
                         path.startsWith("doctors/me") -> respond("{}", HttpStatusCode.OK, json)
                         path == "tasks/7" && taskStatus != HttpStatusCode.OK ->
                             respond(
@@ -85,7 +102,7 @@ class TaskDetailViewModelTest {
                                 taskStatus,
                                 json,
                             )
-                        else -> respond(task.format("ACTIVE"), HttpStatusCode.OK, json)
+                        else -> respond(task.format(stored), HttpStatusCode.OK, json)
                     }
                 },
             )
@@ -162,6 +179,61 @@ class TaskDetailViewModelTest {
         assertThat(refused.state.value.cancelled).isFalse()
         assertThat(ShellNotice.pending.value?.text).isEqualTo(Res.string.failedToCancel)
         assertThat(ShellNotice.pending.value?.requestId).isEqualTo("r-c")
+    }
+
+    @Test
+    fun `a draft opens with its own values, is checked, then activated once with the corrections`() {
+        stored = "DRAFT"
+        val classToTest = loaded()
+        assertThat(classToTest.state.value.canActivate).isTrue()
+        assertThat(classToTest.state.value.canCancel).isFalse()
+        classToTest.openActivation()
+        assertThat(classToTest.state.value.activation).isEqualTo(TaskActivation("BP", "2", "7"))
+        // A wrong number is said on Activate and nothing is sent.
+        classToTest.editActivation { it.copy(timesPerDay = "0", days = "3") }
+        classToTest.activate()
+        assertThat(classToTest.state.value.activationTried).isTrue()
+        assertThat(asked).doesNotContain("PATCH tasks/7/activate")
+        classToTest.editActivation { it.copy(name = " Ibuprofen 400 mg ", timesPerDay = "3") }
+        classToTest.activate()
+        classToTest.activate()
+        settle { classToTest.state.value.task?.status == TaskStatus.Active && !classToTest.state.value.activating }
+        assertThat(asked.count { it == "PATCH tasks/7/activate" }).isEqualTo(1)
+        assertThat(activation).contains(""""taskName":"Ibuprofen 400 mg"""")
+        assertThat(activation).contains(""""timesPerDay":3""")
+        assertThat(activation).contains(""""durationDays":3""")
+        assertThat(classToTest.state.value.activation).isNull()
+        assertThat(classToTest.state.value.canActivate).isFalse()
+        assertThat(ShellNotice.pending.value?.text).isEqualTo(Res.string.taskActivated)
+        assertThat(ShellNotice.pending.value?.success).isTrue()
+    }
+
+    @Test
+    fun `a refused activation keeps the form open and says so, an active task has nothing to activate`() {
+        stored = "DRAFT"
+        activateStatus = HttpStatusCode.Conflict
+        val classToTest = loaded()
+        classToTest.openActivation()
+        classToTest.activate()
+        settle { ShellNotice.pending.value != null && !classToTest.state.value.activating }
+        assertThat(classToTest.state.value.activation).isNotNull()
+        assertThat(ShellNotice.pending.value?.text).isEqualTo(Res.string.failedToActivate)
+        assertThat(ShellNotice.pending.value?.requestId).isEqualTo("r-a")
+        classToTest.closeActivation()
+        assertThat(classToTest.state.value.activation).isNull()
+        stored = "ACTIVE"
+        val active = loaded()
+        active.openActivation()
+        assertThat(active.state.value.activation).isNull()
+    }
+
+    @Test
+    fun `the activation form accepts whole numbers within the backend's limits only`() {
+        assertThat(TaskActivation("A", "15", "365").valid).isTrue()
+        assertThat(TaskActivation("A", "16", "7").times).isNull()
+        assertThat(TaskActivation("A", "1.5", "7").times).isNull()
+        assertThat(TaskActivation("A", "2", "0").duration).isNull()
+        assertThat(TaskActivation(" ", "2", "7").valid).isFalse()
     }
 
     @Test

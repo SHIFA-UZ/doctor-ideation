@@ -98,6 +98,21 @@ Built 2026-11-05. Spec 07 §3.2, ticket TASK-03, flow 07/12, board `DaInbox` ("t
 - **Backend note:** a one-day task on dev has check-ins on two days (the backend's end date is start + duration,
   inclusive); the app shows what the backend sends.
 
+
+### Check and activate a draft (D-23, 2026-12-05)
+
+- A task with status Draft (Shifa AI drafts a medication task when the doctor documents the facts of a visit
+  recording) shows a notice under the info card and "Check and activate". The info card of a draft also names its
+  times per day, because a draft has no check-ins yet.
+- The tray (`ActivationTray`) holds the name, times per day (1 to 15) and days (1 to 365) as typed; a wrong value is
+  said on "Activate task" and nothing is sent. `PATCH /tasks/{id}/activate` with `ActivateTaskRequest` (null keeps the
+  draft's value); the backend schedules the check-ins, moves a start date in the past to today and tells the patient.
+  Done: "Task activated. The patient has been notified.", the page reads the task and its check-ins again. Refused:
+  the form stays open with the failure and its request id.
+- Not in the design. No recorded screenshot yet (the goldens are recorded on a Mac). Tests: `TaskDetailViewModelTest`
+  (opens with the draft's values, validation, one request, a refusal, nothing to activate on an active task).
+- The demo backend answers the route, but its seeded tasks hold no draft.
+
 ## TASK-04 · Create task
 
 Built 2026-11-05. Spec 07 §3.3, ticket TASK-04, flow 07/13, board `DaInbox` ("taskCreate").

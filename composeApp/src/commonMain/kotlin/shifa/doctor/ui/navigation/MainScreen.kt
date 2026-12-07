@@ -57,6 +57,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import shifa.doctor.data.catalog.Profession
 import shifa.doctor.data.model.CalendarEntry
+import shifa.doctor.data.model.VisitKind
 import shifa.doctor.data.profile.profileRepository
 import shifa.doctor.data.push.Push
 import shifa.doctor.data.subscription.DoctorFeature
@@ -167,6 +168,7 @@ import shifa.doctor.ui.profile.SettingsScreen
 import shifa.doctor.ui.register.label
 import shifa.doctor.ui.schedule.LocationsScreen
 import shifa.doctor.ui.schedule.ScheduleScreen
+import shifa.doctor.ui.sevara.LocalSevaraRecorder
 import shifa.doctor.ui.tasks.CreateTaskScreen
 import shifa.doctor.ui.tasks.TaskDetailScreen
 import shifa.doctor.ui.tasks.TasksScreen
@@ -193,6 +195,7 @@ import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.currentInstant
 import shifa.doctor.utils.doctorDisplayName
 import shifa.doctor.utils.isDebugBuild
+import shifa.doctor.utils.rememberVoiceRecorder
 import shifa.doctor.utils.showBrowserPath
 import shifa.doctor.utils.tr
 
@@ -296,7 +299,11 @@ fun MainScreen(
         viewModel.pushOpened()
         actions.openOverHome(go, documentTitle)
     }
-    MainScreenContent(state, actions, identity = shellIdentity())
+    // SEVARA-01: Sevara's recorder lives with the shell, so a recording goes on while Home is left for another page.
+    val sevaraRecorder = rememberVoiceRecorder()
+    CompositionLocalProvider(LocalSevaraRecorder provides sevaraRecorder) {
+        MainScreenContent(state, actions, identity = shellIdentity())
+    }
     SignOutSheet(question, signOut::confirm, signOut::cancel)
 }
 
@@ -623,6 +630,12 @@ private fun RouteContent(
                         seePlans = { actions.push(ShellRoute.Profile(ProfileSection.Subscription)) },
                         // HOME-04: a target opens over Home (Back returns to it); chat is its tab.
                         openNotification = { go -> actions.openOverHome(go, documentTitle) },
+                        // SEVARA-01: a visit Sevara recorded opens as the hero's Start does.
+                        openVisit = {
+                            actions.push(
+                                ShellRoute.Visit(it, VisitKind.InPerson, currentInstant().toEpochMilliseconds()),
+                            )
+                        },
                     ),
                 )
             } else if (route.tab == ShellTab.Tasks && !staff) {

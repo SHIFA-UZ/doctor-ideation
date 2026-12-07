@@ -14,6 +14,7 @@ import shifa.doctor.data.api.apiCall
 import shifa.doctor.data.api.httpClient
 import shifa.doctor.data.api.rows
 import shifa.doctor.data.api.usable
+import shifa.doctor.data.model.ActivateTaskRequest
 import shifa.doctor.data.model.CheckInDto
 import shifa.doctor.data.model.CreateTaskRequest
 import shifa.doctor.data.model.RemoteCareTask
@@ -65,6 +66,18 @@ class TasksRepository(
                 setBody(request)
             }
         }.usable("created task", RemoteCareTask::from)
+
+    /** `PATCH /tasks/{id}/activate` (D-23): the draft as corrected, now active; the patient is told by the backend. */
+    suspend fun activate(
+        id: Long,
+        request: ActivateTaskRequest,
+    ): Result<RemoteCareTask> =
+        apiCall<TaskDto> {
+            client().patch(ApiConfig.Endpoints.taskActivate(id)) {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+        }.usable("activated task", RemoteCareTask::from)
 
     /** `PATCH /tasks/{id}/cancel` (no body; Flutter sent `{}`). */
     suspend fun cancel(id: Long): Result<RemoteCareTask> =

@@ -23,12 +23,16 @@ import shifa.doctor.data.api.apiCall
 import shifa.doctor.data.api.fileTimeout
 import shifa.doctor.data.api.httpClient
 import shifa.doctor.data.api.rows
+import shifa.doctor.data.api.usable
 import shifa.doctor.data.model.ApiException
 import shifa.doctor.data.model.CompleteRequest
 import shifa.doctor.data.model.CompleteResult
 import shifa.doctor.data.model.ConsultationNote
 import shifa.doctor.data.model.DraftNote
 import shifa.doctor.data.model.ScribeStatus
+import shifa.doctor.data.model.VisitToCheck
+import shifa.doctor.data.model.WalkInRequest
+import shifa.doctor.data.model.WalkInVisit
 import shifa.doctor.data.storage.AppLanguage
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -154,6 +158,26 @@ class ConsultationRepository(
 
     suspend fun scribeStatus(appointmentId: Long): Result<ScribeStatus> =
         apiCall<ScribeStatus> { client().get(ApiConfig.Endpoints.scribeStatus(appointmentId)) }
+
+    /**
+     * `POST /consultations/walk-in` (SEVARA-01): the visit a recording made without an appointment goes to, once the
+     * doctor has said whose it was. Today's visit with that patient is used when there is one, else the backend opens a
+     * walk-in visit now; either way it is in progress afterwards. 403 without `AI_NOTES`, 404 for an unknown patient.
+     */
+    suspend fun walkIn(patientId: Long): Result<WalkInVisit> =
+        apiCall<WalkInVisit> {
+            client().post(ApiConfig.Endpoints.WALK_IN_VISIT) {
+                contentType(ContentType.Application.Json)
+                setBody(WalkInRequest(patientId))
+            }
+        }.usable("walk-in visit") { v -> v.takeIf { it.appointmentId > 0 } }
+
+    /** `GET /consultations/to-check` (SEVARA-01): the visits whose facts wait for this doctor's check, newest first. */
+    suspend fun toCheck(): Result<List<VisitToCheck>> =
+        apiCall<List<JsonElement>> { client().get(ApiConfig.Endpoints.VISITS_TO_CHECK) }
+            .map { list ->
+                list.rows(VisitToCheck.serializer(), "visits to check") { v -> v.takeIf { it.appointmentId > 0 } }
+            }
 
     /**
      * The scribe's status now, then every [every] until its note is there or [timeout] has passed since the start

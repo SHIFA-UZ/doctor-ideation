@@ -78,6 +78,14 @@ data class TaskTemplateDto(
     val notesLabel: String? = null,
 )
 
+/** `PATCH /tasks/{id}/activate` (D-23): what the doctor corrected on a draft; a null keeps the draft's value. */
+@Serializable
+data class ActivateTaskRequest(
+    val taskName: String? = null,
+    val timesPerDay: Int? = null,
+    val durationDays: Int? = null,
+)
+
 /** `POST /tasks` (07 §3.3 payload rules): enums upper case, times "HH:mm", dates "yyyy-MM-dd". */
 @Serializable
 data class CreateTaskRequest(

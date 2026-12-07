@@ -265,3 +265,38 @@ Built 2026-11-05 (it waited for NOTIF-01 and TASK-01). Spec 02 §1.5–1.6, tick
   cover, the range only when there are none.
 - **B148:** Reports as a tab root keeps the status-bar inset outside the scroll.
 - **B153:** the KPI label shrinks from 12 to 10 (`TextAutoSize`) before it is cut, so "Follow-up" fits.
+
+## SEVARA-01 · Sevara: a recording without an appointment
+
+Built 2026-12-07 (D-26, the user's call). Design: the Sevara canvas, board "1 Home, your board, with Sevara added"
+(not in `docs/design`). Backend: `POST /consultations/walk-in`, `GET /consultations/to-check`.
+
+- **Where:** a "Sevara" card, first in Home's attention column (`SevaraCard` in the `attention` slot, so
+  `HomeScreenContent` and its screenshots are unchanged). Doctors only; without the AI notes plan the button is locked
+  ("AI notes need Pro", as in a visit).
+- **Record a visit:** asks for the microphone, then records with no visit chosen: the microphone's wave, the time, the
+  tick "The patient agreed to this recording", "Stop and write the notes" (enabled only with the tick) and "Discard"
+  (asks first). The recorder belongs to the shell (`LocalSevaraRecorder`, made in `MainScreen`), so the recording goes
+  on while the doctor opens a record or the calendar; signing out or closing the app drops it.
+- **Whose visit was this?** After the stop the booking picker opens (`PatientPickerSheet` over
+  `GET /patients/for-assignment`: the patient may be new to this doctor). Closed without a choice, the recording waits
+  on the card ("Choose the patient" / "Discard").
+- **Sending:** `walkIn(patientId)` gives the visit (today's visit with that patient that has no recording yet, else a
+  walk-in visit opened now, in progress), then the existing `uploadRecording` sends the audio to it. A failure keeps
+  the recording and the chosen patient for "Retry"; the backend answers a second try with the same visit, so no
+  second visit is opened. 403 and 429 show the plan's and the daily limit's messages.
+- **Writing:** the scribe is followed (`scribeUpdates`, every 5 s, 5 minutes at most) with "Open the visit" beside it;
+  then the visits to check are read until this one is listed (three reads) and a notice says the notes are ready.
+  "Record a visit" is free again as soon as the recording is sent.
+- **To check:** up to five visits whose facts wait for this doctor's check (patient, "Facts to confirm: N", the day),
+  read on every return to Home; a row opens the visit, where the notes and the facts are checked as before. Nothing is
+  drawn when there are none; a failed first read shows a retry.
+- **Not built** (on the board): "Decide later" and a recording kept without a patient across a restart; Sevara
+  suggesting the patient from the calendar; a sign elsewhere in the app that a recording is running; analytics events;
+  screenshot tests and previews.
+- **Demo backend:** a walk-in goes to the patient's in-person demo visit (else the first one); the visits to check are
+  the demo visits that got a recording in this session.
+- **Tests:** `SevaraViewModelTest`: the stop needs the agreement and then asks for the patient; the chosen patient's
+  recording goes walk-in → upload → scribe status → to check; a failed upload is kept and retried for the same
+  patient; discard (running and finished); a recorder that can't start or gives nothing back; the visits to check and
+  a failed first read. `DemoBackendTest`: the walk-in and the list.
