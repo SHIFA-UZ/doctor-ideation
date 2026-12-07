@@ -527,3 +527,21 @@ Built 2026-11-06. Spec 02 §3.4–3.5, flows 03/04–06, ticket INTEL-09. Board 
 - **B160** (the owner's call 2026-12-03): the finish instruction is "Tap to stop" everywhere: the helper line, the orb
   panel, the record button's screen-reader label (was "Tap to send this recording") and the idle hint ("records until
   you tap stop"). The button keeps the board's check icon.
+
+## SEVARA-02 · Your agents
+
+Built 2026-12-07 (D-29). After board 4 of the Sevara design canvas ("Shifa Intelligence, home of the agents").
+
+- **Where:** the first block of the Shifa Intelligence welcome, above the briefing and the prompts
+  (`IntelligenceScreen`'s `agents` slot, filled by `MainScreen` for doctors only; clinic staff see none).
+- **Sevara:** her state (Ready, Listening, Writing notes) and her three jobs with a status each: "Before the visit"
+  (the twin briefing, Live), "During the visit" (listens, writes the notes, finds the facts, Live), "After the visit"
+  (a draft task for a prescribed medicine; booking and check-ins come later, In part). Under them "To check": the
+  doctor's visits whose facts wait (`GET /consultations/to-check`, the same list as on Home, read by the same
+  `SevaraViewModel`); a row opens the visit record in check mode.
+- **Later agents:** Receptionist, Billing, Imaging and Vital signs, listed under "Not available yet", so the page
+  says what exists.
+- **Left out of the board:** the switch per job (the backend has no such setting; a switch that does nothing would
+  mislead), the activity log, a "recording without a patient" entry (it is on Home).
+- **Tests:** none of its own (it draws `SevaraViewModel`'s state, covered by `SevaraViewModelTest`). No screenshots.
+

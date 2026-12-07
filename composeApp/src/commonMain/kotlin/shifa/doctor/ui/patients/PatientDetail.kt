@@ -786,6 +786,8 @@ data class PatientDetailActions(
     // AI-09: "AI summary" in the header; null hides it (below PRO, or clinic staff).
     val briefing: (() -> Unit)? = null,
     val retryVisits: () -> Unit = {},
+    // VISIT-REC-01: a finished visit's notes, facts and transcript; null leaves the visit rows as they were.
+    val openVisitRecord: ((Long) -> Unit)? = null,
     val documents: DocumentsActions = DocumentsActions(),
     val forms: FormsActions = FormsActions(),
 )
@@ -810,6 +812,8 @@ fun PatientDetailScreen(
     // CARE-02/03: the ⋮ sheet's "Find therapy partner" and "Care partnerships" (doctors only, flow 06/12 §2).
     onFindPartner: ((Patient) -> Unit)? = null,
     onPartnerships: ((Patient) -> Unit)? = null,
+    // VISIT-REC-01: a finished visit of the signed-in doctor, by its id.
+    onOpenVisitRecord: ((Long) -> Unit)? = null,
     viewModel: PatientDetailViewModel =
         viewModel(key = "patient-$id-$clinicId") { PatientDetailViewModel(id, clinicId = clinicId) },
     documents: PatientDocumentsViewModel =
@@ -884,6 +888,8 @@ fun PatientDetailScreen(
                 },
             briefing = { briefingOpen = true }.takeIf { briefingAllowed },
             retryVisits = viewModel::retryVisits,
+            // The doctor's own record of the patient lists his own visits; a clinic's lists every doctor's.
+            openVisitRecord = onOpenVisitRecord.takeIf { !staff && clinicId == null },
             documents =
                 DocumentsActions(
                     retry = documents::load,
@@ -928,7 +934,7 @@ fun PatientDetailScreen(
         timeline = if (timelineAllowed) ({ ClinicalTimeline(id) }) else null,
         prophylaxis = clinicId?.let { c -> { ProphylaxisCard(id, c) } },
         tabs = recordTabs(staff),
-        twin = if (staff) null else ({ PatientTwinTab(id) }),
+        twin = if (staff) null else ({ PatientTwinTab(id, onOpenVisitRecord) }),
     )
     UploadSheets(upload, uploads, sources)
     DocumentEditSheets(docs.edit, documents)

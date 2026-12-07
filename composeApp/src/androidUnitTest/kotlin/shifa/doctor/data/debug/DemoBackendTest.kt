@@ -1014,9 +1014,18 @@ class DemoBackendTest {
             assertThat(repo.timeline(11).getOrThrow().facts).hasSize(2)
             // TWIN-01: the patient twin, every region listed and the two facts that are always relevant.
             val twin = shifa.doctor.data.twin.TwinRepository({ client }).twin(11).getOrThrow()
-            assertThat(twin.regions).hasSize(16)
+            // TWIN-03: every place of the five views, and a fact that names its side.
+            assertThat(twin.regions).hasSize(45)
+            assertThat(twin.region("THIGH_KNEE_SHIN")?.hasInformation).isTrue()
+            assertThat(twin.entriesOf("THIGH_KNEE_SHIN").single().side).isEqualTo("RIGHT")
             assertThat(twin.alwaysRelevant.map { it.type }).containsExactly("ALLERGY", "CURRENT_MEDICATION")
             assertThat(twin.region("TEETH_MOUTH")?.needsAttention).isTrue()
+            // TWIN-02: a briefing for a tooth that has facts; none where nothing is confirmed.
+            val twins = shifa.doctor.data.twin.TwinRepository({ client })
+            val english = shifa.doctor.data.storage.AppLanguage.English
+            assertThat(twins.briefing(11, "TEETH_MOUTH", 46, english).getOrThrow().factCount).isEqualTo(2)
+            assertThat(twins.briefing(11, null, null, english).getOrThrow().briefing).contains("Enalapril")
+            assertThat(twins.briefing(11, "LUNGS", null, english).isFailure).isTrue()
             // SEVARA-01: a recording without an appointment goes to the patient's in-person demo visit.
             val consultations = shifa.doctor.data.consultation.ConsultationRepository({ client })
             val walkIn = consultations.walkIn(12).getOrThrow()

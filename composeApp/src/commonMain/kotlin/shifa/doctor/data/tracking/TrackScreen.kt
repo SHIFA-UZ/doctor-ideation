@@ -43,6 +43,7 @@ enum class TrackScreen(
     Locations("locations"),
     Appointment("appointment"),
     Visit("visit"),
+    VisitRecord("visit_record"),
     Block("block"),
     PlanDetail("plan_detail"),
     PlanWizard("plan_wizard"),

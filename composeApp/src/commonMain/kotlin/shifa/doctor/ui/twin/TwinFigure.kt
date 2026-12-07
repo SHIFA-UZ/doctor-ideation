@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -53,7 +55,8 @@ import shifa.doctor.utils.tr
 
 /**
  * The figure's pictures, read from `files/twin` and decoded when the tab needs them: only [names], and not through
- * the drawable resources, so the sixteen layers neither slow the app's start on the web nor fill a phone's memory.
+ * the drawable resources, so the layers (more than forty) neither slow the app's start on the web nor fill a phone's
+ * memory.
  */
 @OptIn(ExperimentalResourceApi::class)
 @Composable
@@ -73,9 +76,9 @@ internal fun rememberTwinPictures(names: List<String>): Map<String, ImageBitmap>
 }
 
 /**
- * The twin's figure (TWIN-01): the body in the chosen [layer], every region lit by its status, and a label per
- * region. From [ShifaDimens.TwinStageMinWidth] wide the labels stand at both sides with a line to their place on
- * the body; narrower, the figure stands alone and the labels follow under it.
+ * The twin's figure (TWIN-01, TWIN-03): the body in the chosen view ([layer]), each of that view's groups lit by its
+ * status, and a label per group. From [ShifaDimens.TwinStageMinWidth] wide the labels stand at both sides with a line
+ * to their place on the body; narrower, the figure stands alone and the labels follow under it.
  */
 @Composable
 internal fun TwinFigure(
@@ -104,13 +107,13 @@ internal fun TwinFigure(
             ) {
                 Layers(statusOf, selected, layer, pictures)
                 Canvas(Modifier.matchParentSize()) {
-                    BodyRegion.onFigure.forEach { r ->
+                    BodyRegion.onFigure(layer).forEach { r ->
                         val spot = r.spot ?: return@forEach
                         anchor(Offset(size.width * spot.x, size.height * spot.y), lineColor(statusOf(r.key)))
                     }
                 }
             }
-            ShifaChipGrid(BodyRegion.onFigure, Modifier.fillMaxWidth()) { r ->
+            ShifaChipGrid(BodyRegion.onFigure(layer), Modifier.fillMaxWidth()) { r ->
                 val spot = r.spot ?: return@ShifaChipGrid
                 RegionChip(tr(spot.short), statusOf(r.key), r.key == selected, { onSelect(r.key) })
             }
@@ -145,7 +148,7 @@ private fun WideStage(
             val top = size.height * (ShifaDimens.TwinFigureTop / ShifaDimens.TwinStageHeight)
             val figureWidth = size.width * (ShifaDimens.TwinFigureWidth / ShifaDimens.TwinStageWidth)
             val figureHeight = size.height * (ShifaDimens.TwinFigureHeight / ShifaDimens.TwinStageHeight)
-            BodyRegion.onFigure.forEach { r ->
+            BodyRegion.onFigure(layer).forEach { r ->
                 val spot = r.spot ?: return@forEach
                 val color = lineColor(statusOf(r.key))
                 val y = size.height * spot.chipY
@@ -157,7 +160,7 @@ private fun WideStage(
                 anchor(end, color)
             }
         }
-        BodyRegion.onFigure.forEach { r ->
+        BodyRegion.onFigure(layer).forEach { r ->
             val spot = r.spot ?: return@forEach
             Box(
                 Modifier
@@ -174,7 +177,11 @@ private fun WideStage(
     }
 }
 
-/** The pictures, bottom to top: organs, the muscle layer, lit organs, bones, vessels, lit bones and teeth, skin. */
+/**
+ * The pictures, bottom to top: the faint organs, the view's own layer when it lies under the skeleton (muscles), the
+ * lit organs, the bones, the view's layer when it lies over them (vessels, skin), and the lit groups of every view
+ * but the organs'.
+ */
 @Composable
 private fun BoxScope.Layers(
     statusOf: (String) -> String,
@@ -184,35 +191,63 @@ private fun BoxScope.Layers(
 ) {
     Picture(pictures[TWIN_FAINT], layer.faint)
     val body = layer.file?.let { pictures[it] }
-    if (layer.place == LayerPlace.UnderOrgans) Picture(body, 1f)
-    Highlights(statusOf, selected, pictures, overSkeleton = false)
+    if (layer.bodyUnder) Picture(body, layer.body)
+    if (layer.lightsUnder) Highlights(statusOf, selected, layer, pictures)
     Picture(pictures[TWIN_BASE], layer.skeleton)
-    if (layer.place == LayerPlace.OverSkeleton) Picture(body, 1f)
-    Highlights(statusOf, selected, pictures, overSkeleton = true)
-    if (layer.place == LayerPlace.OnTop) Picture(body, 1f)
+    if (!layer.bodyUnder) Picture(body, layer.body)
+    if (!layer.lightsUnder) Highlights(statusOf, selected, layer, pictures)
 }
 
 @Composable
 private fun BoxScope.Highlights(
     statusOf: (String) -> String,
     selected: String?,
+    layer: TwinLayer,
     pictures: Map<String, ImageBitmap>,
-    overSkeleton: Boolean,
-) = BodyRegion.onFigure.forEach { r ->
-    val spot = r.spot ?: return@forEach
-    if (spot.overSkeleton != overSkeleton) return@forEach
+) = BodyRegion.onFigure(layer).forEach { r ->
     val status = statusOf(r.key)
-    Picture(pictures[spot.pictureFor(status)], highlightAlpha(status, r.key == selected))
+    Picture(
+        r.picture?.let { pictures[it] },
+        highlightAlpha(status, r.key == selected),
+        attentionFilter.takeIf { status == TwinRegion.ATTENTION },
+    )
 }
 
 @Composable
 private fun BoxScope.Picture(
     picture: ImageBitmap?,
     alpha: Float,
+    filter: ColorFilter? = null,
 ) {
     if (picture == null || alpha <= 0f) return
-    // Decorative: the labels name the regions and carry their status.
-    Image(picture, null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds, alpha = alpha)
+    // Decorative: the labels name the groups and carry their status.
+    Image(
+        picture,
+        null,
+        Modifier.matchParentSize(),
+        contentScale = ContentScale.FillBounds,
+        alpha = alpha,
+        colorFilter = filter,
+    )
+}
+
+private const val ATTENTION_FADE = 0.6f
+
+/**
+ * The pictures are rendered in the brand's teal. A group that needs attention shows the same picture in red: each
+ * pixel's red is taken from its green, and its green and blue from its (low) red.
+ */
+private val attentionFilter: ColorFilter by lazy {
+    ColorFilter.colorMatrix(
+        ColorMatrix().apply {
+            this[0, 0] = 0f
+            this[0, 1] = 1f
+            this[1, 1] = 0f
+            this[1, 0] = ATTENTION_FADE
+            this[2, 2] = 0f
+            this[2, 0] = ATTENTION_FADE
+        },
+    )
 }
 
 private fun lineColor(status: String): Color =

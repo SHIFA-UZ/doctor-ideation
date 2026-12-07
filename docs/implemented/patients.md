@@ -621,3 +621,53 @@ partnerships, partnerDetail (`data/care/CarePartnershipsRepository.kt`, `data/mo
 - **Tests:** `PatientTwinViewModelTest` (first region, error and re-read, kept choice, pictures needed, history by
   practice day, the tabs per role), `DemoBackendTest` (the demo twin).
 
+## TWIN-02 · Twin briefing
+
+Built 2026-12-07 (D-28, the user's call after the first test of the twin on development). Not in `docs/design`.
+
+- **What:** a short written briefing of the twin, so the doctor need not read every entry: of the whole patient, of
+  one region, or of one tooth. `POST /ai/twin-briefing/{patientId}` with `region`, `tooth` and `language`
+  (`AppLanguage.aiCode`); the answer is the text and the number of confirmed facts it was written from.
+- **Where:** "Brief me on this patient" under the figure; "Brief me on <region>" in the chosen region's summary;
+  under Teeth the teeth that have facts show as chips ("All teeth", 46, 36…) and the briefing follows the chosen one.
+  The buttons show only with the plan feature `PatientBriefing` and only where there are confirmed facts.
+- **The dialog:** `TwinBriefingSheet` (`ShifaDialogSheet`, AI tone): "Writing…" while it runs, then the text and
+  "Written from N confirmed facts"; a failure shows the message with Retry. Closing it drops the text; nothing is
+  stored.
+- **Rules:** only confirmed facts are sent to the model, never the transcript, never the patient's name; a region or
+  tooth without confirmed facts is answered 400 by the backend and the button is not offered for it.
+- **Demo:** `DemoTwin.briefing` answers from the demo twin.
+- **Not built:** reading it aloud, keeping a briefing, a briefing per document, screenshot tests.
+- **Tests:** `PatientTwinViewModelTest` (a briefing for the chosen tooth; one that fails says so), `DemoBackendTest`.
+
+## TWIN-03 · Views with their own groups
+
+Built 2026-12-07 (D-30, the user's call; shown first on board 6 of the Sevara design canvas). It replaces what TWIN-01
+says about four layers, ten labels and sixteen regions.
+
+- **Views:** `TwinLayer` = Organs, Skeleton, Muscles, Vessels, Skin. Organs is the former Skeleton layer (organs over
+  a faint skeleton); Skeleton is bones only. Each tab shows the number of confirmed facts and documents its groups
+  hold. How a view's pictures stack is in the enum (`file`, `body`, `bodyUnder`, `faint`, `skeleton`, `lightsUnder`).
+- **Groups:** `BodyRegion` lists the backend's 45 places, each with its view. With a picture and a label on the
+  figure: 7 organs, 9 bone groups (skull, teeth and jaw, spine, ribs and breastbone, shoulder and arm, wrist and
+  hand, pelvis and hip, thigh knee and shin, ankle and foot), 10 muscle groups, 7 vessel groups, 4 skin areas.
+  Listed under the figure only: ears nose throat, hormones, reproductive organs, the vessels of arms legs and head,
+  and "in general" for bones and joints, muscles and skin. General belongs to every view.
+- **Teeth:** `TEETH_MOUTH` is the skeleton view's "Teeth and jaw". Tooth numbers, the tooth chips and the tooth
+  briefing (TWIN-02) are unchanged; a twin whose teeth need attention opens in the skeleton view on them.
+- **Choosing:** the list under the figure offers General and the groups of the view shown. Another view keeps the
+  chosen place when it belongs there, else opens on its own group that needs attention or holds information, else
+  on none. Choosing a place of another view (from code) brings its view.
+- **Attention in red:** one teal picture per group; `attentionFilter` (a colour matrix) shows it in red when the
+  group needs attention. The four older pictures (`twin_bones_teal`, `twin_spine_teal`, `twin_teeth_teal`,
+  `twin_teeth_red`) are removed.
+- **Side:** `TwinEntry.side` (LEFT, RIGHT, BOTH) shows after an entry's title ("Meniscus tear · right").
+- **Pictures:** 42 WebP layers now (12 kept, 30 `twin_g_*`), still read only when shown. The label positions
+  (`FigureSpot`) were computed from the pictures; a test keeps the labels of one side from overlapping.
+- **Briefing:** the patient briefing stays on top of the tab in every view; "Brief me on <group>" works for every
+  group (the backend takes any place name).
+- **Not built:** a back view (the back muscles are mostly behind the body), a briefing per view, vessels of the
+  limbs and head as pictures (the anatomy model has none), screenshot tests.
+- **Tests:** `PatientTwinViewModelTest` (the view of the first place, counts per view, groups per view, what a view
+  opens on, every place in one view, label spacing, the pictures a view needs), `DemoBackendTest` (45 places, a side).
+
