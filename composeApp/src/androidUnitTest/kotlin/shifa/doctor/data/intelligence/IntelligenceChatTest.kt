@@ -245,6 +245,38 @@ class IntelligenceChatTest {
     }
 
     @Test
+    fun `an answer's id and rating are kept across a restart, and delete all leaves one new empty chat`() {
+        val settings = MapSettings()
+        val store = ChatSessionStore(settings, { "1" }, { at })
+        store.ensureLoaded()
+        val id = store.state.value.activeId!!
+        store.replaceMessages(
+            id,
+            listOf(msg("user", "My day?"), ChatMessage(ChatMessage.ROLE_ASSISTANT, "Two visits.", at, serverId = 12)),
+        )
+        store.updateMessage(id, 1) { it.copy(rating = ChatMessage.RATING_DOWN) }
+        // Another chat's index, or one past the end, changes nothing.
+        store.updateMessage("other", 1) { it.copy(rating = ChatMessage.RATING_UP) }
+        store.updateMessage(id, 5) { it.copy(rating = ChatMessage.RATING_UP) }
+
+        val again = ChatSessionStore(settings, { "1" }, { at })
+        again.ensureLoaded()
+        val answer = again.state.value.sessions.first { it.id == id }.messages[1]
+        assertThat(answer.serverId).isEqualTo(12)
+        assertThat(answer.rating).isEqualTo(ChatMessage.RATING_DOWN)
+        assertThat(answer.canRate).isTrue()
+        // A chat from before the backend kept them has no id: it shows no thumbs.
+        assertThat(again.state.value.sessions.first { it.id == id }.messages[0].canRate).isFalse()
+        assertThat(msg("assistant", "Old answer").canRate).isFalse()
+
+        again.clear()
+        assertThat(again.state.value.sessions.single().messages).isEmpty()
+        assertThat(again.state.value.activeId).isEqualTo(again.state.value.sessions.single().id)
+        val restarted = ChatSessionStore(settings, { "1" }, { at }).also { it.ensureLoaded() }
+        assertThat(restarted.state.value.sessions).hasSize(1)
+    }
+
+    @Test
     fun `the store keeps at most 50 chats, never dropping the open one`() {
         var clock = at
         val store = ChatSessionStore(MapSettings(), { "1" }, { clock })

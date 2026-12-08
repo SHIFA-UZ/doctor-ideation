@@ -27,6 +27,8 @@ on a `*_failed` event is `toFailureReason()` unless listed otherwise.
 | `intelligence_proposal_dismissed` | none | `dismiss` (a proposal's Cancel) |
 | `intelligence_cancel_answered` | `is_confirmed` | `answerCancel` ("Yes, cancel" / "Keep them"; the turn it sends is `input = card_answer`), only when the answer went (not while a reply or a booking runs) |
 | `intelligence_conversation_renamed` / `_deleted` | none | `IntelligenceViewModel.rename` / `delete` |
+| `intelligence_answer_rated` | `rating` (`up` / `down` / `cleared`) | `ThreadViewModel.rate` |
+| `intelligence_rating_reason_sent` | `reason` (the chip's code in lower case, or `none`), `has_comment` | `ThreadViewModel.sendRatingReason` |
 | `intelligence_conversation_exported` | none | `IntelligenceViewModel.exported`, called by `IntelligenceScreen` when the share sheet opened |
 | `intelligence_conversation_export_failed` | `reason` (`empty` / `share_failed`) | `export` (nothing to export) / `exportFailed` |
 | `intelligence_voice_transcribed` | `mode` (`hands_free` / `dictation`) | `VoiceSession.transcribeAndAsk`, a take with words that goes to Shifa |

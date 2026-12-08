@@ -140,7 +140,12 @@ Legend: `{id}` = path parameter. `multipart` = `multipart/form-data`. `SSE` = se
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/api/ai/stream` | SSE, Shifa AI chat / Intelligence |
-| POST | `/api/ai/morning/stream` | SSE, Intelligence chat; body now also carries `conversationId` (local session id, since `4d05e61`) |
+| POST | `/api/ai/morning/stream` | SSE, Intelligence chat; body now also carries `conversationId` (local session id, since `4d05e61`). Since 2026-12-08 the backend stores the answered turn under that id; with `savedEvent: true` the stream ends with `event: saved`, `{conversationId, questionId, answerId}` |
+| GET | `/api/ai/chats`, `/api/ai/chats/page`, `/api/ai/chats/{conversationId}` | The doctor's stored chats (list, page, one with its messages); not read by the app yet (INTEL-11) |
+| PUT | `/api/ai/chats/{conversationId}/title` | `{title}` (≤ 160) |
+| DELETE | `/api/ai/chats/{conversationId}`, `/api/ai/chats` | One chat (404 when the backend has none), or all |
+| PUT | `/api/ai/chat-messages/{answerId}/rating` | `{rating: "UP" \| "DOWN" \| absent, reason?, comment?}`; reason: `WRONG`, `INCOMPLETE`, `NOT_WHAT_I_ASKED`, `WRONG_LANGUAGE`, `UNSAFE`, `OTHER`; kept with `DOWN` only |
+| GET, PUT | `/api/ai/training-consent` | `{decided, allowed, decidedAt, textVersion}`; PUT `{allowed, textVersion, language}` |
 | POST | `/api/ai/transcribe` | multipart audio → text; optional `recordingId` field (`rec_<epochMs>`, since `4d05e61`) |
 | POST | `/api/ai/transcription-feedback` | multipart, gated by `/api/public/config` |
 | POST | `/api/ai/draft/{draftId}/confirm` | `{patientId?, appointmentId?}` |

@@ -233,4 +233,18 @@ class AiRepositoryTest {
                 calls.last(),
             ).isEqualTo("POST /api/ai/visit-facts/commit {\"appointmentId\":101,\"rejectFactIds\":[2]}")
         }
+
+    @Test
+    fun `the saved event carries the stored turn's ids and is never text`() =
+        runTest {
+            val events = mutableListOf<AiStreamEvent>()
+            repo(
+                HttpStatusCode.OK,
+                "data:Hi\n\nevent:saved\ndata:{\"conversationId\":\"s-1\",\"questionId\":11,\"answerId\":12}\n\n" +
+                    "event:saved\ndata:not json\n\nevent:saved\ndata:{\"conversationId\":\"s-1\"}\n\n",
+                "text/event-stream",
+            ).stream(ask.copy(savedEvent = true), true) { events += it }
+            assertThat(events).containsExactly(AiStreamEvent.Token("Hi"), AiStreamEvent.Saved("s-1", 11, 12)).inOrder()
+            assertThat(calls.single()).endsWith("\"conversationId\":\"s-1\",\"savedEvent\":true}")
+        }
 }

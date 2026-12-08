@@ -27,12 +27,15 @@ import shifa.doctor.data.appointments.BookRequest
 import shifa.doctor.data.appointments.appointmentsRepository
 import shifa.doctor.data.calendar.calendarRepository
 import shifa.doctor.data.calendar.changed
+import shifa.doctor.data.intelligence.AiChatsRepository
 import shifa.doctor.data.intelligence.CardSlot
 import shifa.doctor.data.intelligence.ChatHistory
 import shifa.doctor.data.intelligence.ChatMessage
 import shifa.doctor.data.intelligence.ChatSessionStore
 import shifa.doctor.data.intelligence.ChatTitles
 import shifa.doctor.data.intelligence.IntelCard
+import shifa.doctor.data.intelligence.RatingReason
+import shifa.doctor.data.intelligence.aiChatsRepository
 import shifa.doctor.data.intelligence.chatSessionStore
 import shifa.doctor.data.model.AiRequest
 import shifa.doctor.data.model.AiStreamEvent
@@ -55,6 +58,7 @@ import shifa.doctor.generated.resources.intelDocumentFailed
 import shifa.doctor.generated.resources.intelEmptyReply
 import shifa.doctor.generated.resources.intelMissingAppointmentOrSlot
 import shifa.doctor.generated.resources.intelMissingPatientOrSlot
+import shifa.doctor.generated.resources.intelRatingFailed
 import shifa.doctor.generated.resources.intelRescheduleFailed
 import shifa.doctor.generated.resources.intelRescheduleFailedNetwork
 import shifa.doctor.generated.resources.intelSlotConflict
@@ -81,10 +85,23 @@ data class ThreadUiState(
     val booking: Boolean = false,
     // INTEL-08: the visit the answer just opened (`open_appointment`), for the screen to open once; never from history.
     val autoOpen: IntelCard.OpenVisit? = null,
+    // INTEL-11: the answer (message index) whose thumbs down is asking why, with what the doctor picked and wrote.
+    val rating: RatingAsk? = null,
+    // The answer whose rating was just taken ("Thank you" beside its thumbs), and a rating the backend refused.
+    val rated: Int? = null,
+    val ratingError: CodeBanner? = null,
 ) {
     val busy: Boolean get() = asking != null && error == null
     val canSend: Boolean get() = draft.isNotBlank() && !busy && !booking
 }
+
+/** "What was wrong?" under a thumbs down: both answers are optional. */
+data class RatingAsk(
+    val index: Int,
+    val reason: RatingReason? = null,
+    val comment: String = "",
+    val sending: Boolean = false,
+)
 
 /** A booking card while the doctor works it: the call running, its failure, the other times shown. */
 data class CardUi(
@@ -115,6 +132,8 @@ class ThreadViewModel(
     transcription: TranscriptionRepository = transcriptionRepository,
     speechPlayer: () -> SpeechPlayer = ::createSpeechPlayer,
     private val tracker: Tracker = Tracking,
+    // INTEL-11: where a rating goes.
+    private val chats: AiChatsRepository = aiChatsRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ThreadUiState())
     val state: StateFlow<ThreadUiState> = _state.asStateFlow()
@@ -449,10 +468,13 @@ class ThreadViewModel(
                 reply,
                 patientId = ChatHistory.focusPatientId(stored),
                 conversationId = chat.id,
+                savedEvent = true,
             )
         turn =
             viewModelScope.launch {
                 val text = StringBuilder()
+                // The id the backend stored this answer under (INTEL-11); none from a backend older than that.
+                var answerId: Long? = null
                 val result =
                     ai.stream(request, morning = true) { e ->
                         when (e) {
@@ -468,17 +490,103 @@ class ThreadViewModel(
                                 _state.update { it.copy(toolName = e.name, card = e.payload) }
                             }
                             is AiStreamEvent.Draft -> Unit
+                            is AiStreamEvent.Saved -> {
+                                answerId = e.answerId
+                            }
                         }
                     }
-                result.fold({ finish(chat.id, question, askedAt, text.toString().trim()) }, ::fail)
+                result.fold({ finish(chat.id, question, askedAt, text.toString().trim(), answerId) }, ::fail)
             }
     }
+
+    /**
+     * Thumbs up ([up]) or down on the stored answer at [index] of the open chat (INTEL-11); the same thumb again
+     * takes the rating back. Shown at once and sent; a thumbs down then asks why (optional). A rating the backend
+     * didn't take is put back as it was, with a message.
+     */
+    fun rate(
+        index: Int,
+        up: Boolean,
+    ) {
+        val chat = store.state.value.active ?: return
+        val message = chat.messages.getOrNull(index)?.takeIf { it.canRate } ?: return
+        val serverId = message.serverId ?: return
+        val wanted = if (up) ChatMessage.RATING_UP else ChatMessage.RATING_DOWN
+        val next = wanted.takeIf { message.rating != it }
+        store.updateMessage(chat.id, index) { it.copy(rating = next) }
+        tracker.track(ChatEvents.IntelligenceAnswerRated(next?.lowercase() ?: "cleared"))
+        val down = next == ChatMessage.RATING_DOWN
+        _state.update {
+            it.copy(
+                rating = if (down) RatingAsk(index) else it.rating.unless(index),
+                rated = index.takeIf { next == ChatMessage.RATING_UP },
+                ratingError = null,
+            )
+        }
+        viewModelScope.launch {
+            chats.rate(serverId, next).onFailure { e ->
+                store.updateMessage(chat.id, index) { it.copy(rating = message.rating) }
+                _state.update {
+                    it.copy(rating = it.rating.unless(index), rated = it.rated.takeIf { r -> r != index })
+                }
+                ratingFailed(e)
+            }
+        }
+    }
+
+    private fun RatingAsk?.unless(index: Int) = this?.takeIf { it.index != index }
+
+    private fun ratingFailed(e: Throwable) =
+        _state.update {
+            it.copy(ratingError = CodeBanner(e.toUserMessage(Res.string.intelRatingFailed), requestId = e.requestId))
+        }
+
+    /** A reason chip under the thumbs down: one at a time, the same one again clears it. */
+    fun ratingReason(reason: RatingReason) =
+        _state.update { s ->
+            s.copy(rating = s.rating?.let { it.copy(reason = reason.takeIf { r -> r != it.reason }) })
+        }
+
+    fun ratingComment(text: String) =
+        _state.update { s -> s.copy(rating = s.rating?.copy(comment = text.take(MAX_RATING_COMMENT))) }
+
+    /** "Skip", Back, or leaving the question: the thumbs down stands without a reason. */
+    fun skipRatingReason() = _state.update { it.copy(rating = null, rated = it.rating?.index ?: it.rated) }
+
+    /** "Send": the thumbs down again, now with the reason and the note; nothing picked or written is a Skip. */
+    fun sendRatingReason() {
+        val ask = _state.value.rating?.takeIf { !it.sending } ?: return
+        val chat = store.state.value.active ?: return
+        val serverId = chat.messages.getOrNull(ask.index)?.serverId
+        if (serverId == null || (ask.reason == null && ask.comment.isBlank())) return skipRatingReason()
+        _state.update { it.copy(rating = ask.copy(sending = true), ratingError = null) }
+        viewModelScope.launch {
+            val reason = ask.reason?.name
+            tracker.track(
+                ChatEvents.IntelligenceRatingReasonSent(reason?.lowercase() ?: "none", ask.comment.isNotBlank()),
+            )
+            chats.rate(serverId, ChatMessage.RATING_DOWN, reason, ask.comment).fold(
+                {
+                    _state.update { s ->
+                        if (s.rating?.index == ask.index) s.copy(rating = null, rated = ask.index) else s
+                    }
+                },
+                { e ->
+                    _state.update { it.copy(rating = it.rating?.copy(sending = false)) }
+                    ratingFailed(e)
+                },
+            )
+        }
+    }
+
+    fun dismissRatingError() = _state.update { it.copy(ratingError = null) }
 
     private fun finish(
         chatId: String,
         question: String,
         askedAt: Instant,
         reply: String,
+        answerId: Long? = null,
     ) {
         // The doctor moved to another chat meanwhile (the turn is normally stopped first): never reopen this one.
         if (store.state.value.activeId != chatId) return
@@ -526,7 +634,7 @@ class ThreadViewModel(
             chatId,
             current +
                 ChatMessage(ChatMessage.ROLE_USER, question, askedAt) +
-                ChatMessage(ChatMessage.ROLE_ASSISTANT, said, now(), s.toolName, card),
+                ChatMessage(ChatMessage.ROLE_ASSISTANT, said, now(), s.toolName, card, serverId = answerId),
         )
         // Once per visit (id, kind, status, start) in this app run (flow 03/19 §4): asking again doesn't open it again.
         val open =
@@ -552,6 +660,7 @@ class ThreadViewModel(
 }
 
 private const val HTTP_CONFLICT = 409
+private const val MAX_RATING_COMMENT = 1000
 
 // What the running turn's tracking event says about how it was asked (never the question).
 private data class TurnTrack(

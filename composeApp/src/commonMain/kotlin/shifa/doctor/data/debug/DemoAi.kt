@@ -38,6 +38,8 @@ internal class DemoAi {
         morning: Boolean,
         draftId: String?,
         schedule: JsonArray,
+        // INTEL-11: the id the demo "stored" this answer under; sent as the `saved` event when the app asked for it.
+        answerId: Long? = null,
     ): String {
         val request = runCatching { apiJson.parseToJsonElement(body).jsonObject }.getOrNull()
         val language = request?.get("language")?.jsonPrimitive?.content?.uppercase() ?: "EN"
@@ -72,6 +74,21 @@ internal class DemoAi {
                         "draftId" to JsonPrimitive(draftId),
                         "draftLabel" to JsonPrimitive("AI draft"),
                         "canSave" to JsonPrimitive(true),
+                    ),
+                ),
+            )
+        }
+        val conversation = request?.get("conversationId")?.jsonPrimitive?.content
+        val wanted = request?.get("savedEvent")?.jsonPrimitive?.content == "true"
+        val failed = asked.contains("fail", ignoreCase = true)
+        if (morning && wanted && !failed && answerId != null && conversation != null) {
+            out.event(
+                "saved",
+                JsonObject(
+                    mapOf(
+                        "conversationId" to JsonPrimitive(conversation),
+                        "questionId" to JsonPrimitive(answerId - 1),
+                        "answerId" to JsonPrimitive(answerId),
                     ),
                 ),
             )

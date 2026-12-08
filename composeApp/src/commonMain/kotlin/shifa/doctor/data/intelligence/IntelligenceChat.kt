@@ -14,19 +14,30 @@ import shifa.doctor.data.api.apiJson
 import shifa.doctor.data.api.rows
 import shifa.doctor.utils.DART_WS
 
-/** One turn of a local Intelligence chat: `user` or `assistant`, with the tool card an assistant turn showed. */
+/**
+ * One turn of a local Intelligence chat: `user` or `assistant`, with the tool card an assistant turn showed.
+ * [serverId] is the answer's id on the backend (INTEL-11; null for chats from before it, which can't be rated) and
+ * [rating] the doctor's thumbs on it ([RATING_UP], [RATING_DOWN] or none).
+ */
 data class ChatMessage(
     val role: String,
     val content: String,
     val at: Instant,
     val toolName: String? = null,
     val cardPayload: JsonObject? = null,
+    val serverId: Long? = null,
+    val rating: String? = null,
 ) {
     val isUser: Boolean get() = role == ROLE_USER
+
+    /** An answer the backend stored: only those take a rating. */
+    val canRate: Boolean get() = !isUser && serverId != null
 
     companion object {
         const val ROLE_USER = "user"
         const val ROLE_ASSISTANT = "assistant"
+        const val RATING_UP = "UP"
+        const val RATING_DOWN = "DOWN"
     }
 }
 
@@ -140,6 +151,8 @@ private data class MessageWire(
     val at: String? = null,
     val toolName: String? = null,
     val cardPayload: JsonElement? = null,
+    val serverId: Long? = null,
+    val rating: String? = null,
 ) {
     fun toMessage(now: Instant) =
         ChatMessage(
@@ -148,10 +161,13 @@ private data class MessageWire(
             at.toInstant() ?: now,
             toolName,
             cardPayload as? JsonObject,
+            serverId,
+            rating?.takeIf { it == ChatMessage.RATING_UP || it == ChatMessage.RATING_DOWN },
         )
 
     companion object {
-        fun of(m: ChatMessage) = MessageWire(m.role, m.content, m.at.toString(), m.toolName, m.cardPayload)
+        fun of(m: ChatMessage) =
+            MessageWire(m.role, m.content, m.at.toString(), m.toolName, m.cardPayload, m.serverId, m.rating)
     }
 }
 

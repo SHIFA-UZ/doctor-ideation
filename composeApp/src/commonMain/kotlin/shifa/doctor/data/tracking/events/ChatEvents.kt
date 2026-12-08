@@ -115,6 +115,17 @@ object ChatEvents {
 
     data object IntelligenceConversationDeleted : TrackEvent("intelligence_conversation_deleted")
 
+    /** A thumb under an answer. [rating]: `up` / `down` / `cleared` (the same thumb again). Never the answer. */
+    data class IntelligenceAnswerRated(
+        val rating: String,
+    ) : TrackEvent("intelligence_answer_rated", "rating" to rating)
+
+    /** "Send" under a thumbs down. [reason]: the chip's code in lower case, or `none`; never the note's text. */
+    data class IntelligenceRatingReasonSent(
+        val reason: String,
+        val hasComment: Boolean,
+    ) : TrackEvent("intelligence_rating_reason_sent", "reason" to reason, "has_comment" to hasComment)
+
     /** The open chat went to the share sheet as a `.txt`. */
     data object IntelligenceConversationExported : TrackEvent("intelligence_conversation_exported")
 

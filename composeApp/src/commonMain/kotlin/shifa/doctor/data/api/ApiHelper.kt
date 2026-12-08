@@ -224,6 +224,8 @@ private val ENDPOINT_WORDS =
         "start", "status", "stream", "stripe", "subscription", "synthesize", "tasks", "templates", "test-notification",
         "timeline", "to-check", "token", "top-diagnoses", "transcribe", "transcription-feedback", "treatment-plans",
         "twin", "twin-briefing", "unread",
+        // INTEL-11: the stored Intelligence chats.
+        "chat-messages", "chats", "rating", "title", "training-consent",
         "unread-count", "upload-attachment", "upload-recording", "valid-range", "validity-periods", "verify-email-otp",
         "verify-key", "verify-login-sms-otp", "video", "visit-facts", "visits", "walk-in", "xray",
     )

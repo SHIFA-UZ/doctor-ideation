@@ -208,6 +208,18 @@ object ApiConfig {
         // TWIN-02: a briefing written from the twin's confirmed facts.
         fun twinBriefing(patientId: Long) = "ai/twin-briefing/$patientId"
 
+        // INTEL-11: the doctor's Intelligence chats as the backend keeps them, a rating per answer, and the
+        // training consent.
+        const val AI_CHATS = "ai/chats"
+
+        fun aiChat(conversationId: String) = "ai/chats/$conversationId"
+
+        fun aiChatTitle(conversationId: String) = "ai/chats/$conversationId/title"
+
+        fun aiChatRating(messageId: Long) = "ai/chat-messages/$messageId/rating"
+
+        const val AI_TRAINING_CONSENT = "ai/training-consent"
+
         const val SUBSCRIPTION_PLANS = "doctor/subscription/plans"
         const val SUBSCRIPTION_ME = "doctor/subscription/me"
         const val SUBSCRIPTION_CHECKOUT = "doctor/subscription/checkout"

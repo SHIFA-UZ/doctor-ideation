@@ -124,6 +124,8 @@ Group B7: chat and Shifa Intelligence (`ui/chat`, `intelligence`).
 | `intelligence_cancel_answered` | `is_confirmed`: Boolean | `ThreadViewModel` | The cancellation card's "Yes, cancel" ([isConfirmed]) or "Keep them"; the backend cancels, not the app. |
 | `intelligence_conversation_renamed` | — | `IntelligenceViewModel` |  |
 | `intelligence_conversation_deleted` | — | `IntelligenceViewModel` |  |
+| `intelligence_answer_rated` | `rating`: String | `ThreadViewModel` | A thumb under an answer. [rating]: `up` / `down` / `cleared` (the same thumb again). Never the answer. |
+| `intelligence_rating_reason_sent` | `reason`: String, `has_comment`: Boolean | `ThreadViewModel` | "Send" under a thumbs down. [reason]: the chip's code in lower case, or `none`; never the note's text. |
 | `intelligence_conversation_exported` | — | `IntelligenceViewModel` | The open chat went to the share sheet as a `.txt`. |
 | `intelligence_conversation_export_failed` | `reason`: String | `IntelligenceViewModel` | [reason]: `empty` (nothing to export yet) / `share_failed` (the share sheet couldn't open). |
 | `intelligence_voice_transcribed` | `mode`: String | `VoiceSession` | A take was transcribed and goes to Shifa as a question. [mode]: `hands_free` (the mic) / `dictation`. |

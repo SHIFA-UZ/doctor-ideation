@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,10 +50,12 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import shifa.doctor.data.intelligence.ChatMessage
 import shifa.doctor.data.intelligence.ChatSession
 import shifa.doctor.data.intelligence.IntelCard
+import shifa.doctor.data.intelligence.RatingReason
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.ic_check_16
 import shifa.doctor.generated.resources.ic_dictate_18
@@ -59,6 +63,8 @@ import shifa.doctor.generated.resources.ic_mic_18
 import shifa.doctor.generated.resources.ic_send_18
 import shifa.doctor.generated.resources.ic_sparkles_16
 import shifa.doctor.generated.resources.ic_stop_filled_16
+import shifa.doctor.generated.resources.ic_thumbs_down_18
+import shifa.doctor.generated.resources.ic_thumbs_up_18
 import shifa.doctor.generated.resources.ic_user_16
 import shifa.doctor.generated.resources.intelBannerHandsFreeSubtitle
 import shifa.doctor.generated.resources.intelBannerManualSubtitle
@@ -77,6 +83,16 @@ import shifa.doctor.generated.resources.intelHandsFreeOn
 import shifa.doctor.generated.resources.intelInterruptSpeak
 import shifa.doctor.generated.resources.intelMicTalk
 import shifa.doctor.generated.resources.intelPatient
+import shifa.doctor.generated.resources.intelRateBad
+import shifa.doctor.generated.resources.intelRateGood
+import shifa.doctor.generated.resources.intelRatingComment
+import shifa.doctor.generated.resources.intelRatingReasonIncomplete
+import shifa.doctor.generated.resources.intelRatingReasonLanguage
+import shifa.doctor.generated.resources.intelRatingReasonNotAsked
+import shifa.doctor.generated.resources.intelRatingReasonOther
+import shifa.doctor.generated.resources.intelRatingReasonWrong
+import shifa.doctor.generated.resources.intelRatingThanks
+import shifa.doctor.generated.resources.intelRatingWhy
 import shifa.doctor.generated.resources.intelRecordingHold
 import shifa.doctor.generated.resources.intelReviewing
 import shifa.doctor.generated.resources.intelSendingRecording
@@ -85,8 +101,10 @@ import shifa.doctor.generated.resources.intelStopListening
 import shifa.doctor.generated.resources.intelTapToSendRecording
 import shifa.doctor.generated.resources.intelTranscribingRecording
 import shifa.doctor.generated.resources.intelVoiceStop
+import shifa.doctor.generated.resources.optional
 import shifa.doctor.generated.resources.retry
 import shifa.doctor.generated.resources.send
+import shifa.doctor.generated.resources.skip
 import shifa.doctor.generated.resources.today
 import shifa.doctor.generated.resources.transcribing
 import shifa.doctor.generated.resources.voiceSpeaking
@@ -101,10 +119,14 @@ import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.AiResponseText
+import shifa.doctor.ui.widgets.ShifaChip
 import shifa.doctor.ui.widgets.ShifaIconButton
 import shifa.doctor.ui.widgets.ShifaIconButtonVariant
+import shifa.doctor.ui.widgets.ShifaInputField
 import shifa.doctor.ui.widgets.ShifaLink
+import shifa.doctor.ui.widgets.ShifaPrimaryButton
 import shifa.doctor.ui.widgets.ShifaSpinner
+import shifa.doctor.ui.widgets.ShifaTertiaryButton
 import shifa.doctor.ui.widgets.VoiceOrbPanel
 import shifa.doctor.ui.widgets.VoicePhase
 import shifa.doctor.ui.widgets.sendOnEnter
@@ -121,6 +143,12 @@ class ThreadActions(
     val stopTake: () -> Unit = {},
     val discard: () -> Unit = {},
     val handsFreeOff: () -> Unit = {},
+    // INTEL-11: the thumbs under a stored answer, and the optional "What was wrong?" after a thumbs down.
+    val rate: (index: Int, up: Boolean) -> Unit = { _, _ -> },
+    val ratingReason: (RatingReason) -> Unit = {},
+    val ratingComment: (String) -> Unit = {},
+    val sendRating: () -> Unit = {},
+    val skipRating: () -> Unit = {},
 )
 
 /** Where a saved card sits in the chat, and whether its buttons work (see [ToolCard]). */
@@ -133,6 +161,7 @@ data class CardAt(
  * The conversation (flow 03/03, board `DaIntel` thread): the doctor's bubbles on the right, Shifa's answers with the
  * sparkle, rendered text and the card slot, "Reviewing…" until the first token, the growing reply, an error with
  * Retry. The list follows the newest content while the doctor is at the bottom. [card] draws a tool card (INTEL-05).
+ * An answer the backend stored ends in the rating row (INTEL-11, board 7 of the Sevara canvas).
  */
 @Composable
 internal fun ThreadList(
@@ -205,6 +234,7 @@ internal fun ThreadList(
                     m.at,
                     now,
                     streaming = false,
+                    footer = { if (m.canRate) RatingRow(i, m.rating, state, actions) },
                 ) {
                     m.cardPayload?.let { card(m.toolName, it, CardAt(i, live(i, m))) }
                 }
@@ -282,6 +312,7 @@ private fun AssistantBlock(
     at: Instant?,
     now: Instant,
     streaming: Boolean,
+    footer: @Composable () -> Unit = {},
     card: @Composable () -> Unit,
 ) = Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
     at?.let { Text(stamp(it, now), style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Tertiary) }
@@ -302,7 +333,95 @@ private fun AssistantBlock(
         }
     }
     Box(Modifier.padding(start = ShifaSize.S26)) { card() }
+    Box(Modifier.padding(start = ShifaSize.S26)) { footer() }
 }
+
+/**
+ * The thumbs under a stored answer (INTEL-11): one tap rates it, the same thumb again takes the rating back, and a
+ * thumbs down opens the optional "What was wrong?". The thumbs start at the text's left edge, as on the board.
+ */
+@Composable
+private fun RatingRow(
+    index: Int,
+    rating: String?,
+    state: ThreadUiState,
+    actions: ThreadActions,
+) = Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S8)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ShifaSize.S4),
+    ) {
+        ShifaIconButton(
+            Res.drawable.ic_thumbs_up_18,
+            tr(Res.string.intelRateGood),
+            { actions.rate(index, true) },
+            variant = ShifaIconButtonVariant.Ghost,
+            selected = rating == ChatMessage.RATING_UP,
+        )
+        ShifaIconButton(
+            Res.drawable.ic_thumbs_down_18,
+            tr(Res.string.intelRateBad),
+            { actions.rate(index, false) },
+            variant = ShifaIconButtonVariant.Ghost,
+            selected = rating == ChatMessage.RATING_DOWN,
+        )
+        if (state.rated == index) {
+            Text(
+                tr(Res.string.intelRatingThanks),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = ShifaTextStyles.metaSmall(),
+                color = ShifaColors.Text.Secondary,
+            )
+        }
+    }
+    state.rating?.takeIf { it.index == index }?.let { RatingReasons(it, actions) }
+}
+
+/** "What was wrong?": a reason chip and a note, both optional; Skip leaves the thumbs down as it is. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RatingReasons(
+    ask: RatingAsk,
+    actions: ThreadActions,
+) = Column(
+    Modifier.fillMaxWidth().background(ShifaColors.Bg.Canvas, ShifaRadius.ControlLg).padding(ShifaSize.S16),
+    verticalArrangement = Arrangement.spacedBy(ShifaSize.S12),
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ShifaSize.S6),
+    ) {
+        Text(tr(Res.string.intelRatingWhy), style = ShifaTextStyles.buttonCompact(), color = ShifaColors.Text.Primary)
+        Text(tr(Res.string.optional), style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Secondary)
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
+        verticalArrangement = Arrangement.spacedBy(ShifaSize.S8),
+    ) {
+        RatingReason.entries.forEach { reason ->
+            ShifaChip(tr(reason.label), ask.reason == reason, { actions.ratingReason(reason) })
+        }
+    }
+    ShifaInputField(ask.comment, actions.ratingComment, tr(Res.string.intelRatingComment), multiline = true)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ShifaSize.S12, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShifaTertiaryButton(tr(Res.string.skip), actions.skipRating, enabled = !ask.sending)
+        ShifaPrimaryButton(tr(Res.string.send), actions.sendRating, loading = ask.sending)
+    }
+}
+
+private val RatingReason.label: StringResource
+    get() =
+        when (this) {
+            RatingReason.WRONG -> Res.string.intelRatingReasonWrong
+            RatingReason.INCOMPLETE -> Res.string.intelRatingReasonIncomplete
+            RatingReason.NOT_WHAT_I_ASKED -> Res.string.intelRatingReasonNotAsked
+            RatingReason.WRONG_LANGUAGE -> Res.string.intelRatingReasonLanguage
+            RatingReason.OTHER -> Res.string.intelRatingReasonOther
+        }
 
 /** "Patient · Karimov Anvar" above the composer while the chat is about a patient (flow 03/03 §3). */
 @Composable
