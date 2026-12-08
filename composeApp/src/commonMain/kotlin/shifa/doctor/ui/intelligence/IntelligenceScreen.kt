@@ -131,6 +131,9 @@ class IntelligenceActions(
     val delete: () -> Unit = {},
     val export: () -> Unit = {},
     val dismissBanner: () -> Unit = {},
+    // INTEL-11: the training question's two answers, and closing it without one.
+    val answerConsent: (Boolean) -> Unit = {},
+    val closeConsent: () -> Unit = {},
 )
 
 /**
@@ -207,6 +210,11 @@ fun IntelligenceScreen(
             stopTake = thread.voice::stopTake,
             discard = thread.voice::discard,
             handsFreeOff = thread.voice::handsFreeOff,
+            rate = thread::rate,
+            ratingReason = thread::ratingReason,
+            ratingComment = thread::ratingComment,
+            sendRating = thread::sendRatingReason,
+            skipRating = thread::skipRatingReason,
         )
     LifecycleResumeEffect(viewModel) {
         viewModel.load()
@@ -248,6 +256,8 @@ fun IntelligenceScreen(
                 }
             },
             dismissBanner = viewModel::dismissBanner,
+            answerConsent = viewModel::answerConsent,
+            closeConsent = viewModel::closeConsent,
         ),
     ) { s ->
         val chat = s.active
@@ -318,6 +328,10 @@ fun IntelligenceScreen(
         codeBanner(voice.banner, thread.voice::dismiss)?.let {
             Box(Modifier.padding(horizontal = ShifaSpacing.Inset.Md, vertical = ShifaSize.S4)) { it() }
         }
+        // INTEL-11: a rating the backend didn't take (the thumb is back as it was).
+        codeBanner(turn.ratingError, thread::dismissRatingError)?.let {
+            Box(Modifier.padding(horizontal = ShifaSpacing.Inset.Md, vertical = ShifaSize.S4)) { it() }
+        }
         // A take whose upload failed is kept: Retry sends it again.
         if (voice.canResend) {
             Box(Modifier.padding(horizontal = ShifaSpacing.Inset.Md)) {
@@ -357,6 +371,7 @@ internal fun IntelligenceContent(
             )
         }
     }
+    if (state.consentAsk) TrainingConsentSheet(state, actions)
 }
 
 /** Back, "Shifa Intelligence" with its subtitle, History, New conversation; the options only in a conversation. */

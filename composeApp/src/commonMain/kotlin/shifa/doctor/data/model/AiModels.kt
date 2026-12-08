@@ -13,7 +13,8 @@ data class AiMessage(
 /**
  * The body of both AI streams (`DoctorAiRequest`): [language] is `EN`, `RU` or `UZ`; [conversationId] (≤ 128 chars)
  * is the local chat session's id, which the backend keys its memory and pending confirmations on, so a new session
- * needs a new one.
+ * needs a new one; it is also the id the backend keeps the chat under (INTEL-11). [savedEvent]: this app reads the
+ * `saved` event, which the backend sends only when asked (older apps show an unknown event as answer text).
  */
 @Serializable
 data class AiRequest(
@@ -23,9 +24,13 @@ data class AiRequest(
     val patientId: Long? = null,
     val consultationId: Long? = null,
     val conversationId: String? = null,
+    val savedEvent: Boolean? = null,
 )
 
-/** What an AI stream delivers, in order: text pieces, tool cards (morning stream), and the saved draft (`/ai/stream`). */
+/**
+ * What an AI stream delivers, in order: text pieces, tool cards (morning stream), the saved draft (`/ai/stream`),
+ * and, last on the morning stream, the ids the backend stored the turn under.
+ */
 sealed interface AiStreamEvent {
     data class Token(
         val text: String,
@@ -42,7 +47,24 @@ sealed interface AiStreamEvent {
         val draftLabel: String = "Draft",
         val canSave: Boolean = true,
     ) : AiStreamEvent
+
+    /** The turn as the backend stored it (INTEL-11): [answerId] is what a rating names. */
+    @Serializable
+    data class Saved(
+        val conversationId: String = "",
+        val questionId: Long = 0,
+        val answerId: Long = 0,
+    ) : AiStreamEvent
 }
+
+/** `GET` / `PUT /ai/training-consent`: may Shifa train its AI on this doctor's chats; [decided] false until asked. */
+@Serializable
+data class AiTrainingConsent(
+    val decided: Boolean = false,
+    val allowed: Boolean = false,
+    val decidedAt: String? = null,
+    val textVersion: String? = null,
+)
 
 /** `POST /ai/speak`: the audio and its type (Uzbek comes back as `audio/wav`, English and Russian as `audio/mpeg`). */
 class SpokenAudio(

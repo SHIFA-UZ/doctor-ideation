@@ -153,7 +153,8 @@ class AiRepository(
 
 /**
  * An SSE event as the app reads it (02 §3.2): `draft` → the draft (dropped without an id: nothing to confirm),
- * `tool` → a card (dropped without a name or an object payload), anything else with data → a text piece.
+ * `tool` → a card (dropped without a name or an object payload), `saved` → the stored turn's ids (INTEL-11),
+ * anything else with data → a text piece.
  */
 internal fun aiEvent(e: SseEvent): AiStreamEvent? =
     when (e.event) {
@@ -162,6 +163,12 @@ internal fun aiEvent(e: SseEvent): AiStreamEvent? =
                 .getOrNull()
                 ?.takeIf { it.draftId.isNotBlank() }
                 .also { if (it == null) httpLogger.log("FAILED parse draft event") }
+        // Never text: an answer that couldn't be read is only an answer without a rating row.
+        "saved" ->
+            runCatching { apiJson.decodeFromString(AiStreamEvent.Saved.serializer(), e.data) }
+                .getOrNull()
+                ?.takeIf { it.answerId > 0 }
+                .also { if (it == null) httpLogger.log("FAILED parse saved event") }
         "tool" -> {
             val o = runCatching { apiJson.parseToJsonElement(e.data).jsonObject }.getOrNull()
             val name = o?.get("name")?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }.orEmpty()

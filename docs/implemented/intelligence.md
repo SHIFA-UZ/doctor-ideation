@@ -545,3 +545,45 @@ Built 2026-12-07 (D-29). After board 4 of the Sevara design canvas ("Shifa Intel
   mislead), the activity log, a "recording without a patient" entry (it is on Home).
 - **Tests:** none of its own (it draws `SevaraViewModel`'s state, covered by `SevaraViewModelTest`). No screenshots.
 
+## INTEL-11 · Stored chats: ratings and the training consent
+
+Built 2026-12-08 (D-31). Not on the `DaIntel` board: board 7 of the Sevara design canvas, built from the board's own
+parts. Backend: `ai_chat_*` tables, `AiChatService` (its pull request of the same day); the routes are in
+`docs/kmp-spec/15-api-reference.md` §2.5 and the backend's `docs/api/ai-stream-codes.md`.
+
+- **What the backend does by itself:** `POST /ai/morning/stream` stores the last user message and its own answer when
+  the answer is complete and the request names the chat (`conversationId`, which the app has always sent). The app
+  uploads nothing, and chats written before this are not sent.
+- **The answer's id:** the app sends `savedEvent: true`; the stream then ends with `event: saved`
+  (`{conversationId, questionId, answerId}`), read by `aiEvent` as `AiStreamEvent.Saved` (never as text; without a
+  usable `answerId` it is dropped). `ThreadViewModel.finish` puts it on the saved answer (`ChatMessage.serverId`).
+  A backend from before INTEL-11 sends no such event: the answer is saved as before and shows no thumbs.
+- **Rating** (`RatingRow` under a stored answer, `ShifaIconButton` Ghost with `selected`): `rate(index, up)` shows the
+  thumb at once (`ChatSessionStore.updateMessage`, so it survives a restart) and sends
+  `PUT /ai/chat-messages/{id}/rating`; the same thumb again takes it back (`{}`); a thumbs up says "Thank you". A
+  thumbs down opens "What was wrong?" (`RatingReasons`: the five `RatingReason` chips, a note, Skip, Send); Send is
+  the thumbs down again with the reason and the note, and Send with nothing chosen is a Skip. A rating the backend
+  refused is put back as it was, with a banner above the composer (`ThreadUiState.ratingError`). The thumbs differ
+  from board 7 in one thing: a chosen thumbs down is teal like a chosen thumbs up (the kit's `selected`), not red.
+- **Delete and rename:** deleting a chat with messages adds its id to `ChatDeleteOutbox` (encrypted settings, per
+  doctor) and flushes it; a failed delete stays and goes out on the next return to Intelligence (a 404 counts as
+  deleted, a 403 is dropped). A rename is passed on once, best effort. The 50-chat cap on the device does not delete
+  the backend's copy of the chats it drops.
+- **The consent:** `IntelligenceViewModel.load` reads `GET /ai/training-consent` once per app run; undecided →
+  `TrainingConsentSheet` ("Not now" and "Allow" as two `ShifaSecondaryButton`s). The answer goes with the wording
+  version (`AiChatsRepository.CONSENT_TEXT_VERSION`, to change whenever `trainingConsentBody` changes its meaning)
+  and the app language. Closing the sheet records nothing and the next app run asks again; a failed save keeps the
+  sheet open with a message; a read that failed (offline, an older backend) is tried on the next return.
+- **Profile → Privacy & data** (`ui/profile/AiChatsPrivacy.kt`): the section "Shifa AI and your chats" shows only
+  once the consent was read. The switch records the other answer and moves when the backend has it. "Delete all my
+  chats" asks first, deletes at the backend, and only then clears this doctor's chats on the device and the outbox.
+  Chats on the doctor's other devices stay on those devices until deleted there (they are no longer at Shifa).
+- **Demo:** the morning stream ends in `saved` when asked; rating, rename and delete are taken; the consent starts
+  unanswered, so the question shows once per demo run.
+- **Not built:** chats on another device (the server's list is not read; a card's state lives on the device),
+  previews and screenshot tests (the goldens are recorded on a Mac), the patient's chat inside a patient record
+  (`/ai/stream`, not stored by the backend).
+- **Tests:** `ThreadViewModelTest` (the id kept and asked for, no thumbs without it, up / back, down with reason
+  and note, Skip, a refused rating), `IntelligenceViewModelTest` (delete and the outbox offline, rename, the question
+  asked / not asked / read again / failing), `AiChatsRepositoryTest`, `AiChatsPrivacyViewModelTest`,
+  `IntelligenceChatTest`, `AiRepositoryTest`, `DemoBackendTest`.

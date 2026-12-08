@@ -168,6 +168,31 @@ class ChatSessionStore(
         save(_state.value.copy(sessions = sessions))
     }
 
+    /**
+     * One message changed in place (INTEL-11: the doctor's rating of an answer): like [updateCard], the chat keeps its
+     * place and the open chat stays open.
+     */
+    fun updateMessage(
+        id: String,
+        index: Int,
+        change: (ChatMessage) -> ChatMessage,
+    ) {
+        ensureLoaded()
+        val sessions =
+            _state.value.sessions.map { chat ->
+                val message = chat.messages.getOrNull(index)?.takeIf { chat.id == id } ?: return@map chat
+                chat.copy(messages = chat.messages.toMutableList().apply { set(index, change(message)) })
+            }
+        save(_state.value.copy(sessions = sessions))
+    }
+
+    /** "Delete all my chats" (INTEL-11): this doctor's chats on this device go, and a new empty one opens. */
+    fun clear() {
+        ensureLoaded()
+        val created = newSession()
+        save(ChatStoreState(listOf(created), created.id, loaded = true))
+    }
+
     private fun newSession(): ChatSession {
         val at = now()
         // Unique even for two chats made in the same millisecond (the id is the backend's conversation key).

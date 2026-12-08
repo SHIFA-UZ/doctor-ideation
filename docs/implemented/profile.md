@@ -514,3 +514,9 @@ mention "the Save check" describe the header as it was before this change.
   (`<doctor>-<id>-<time>.<ext>`), so rows, the delete button's label and the delete sheet say "Certificate {n} · PDF"
   (`certificateLabel`, new string `certificateNumbered`). Keeping the uploaded name needs an additive backend change.
 
+## INTEL-11 in Privacy & data
+
+2026-12-08 (D-31): Privacy & data gained the section "Shifa AI and your chats" between the data rows and "Delete
+account" (`ui/profile/AiChatsPrivacy.kt`, drawn in `PrivacyContent`'s `aiChats` slot): the switch "Use my chats to
+train Shifa AI" and "Delete all my chats". See intelligence.md, INTEL-11. Not on the `DaProfile` board (board 7 of
+the Sevara design canvas). Tests: `AiChatsPrivacyViewModelTest`. No screenshot.

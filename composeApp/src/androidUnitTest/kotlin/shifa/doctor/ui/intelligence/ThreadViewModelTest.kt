@@ -28,8 +28,11 @@ import shifa.doctor.data.ai.AiRepository
 import shifa.doctor.data.api.apiJson
 import shifa.doctor.data.api.createHttpClient
 import shifa.doctor.data.appointments.AppointmentsRepository
+import shifa.doctor.data.intelligence.AiChatsRepository
 import shifa.doctor.data.intelligence.CardSlot
+import shifa.doctor.data.intelligence.ChatMessage
 import shifa.doctor.data.intelligence.ChatSessionStore
+import shifa.doctor.data.intelligence.RatingReason
 import shifa.doctor.data.model.VisitKind
 import shifa.doctor.data.tracking.RecordingTracker
 import shifa.doctor.data.tracking.events.CalendarEvents
@@ -40,6 +43,7 @@ import shifa.doctor.generated.resources.aiUnavailable
 import shifa.doctor.generated.resources.intelBookingFailed
 import shifa.doctor.generated.resources.intelEmptyReply
 import shifa.doctor.generated.resources.intelMissingPatientOrSlot
+import shifa.doctor.generated.resources.intelRatingFailed
 import shifa.doctor.generated.resources.intelSlotConflict
 import shifa.doctor.stopAll
 
@@ -82,6 +86,13 @@ class ThreadViewModelTest {
                     val json = if (status == HttpStatusCode.OK) """{"committedFacts":[$COMMITTED_1021,$COMMITTED_1022],"createdTaskIds":[5]}""" else "{}"
                     return@MockEngine respond(json, status, headersOf(HttpHeaders.ContentType, "application/json"))
                 }
+                // INTEL-11: a rating, held and answered like the booking calls.
+                if (path.startsWith("ai/chat-messages/")) {
+                    calls += "${req.method.value} $path" to req.body.toByteArray().decodeToString()
+                    gate?.await()
+                    val status = callAnswers.removeFirstOrNull() ?: HttpStatusCode.OK
+                    return@MockEngine respond("{}", status, headersOf(HttpHeaders.ContentType, "application/json"))
+                }
                 bodies += req.body.toByteArray().decodeToString()
                 val (status, body) = answers.removeFirst()
                 val type = if (status == HttpStatusCode.OK) "text/event-stream" else "application/json"
@@ -105,7 +116,18 @@ class ThreadViewModelTest {
             },
             AppointmentsRepository { client },
             tracker = tracker,
+            chats = AiChatsRepository { client },
         ).also { created += it }
+
+    // One answered turn the backend stored as answer 12 (INTEL-11).
+    private fun stored(classToTest: ThreadViewModel) {
+        answers += HttpStatusCode.OK to
+            "data:Two visits.\n\nevent:saved\ndata:{\"conversationId\":\"c\",\"questionId\":11,\"answerId\":12}\n\n"
+        classToTest.send("What is on today?")
+        settle { store.state.value.active!!.messages.size == 2 && !classToTest.state.value.busy }
+    }
+
+    private fun answer() = store.state.value.active!!.messages[1]
 
     // One answered turn whose card is [payload] (the second saved message).
     private fun withCard(
@@ -138,6 +160,97 @@ class ThreadViewModelTest {
             if (check()) return
             Thread.sleep(10)
         }
+    }
+
+    @Test
+    fun `the stored answer's id is kept, never shown as text, and the app asks for it`() {
+        val classToTest = vm()
+        stored(classToTest)
+        assertThat(answer().content).isEqualTo("Two visits.")
+        assertThat(answer().serverId).isEqualTo(12)
+        assertThat(answer().canRate).isTrue()
+        assertThat(store.state.value.active!!.messages[0].canRate).isFalse()
+        assertThat(apiJson.parseToJsonElement(bodies.single()).jsonObject["savedEvent"]!!.jsonPrimitive.content)
+            .isEqualTo("true")
+    }
+
+    @Test
+    fun `an answer from a backend that stores nothing can't be rated`() {
+        answers += HttpStatusCode.OK to "data:Two visits.\n\n"
+        val classToTest = vm()
+        classToTest.send("What is on today?")
+        settle { store.state.value.active!!.messages.size == 2 }
+        assertThat(answer().canRate).isFalse()
+        classToTest.rate(1, up = true)
+        assertThat(answer().rating).isNull()
+        assertThat(calls).isEmpty()
+    }
+
+    @Test
+    fun `a thumbs up is shown at once and sent, the same thumb again takes it back`() {
+        val classToTest = vm()
+        stored(classToTest)
+        classToTest.rate(1, up = true)
+        assertThat(answer().rating).isEqualTo(ChatMessage.RATING_UP)
+        assertThat(classToTest.state.value.rated).isEqualTo(1)
+        assertThat(classToTest.state.value.rating).isNull()
+        settle { calls.size == 1 }
+        assertThat(calls[0]).isEqualTo("PUT ai/chat-messages/12/rating" to """{"rating":"UP"}""")
+
+        classToTest.rate(1, up = true)
+        assertThat(answer().rating).isNull()
+        settle { calls.size == 2 }
+        assertThat(calls[1].second).isEqualTo("{}")
+        assertThat(tracker.events).containsAtLeast(
+            ChatEvents.IntelligenceAnswerRated("up"),
+            ChatEvents.IntelligenceAnswerRated("cleared"),
+        )
+    }
+
+    @Test
+    fun `a thumbs down asks why, and Send adds the reason and the note`() {
+        val classToTest = vm()
+        stored(classToTest)
+        classToTest.rate(1, up = false)
+        assertThat(answer().rating).isEqualTo(ChatMessage.RATING_DOWN)
+        assertThat(classToTest.state.value.rating).isEqualTo(RatingAsk(1))
+        settle { calls.size == 1 }
+
+        classToTest.ratingReason(RatingReason.WRONG)
+        classToTest.ratingReason(RatingReason.INCOMPLETE)
+        classToTest.ratingComment(" Six visits, not two ")
+        classToTest.sendRatingReason()
+        settle { calls.size == 2 && classToTest.state.value.rating == null }
+        assertThat(calls[1].second)
+            .isEqualTo("""{"rating":"DOWN","reason":"INCOMPLETE","comment":"Six visits, not two"}""")
+        assertThat(classToTest.state.value.rated).isEqualTo(1)
+        assertThat(tracker.events).contains(ChatEvents.IntelligenceRatingReasonSent("incomplete", true))
+    }
+
+    @Test
+    fun `Skip, or Send with nothing picked, leaves the thumbs down without a second call`() {
+        val classToTest = vm()
+        stored(classToTest)
+        classToTest.rate(1, up = false)
+        settle { calls.size == 1 }
+        classToTest.sendRatingReason()
+        assertThat(classToTest.state.value.rating).isNull()
+        assertThat(answer().rating).isEqualTo(ChatMessage.RATING_DOWN)
+        assertThat(calls).hasSize(1)
+    }
+
+    @Test
+    fun `a rating the backend refuses is put back as it was, with a message`() {
+        val classToTest = vm()
+        stored(classToTest)
+        callAnswers += HttpStatusCode.InternalServerError
+        classToTest.rate(1, up = false)
+        settle { classToTest.state.value.ratingError != null }
+        assertThat(answer().rating).isNull()
+        assertThat(classToTest.state.value.rating).isNull()
+        assertThat(classToTest.state.value.ratingError!!.text).isEqualTo(Res.string.intelRatingFailed)
+        classToTest.dismissRatingError()
+        assertThat(classToTest.state.value.ratingError).isNull()
     }
 
     @Test

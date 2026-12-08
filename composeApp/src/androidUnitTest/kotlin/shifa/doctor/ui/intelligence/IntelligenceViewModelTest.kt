@@ -2,7 +2,12 @@ package shifa.doctor.ui.intelligence
 
 import com.google.common.truth.Truth.assertThat
 import com.russhwolf.settings.MapSettings
+import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -14,12 +19,17 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import shifa.doctor.data.api.createHttpClient
+import shifa.doctor.data.intelligence.AiChatsRepository
+import shifa.doctor.data.intelligence.ChatDeleteOutbox
 import shifa.doctor.data.intelligence.ChatMessage
 import shifa.doctor.data.intelligence.ChatSessionStore
+import shifa.doctor.data.storage.AppLanguage
 import shifa.doctor.data.tracking.RecordingTracker
 import shifa.doctor.data.tracking.events.ChatEvents
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.intelDownloadEmpty
+import shifa.doctor.generated.resources.trainingConsentFailed
 import shifa.doctor.stopAll
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -29,6 +39,50 @@ class IntelligenceViewModelTest {
     private var clock = Instant.parse("2026-11-05T05:00:00Z")
     private val store = ChatSessionStore(MapSettings(), { "1" }, { clock })
 
+    // INTEL-11: the backend's side. "DELETE ai/chats/x" and the like, in order; the consent the backend holds
+    // (null: never answered); the status of the next call.
+    private val calls = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private var consent: Boolean? = true
+    private var nextStatus = HttpStatusCode.OK
+    private val client =
+        createHttpClient(
+            { null },
+            MockEngine { req ->
+                val path = req.url.encodedPath.removePrefix("/api/")
+                val body = req.body.toByteArray().decodeToString()
+                calls += "${req.method.value} $path $body".trim()
+                val status = nextStatus.also { nextStatus = HttpStatusCode.OK }
+                if (status == HttpStatusCode.OK && req.method.value == "PUT" && path == "ai/training-consent") {
+                    consent = body.contains("\"allowed\":true")
+                }
+                respond(
+                    """{"decided":${consent != null},"allowed":${consent == true}}""",
+                    status,
+                    headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            },
+        )
+    private val chats = AiChatsRepository { client }
+    private val outbox = ChatDeleteOutbox(MapSettings(), chats) { "1" }
+
+    private fun frame(tracker: RecordingTracker = RecordingTracker()) =
+        IntelligenceViewModel(
+            store,
+            { clock },
+            tracker = tracker,
+            chats = chats,
+            outbox = outbox,
+            language = { AppLanguage.Russian },
+        ).also { created += it }
+
+    // Up to 10 s: the calls are answered on the engine's threads (returns at once when met).
+    private fun settle(check: () -> Boolean) {
+        repeat(1000) {
+            if (check()) return
+            Thread.sleep(10)
+        }
+    }
+
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() {
@@ -36,7 +90,7 @@ class IntelligenceViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun opened() = IntelligenceViewModel(store, { clock }).also { created += it }.also { it.load() }
+    private fun opened() = frame().also { it.load() }
 
     private fun talk(text: String) {
         clock = Instant.fromEpochMilliseconds(clock.toEpochMilliseconds() + 60_000)
@@ -153,12 +207,7 @@ class IntelligenceViewModelTest {
     @Test
     fun `rename, delete and export are tracked by outcome`() {
         val tracker = RecordingTracker()
-        val classToTest =
-            IntelligenceViewModel(
-                store,
-                { clock },
-                tracker = tracker,
-            ).also { created += it }.also { it.load() }
+        val classToTest = frame(tracker).also { it.load() }
         classToTest.export()
         talk("Find Ada")
         classToTest.export()
@@ -194,10 +243,116 @@ class IntelligenceViewModelTest {
                     },
                 )
             }
-        val classToTest = IntelligenceViewModel(store, { clock }, profile).also { created += it }
+        val classToTest =
+            IntelligenceViewModel(store, { clock }, profile, chats = chats, outbox = outbox).also { created += it }
         assertThat(classToTest.state.value.doctorFirst).isNull()
         kotlinx.coroutines.runBlocking { profile.refresh() }
         assertThat(classToTest.state.value.doctorFirst).isEqualTo("Aziza")
         assertThat(classToTest.state.value.doctorLast).isEqualTo("Karimova")
+    }
+
+    @Test
+    fun `deleting a chat with answers deletes the backend's copy, an empty chat asks nothing`() {
+        val classToTest = opened()
+        settle { calls.size == 1 }
+        // The empty welcome chat: nothing was ever stored for it.
+        classToTest.askDelete(store.state.value.active)
+        classToTest.delete()
+        talk("Find Ada")
+        val id = store.state.value.activeId!!
+        classToTest.askDelete(store.state.value.active)
+        assertThat(outbox.pending()).isEmpty()
+        classToTest.delete()
+        settle { calls.size == 2 && outbox.pending().isEmpty() }
+        assertThat(calls).containsExactly("GET ai/training-consent", "DELETE ai/chats/$id").inOrder()
+        assertThat(outbox.pending()).isEmpty()
+    }
+
+    @Test
+    fun `a delete made offline waits and goes out on the next return`() {
+        val classToTest = opened()
+        settle { calls.size == 1 }
+        talk("Find Ada")
+        val id = store.state.value.activeId!!
+        nextStatus = HttpStatusCode.ServiceUnavailable
+        classToTest.askDelete(store.state.value.active)
+        classToTest.delete()
+        settle { calls.size == 2 }
+        assertThat(outbox.pending()).containsExactly(id)
+        assertThat(store.state.value.sessions.none { it.id == id }).isTrue()
+
+        classToTest.load()
+        settle { outbox.pending().isEmpty() }
+        assertThat(calls.last()).isEqualTo("DELETE ai/chats/$id")
+        assertThat(outbox.pending()).isEmpty()
+    }
+
+    @Test
+    fun `a rename is passed on to the backend`() {
+        val classToTest = opened()
+        settle { calls.size == 1 }
+        talk("Find Ada")
+        val id = store.state.value.activeId!!
+        classToTest.askRename(store.state.value.active)
+        classToTest.renameText("Ada's visits")
+        classToTest.rename()
+        settle { calls.size == 2 }
+        assertThat(calls.last()).isEqualTo("""PUT ai/chats/$id/title {"title":"Ada's visits"}""")
+    }
+
+    @Test
+    fun `the training question shows until it is answered, and the answer is recorded with its wording`() {
+        consent = null
+        val classToTest = opened()
+        settle { classToTest.state.value.consentAsk }
+        assertThat(classToTest.state.value.consentAsk).isTrue()
+        // Back in the app within the same run: not read or asked again.
+        classToTest.load()
+
+        classToTest.answerConsent(true)
+        settle { !classToTest.state.value.consentAsk }
+        assertThat(classToTest.state.value.consentAsk).isFalse()
+        val version = AiChatsRepository.CONSENT_TEXT_VERSION
+        assertThat(calls)
+            .containsExactly(
+                "GET ai/training-consent",
+                """PUT ai/training-consent {"allowed":true,"textVersion":"$version","language":"ru"}""",
+            ).inOrder()
+    }
+
+    @Test
+    fun `an answered question is not asked, and one that can't be read is read again later`() {
+        val answered = opened()
+        settle { calls.size == 1 }
+        assertThat(answered.state.value.consentAsk).isFalse()
+
+        consent = null
+        nextStatus = HttpStatusCode.NotFound
+        val classToTest = opened()
+        settle { calls.size == 2 }
+        assertThat(classToTest.state.value.consentAsk).isFalse()
+        // Every return to the screen loads; the first one after the failed read asks.
+        settle {
+            classToTest.load()
+            classToTest.state.value.consentAsk
+        }
+        assertThat(classToTest.state.value.consentAsk).isTrue()
+    }
+
+    @Test
+    fun `an answer the backend didn't take keeps the question open with a message, closing records nothing`() {
+        consent = null
+        val classToTest = opened()
+        settle { classToTest.state.value.consentAsk }
+        nextStatus = HttpStatusCode.InternalServerError
+        classToTest.answerConsent(false)
+        settle { classToTest.state.value.consentError != null }
+        assertThat(classToTest.state.value.consentAsk).isTrue()
+        assertThat(classToTest.state.value.consentError!!.text).isEqualTo(Res.string.trainingConsentFailed)
+        assertThat(classToTest.state.value.consentSaving).isFalse()
+
+        classToTest.closeConsent()
+        assertThat(classToTest.state.value.consentAsk).isFalse()
+        assertThat(consent).isNull()
     }
 }

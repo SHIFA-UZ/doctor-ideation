@@ -10,6 +10,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -48,7 +49,9 @@ class LocationsRepositoryTest {
         runBlocking<Unit> {
             repo.refresh()
             getHold = CompletableDeferred()
-            val slow = async { repo.refresh() } // will answer with location 1 still there
+            // Started here and now, up to its held GET: left to the dispatcher, the read began only once the delete
+            // suspended, and a delete answered without suspending (a fast engine thread) let the read start after it.
+            val slow = async(start = CoroutineStart.UNDISPATCHED) { repo.refresh() } // answers with location 1
             repo.delete(1).getOrThrow()
             getHold.complete(Unit)
             slow.await()

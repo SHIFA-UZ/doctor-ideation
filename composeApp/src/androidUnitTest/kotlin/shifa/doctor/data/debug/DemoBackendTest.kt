@@ -939,6 +939,43 @@ class DemoBackendTest {
         }
 
     @Test
+    fun `the demo stores no chats but answers their routes, and asks the training question until it is answered`() =
+        runTest {
+            val ai = shifa.doctor.data.ai.AiRepository({ client })
+            val chats = shifa.doctor.data.intelligence.AiChatsRepository({ client })
+            val ask =
+                shifa.doctor.data.model.AiRequest(
+                    listOf(shifa.doctor.data.model.AiMessage("user", "My day?")),
+                    "EN",
+                    conversationId = "s-1",
+                    savedEvent = true,
+                )
+            val saved = mutableListOf<shifa.doctor.data.model.AiStreamEvent.Saved>()
+            repeat(2) {
+                ai.stream(ask, morning = true) { e ->
+                    if (e is shifa.doctor.data.model.AiStreamEvent.Saved) saved += e
+                }
+            }
+            assertThat(saved.map { it.conversationId }).containsExactly("s-1", "s-1")
+            assertThat(saved[1].answerId).isEqualTo(saved[0].answerId + 2)
+            // An app that didn't ask gets no such event (it would show it as text).
+            val plain = mutableListOf<shifa.doctor.data.model.AiStreamEvent>()
+            ai.stream(ask.copy(savedEvent = null), morning = true) { plain += it }
+            assertThat(plain.filterIsInstance<shifa.doctor.data.model.AiStreamEvent.Saved>()).isEmpty()
+
+            assertThat(chats.rate(saved[0].answerId, "DOWN", "WRONG", "no").isSuccess).isTrue()
+            assertThat(chats.rename("s-1", "Today").isSuccess).isTrue()
+            assertThat(chats.delete("s-1").isSuccess).isTrue()
+            assertThat(chats.deleteAll().isSuccess).isTrue()
+            assertThat(chats.consent().getOrThrow().decided).isFalse()
+            val answered = chats.setConsent(true, shifa.doctor.data.storage.AppLanguage.English).getOrThrow()
+            assertThat(answered.decided).isTrue()
+            assertThat(answered.allowed).isTrue()
+            assertThat(chats.consent().getOrThrow().allowed).isTrue()
+            assertThat(forwarded).isEmpty()
+        }
+
+    @Test
     fun `the demo AI streams, speaks, briefs and documents visit facts locally`() =
         runTest {
             val repo = shifa.doctor.data.ai.AiRepository({ client })

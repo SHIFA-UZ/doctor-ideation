@@ -192,6 +192,10 @@ class DemoBackend(
     private val clinic = DemoClinic()
     private var lastAiDraft = 0
 
+    // INTEL-11: the ids the demo "stores" answers under, and the training consent (none until the doctor answers).
+    private var lastChatMessage = 9000L
+    private var trainingConsent: Boolean? = null
+
     private var services: List<JsonElement> = apiJson.parseToJsonElement(DEMO_SERVICES).jsonArray.toList()
 
     fun engine(): HttpClientEngine =
@@ -937,11 +941,33 @@ class DemoBackend(
                 runCatching { apiJson.parseToJsonElement(body).jsonObject["consultationId"]?.jsonPrimitive?.longOrNull }
                     .getOrNull()
                     ?.let { visit -> if (draft != null) visitDrafts = visitDrafts + (draft to visit) }
+                // A question and its answer take two ids, as on the backend.
+                lastChatMessage += 2
                 Reply(
                     HttpStatusCode.OK,
                     "",
-                    ai.stream(body, morning, draft, aiSchedule()).encodeToByteArray(),
+                    ai.stream(body, morning, draft, aiSchedule(), lastChatMessage).encodeToByteArray(),
                     "text/event-stream",
+                )
+            }
+            // INTEL-11: the stored chats. The demo keeps none: a rating, a rename and a delete are simply taken.
+            request.method == HttpMethod.Put &&
+                (path.matches(Regex("ai/chat-messages/\\d+/rating")) || path.matches(Regex("ai/chats/[^/]+/title"))) ->
+                ok(JsonObject(emptyMap()))
+            request.method == HttpMethod.Delete &&
+                (path == Endpoints.AI_CHATS || path.matches(Regex("ai/chats/[^/]+"))) ->
+                Reply(HttpStatusCode.NoContent, "")
+            path == Endpoints.AI_TRAINING_CONSENT && (get || request.method == HttpMethod.Put) -> {
+                if (!get) {
+                    trainingConsent =
+                        runCatching { apiJson.parseToJsonElement(body).jsonObject["allowed"]?.jsonPrimitive?.content }
+                            .getOrNull() == "true"
+                }
+                ok(
+                    buildJsonObject {
+                        put("decided", trainingConsent != null)
+                        put("allowed", trainingConsent == true)
+                    },
                 )
             }
             request.method == HttpMethod.Post && path == Endpoints.AI_SPEAK ->
