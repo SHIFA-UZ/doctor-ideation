@@ -108,13 +108,13 @@ internal fun TwinFigure(
                 Layers(statusOf, selected, layer, pictures)
                 Canvas(Modifier.matchParentSize()) {
                     BodyRegion.onFigure(layer).forEach { r ->
-                        val spot = r.spot ?: return@forEach
+                        val spot = r.spotIn(layer) ?: return@forEach
                         anchor(Offset(size.width * spot.x, size.height * spot.y), lineColor(statusOf(r.key)))
                     }
                 }
             }
             ShifaChipGrid(BodyRegion.onFigure(layer), Modifier.fillMaxWidth()) { r ->
-                val spot = r.spot ?: return@ShifaChipGrid
+                val spot = r.spotIn(layer) ?: return@ShifaChipGrid
                 RegionChip(tr(spot.short), statusOf(r.key), r.key == selected, { onSelect(r.key) })
             }
         }
@@ -149,7 +149,7 @@ private fun WideStage(
             val figureWidth = size.width * (ShifaDimens.TwinFigureWidth / ShifaDimens.TwinStageWidth)
             val figureHeight = size.height * (ShifaDimens.TwinFigureHeight / ShifaDimens.TwinStageHeight)
             BodyRegion.onFigure(layer).forEach { r ->
-                val spot = r.spot ?: return@forEach
+                val spot = r.spotIn(layer) ?: return@forEach
                 val color = lineColor(statusOf(r.key))
                 val y = size.height * spot.chipY
                 val start = Offset(if (spot.left) edge else size.width - edge, y)
@@ -161,7 +161,7 @@ private fun WideStage(
             }
         }
         BodyRegion.onFigure(layer).forEach { r ->
-            val spot = r.spot ?: return@forEach
+            val spot = r.spotIn(layer) ?: return@forEach
             Box(
                 Modifier
                     .offset(

@@ -22,6 +22,7 @@ internal object DemoTwin {
     private const val DOCTOR = "Dilnoza Karimova"
     private const val EARLIER = "2026-11-20T10:00:00Z"
     private const val ORTHOPAEDIST = "Rustam Aliyev"
+    private const val AGAIN = "2026-12-08T08:00:00Z"
 
     fun twin(patient: Long): JsonObject =
         JsonObject(
@@ -69,8 +70,15 @@ internal object DemoTwin {
         )
     }
 
+    // TWIN-04: the orthopaedist heard the same allergy at a later visit: one fact, confirmed by both.
     private val allergy =
-        fact(1, "GENERAL", "ALLERGY", "Penicillin", "Ha, penitsillinga allergiyam bor.")
+        JsonObject(
+            fact(1, "GENERAL", "ALLERGY", "Penicillin", "Ha, penitsillinga allergiyam bor.") +
+                (
+                    "confirmedBy" to
+                        JsonArray(listOf(confirmation(1, DOCTOR, VISIT, 89), confirmation(2, ORTHOPAEDIST, AGAIN, 72)))
+                ),
+        )
     private val enalapril =
         fact(
             2,
@@ -163,6 +171,20 @@ internal object DemoTwin {
             val row = filled[name] ?: region(name)
             JsonObject(row + ("view" to (view?.let(::JsonPrimitive) ?: JsonNull)))
         }
+
+    private fun confirmation(
+        doctorId: Int,
+        doctorName: String,
+        at: String,
+        appointmentId: Int,
+    ) = JsonObject(
+        mapOf(
+            "doctorId" to JsonPrimitive(doctorId),
+            "doctorName" to JsonPrimitive(doctorName),
+            "at" to JsonPrimitive(at),
+            "appointmentId" to JsonPrimitive(appointmentId),
+        ),
+    )
 
     private fun fact(
         id: Int,

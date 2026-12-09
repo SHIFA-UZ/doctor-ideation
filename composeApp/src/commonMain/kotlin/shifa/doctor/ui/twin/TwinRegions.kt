@@ -104,6 +104,9 @@ internal data class FigureSpot(
  * place without them is listed under the figure only: the ones that take what concerns the whole (bones and joints,
  * muscles, skin in general) and the ones the anatomy model has no part for (ears nose throat, hormones, reproductive
  * organs, the vessels of the limbs).
+ *
+ * TWIN-04 (the user's call, 2026-12-09): the teeth are offered in the organs' view as well ([alsoIn]), the view the
+ * twin opens in, with their own label position there ([alsoSpot]: the right side is taken by the eyes' label).
  */
 internal enum class BodyRegion(
     val key: String,
@@ -111,6 +114,8 @@ internal enum class BodyRegion(
     val view: TwinLayer? = null,
     val picture: String? = null,
     val spot: FigureSpot? = null,
+    val alsoIn: TwinLayer? = null,
+    val alsoSpot: FigureSpot? = null,
 ) {
     General("GENERAL", Res.string.twinRegionGeneral),
     BrainNerves(
@@ -179,6 +184,8 @@ internal enum class BodyRegion(
         TwinLayer.Skeleton,
         "twin_g_bone_jaw",
         FigureSpot(Res.string.twinShortTeeth, false, 0.1382f, 0.4667f, 0.128f),
+        alsoIn = TwinLayer.Organs,
+        alsoSpot = FigureSpot(Res.string.twinShortTeeth, true, 0.148f, 0.4667f, 0.128f),
     ),
     Spine(
         "SPINE",
@@ -381,15 +388,35 @@ internal enum class BodyRegion(
     ),
     ;
 
+    /** Whether [layer] offers this place: its own view, or the second one it is a guest of. General is in none. */
+    fun isIn(layer: TwinLayer): Boolean = view == layer || alsoIn == layer
+
+    /** Where this place's label sits on the figure in [layer]. */
+    fun spotIn(layer: TwinLayer): FigureSpot? = if (alsoIn == layer) alsoSpot else spot
+
+    /**
+     * The view to show when this place is chosen while [current] shows: [current] when it offers the place (General
+     * is offered by every view), else the place's own.
+     */
+    fun viewFrom(current: TwinLayer): TwinLayer = if (view == null || isIn(current)) current else view
+
     companion object {
         fun of(key: String): BodyRegion? = BodyRegion.entries.firstOrNull { it.key == key }
 
+        // A view's own groups in the twin's order; its guests (the teeth in the organs' view) stand after the last
+        // group of the head, where the body has them.
         private val byLayer: Map<TwinLayer, List<BodyRegion>> by lazy {
-            TwinLayer.entries.associateWith { layer -> BodyRegion.entries.filter { it.view == layer } }
+            TwinLayer.entries.associateWith { layer ->
+                val guests = BodyRegion.entries.filter { it.alsoIn == layer }
+                BodyRegion.entries
+                    .filter { it.view == layer }
+                    .flatMap { own -> if (own == EarsNoseThroat) listOf(own) + guests else listOf(own) }
+                    .let { groups -> groups + guests.filterNot { it in groups } }
+            }
         }
 
         private val figureByLayer: Map<TwinLayer, List<BodyRegion>> by lazy {
-            byLayer.mapValues { (_, groups) -> groups.filter { it.spot != null && it.picture != null } }
+            byLayer.mapValues { (layer, groups) -> groups.filter { it.spotIn(layer) != null && it.picture != null } }
         }
 
         /** The groups of [layer], in the twin's order. */

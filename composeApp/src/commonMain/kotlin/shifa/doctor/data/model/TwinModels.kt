@@ -39,7 +39,28 @@ data class TwinEntry(
     val documentId: Long? = null,
     // TWIN-03: LEFT, RIGHT or BOTH, when the fact names a side of the body.
     val side: String? = null,
+    // TWIN-04: every visit that confirmed this fact, oldest first, when more than one did (an allergy or a regular
+    // medicine two doctors documented is one entry); empty for a fact confirmed once.
+    val confirmedBy: List<TwinConfirmation> = emptyList(),
 ) {
+    /** Who confirmed it, each doctor once, the first to do so first. */
+    val confirmers: List<String>
+        get() =
+            confirmedBy
+                .mapNotNull { it.doctorName?.trim()?.takeIf { name -> name.isNotEmpty() } }
+                .distinct()
+                .ifEmpty { listOfNotNull(doctorName?.trim()?.takeIf { it.isNotEmpty() }) }
+
+    /**
+     * The visit of [doctor] behind this entry, or null: his own (latest) confirmation when several visits confirmed
+     * the fact, else the entry's visit when it is his.
+     */
+    fun visitOf(doctor: Long?): Long? {
+        if (doctor == null) return null
+        val own = confirmedBy.lastOrNull { it.doctorId == doctor }
+        return if (own != null) own.appointmentId else appointmentId.takeIf { doctorId == doctor }
+    }
+
     val isFact: Boolean get() = kind == FACT
     val isDraft: Boolean get() = kind == DRAFT_FACT
     val isDocument: Boolean get() = kind == DOCUMENT
@@ -55,6 +76,15 @@ data class TwinEntry(
         const val BOTH = "BOTH"
     }
 }
+
+/** One doctor's confirmation of a fact at one visit (TWIN-04). */
+@Serializable
+data class TwinConfirmation(
+    val doctorId: Long? = null,
+    val doctorName: String? = null,
+    val at: String = "",
+    val appointmentId: Long? = null,
+)
 
 @Serializable
 data class TwinRegion(
