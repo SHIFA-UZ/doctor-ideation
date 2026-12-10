@@ -16,8 +16,10 @@ import shifa.doctor.data.api.toUserMessage
 import shifa.doctor.data.consultation.ConsultationRepository
 import shifa.doctor.data.consultation.consultationRepository
 import shifa.doctor.data.model.ApiException
+import shifa.doctor.data.model.Patient
 import shifa.doctor.data.model.PatientOption
 import shifa.doctor.data.model.VisitToCheck
+import shifa.doctor.data.model.WaitingRecording
 import shifa.doctor.data.patients.PatientsRepository
 import shifa.doctor.data.patients.patientsRepository
 import shifa.doctor.data.storage.AppLanguage
@@ -29,6 +31,7 @@ import shifa.doctor.generated.resources.errorRecordingVoice
 import shifa.doctor.generated.resources.failedToLoadPatients
 import shifa.doctor.generated.resources.microphonePermissionDenied
 import shifa.doctor.generated.resources.scribeUploadFailed
+import shifa.doctor.generated.resources.sevaraKeptLater
 import shifa.doctor.generated.resources.sevaraNotesReady
 import shifa.doctor.generated.resources.sevaraStillWriting
 import shifa.doctor.ui.emailcode.CodeBanner
@@ -65,13 +68,18 @@ data class SevaraUiState(
     val patients: List<PatientOption>? = null,
     val patientsError: CodeBanner? = null,
     val query: String = "",
-    // The chosen patient, while the recording is sent and after a failed try (kept for "Retry").
+    // SEVARA-03: "New patient" in the picker (a walk-in who was never here): the create sheet's key; null while closed.
+    val creating: Long? = null,
+    // The chosen patient, while the recording is sent and after a failed try (kept for "Retry"); null while a
+    // recording is sent without one ("Decide later").
     val patientName: String? = null,
     val failed: Boolean = false,
     val writing: SevaraWriting? = null,
     // The visits whose facts wait for the doctor's check; null until read.
     val toCheck: List<VisitToCheck>? = null,
     val toCheckFailed: Boolean = false,
+    // SEVARA-03: the recordings kept without a patient ("Decide later"), newest first; null until read.
+    val waiting: List<WaitingRecording>? = null,
     val banner: CodeBanner? = null,
 ) {
     val canStop: Boolean get() = phase == SevaraPhase.Listening && consent
@@ -82,6 +90,10 @@ data class SevaraUiState(
  * it was, and the recording goes to today's visit with that patient or to a walk-in visit the backend opens. The
  * scribe then writes the notes and the facts as for any recording, and the visit shows under "To check" until the
  * doctor has checked them. The recorder belongs to the shell (it outlives Home), so it is handed in with each call.
+ *
+ * SEVARA-03: the patient may be new (the picker's "New patient" makes one and files the recording with them), and the
+ * doctor may leave the question for later: "Decide later" sends the recording without a patient, the backend writes
+ * it down, and it waits under "To check" until he opens it and names the patient (`WaitingRecordingScreen`).
  */
 class SevaraViewModel(
     private val consultation: ConsultationRepository = consultationRepository,
@@ -95,12 +107,16 @@ class SevaraViewModel(
     private var ticking: Job? = null
     private var following: Job? = null
     private var patientsLoad: Job? = null
+    private var watching: Job? = null
 
     // The finished recording and its id, kept until it is with the backend or the doctor discards it.
     private var kept: Pair<ByteArray, String?>? = null
     private var chosen: PatientOption? = null
 
-    /** The visits to check, read again (Home opened or returned to); a failed re-read keeps what shows. */
+    /**
+     * The visits to check and the recordings that wait for a patient, read again (Home opened or returned to); a
+     * failed re-read keeps what shows.
+     */
     fun refresh() {
         viewModelScope.launch {
             consultation.toCheck().fold(
@@ -108,6 +124,37 @@ class SevaraViewModel(
                 { _ -> _state.update { it.copy(toCheckFailed = it.toCheck == null) } },
             )
         }
+        watchWaiting()
+    }
+
+    /**
+     * SEVARA-03: the recordings without notes, read now and then every [WRITE_POLL] while one is still in work
+     * ([WAITING_READS] reads at most), so its row turns to "Choose the patient", or leaves the list when its notes are
+     * written, without leaving the page. When one has left, the visits to check are read again: its visit is there
+     * now. One watch at a time; a failed read keeps what shows.
+     */
+    private fun watchWaiting() {
+        watching?.cancel()
+        watching =
+            viewModelScope.launch {
+                var reads = 0
+                var inWork = emptySet<Long>()
+                do {
+                    if (reads > 0) delay(WRITE_POLL)
+                    reads++
+                    val rows = consultation.waitingRecordings().getOrNull()
+                    if (rows != null) {
+                        _state.update { it.copy(waiting = rows) }
+                        val listed = rows.map { it.id }.toSet()
+                        if (inWork.any { it !in listed }) {
+                            consultation.toCheck().getOrNull()?.let { visits ->
+                                _state.update { it.copy(toCheck = visits, toCheckFailed = false) }
+                            }
+                        }
+                        inWork = rows.filter { it.inWork }.map { it.id }.toSet()
+                    }
+                } while (rows?.any { it.inWork } == true && reads < WAITING_READS)
+            }
     }
 
     /** The microphone was refused. */
@@ -193,6 +240,66 @@ class SevaraViewModel(
         file()
     }
 
+    /** SEVARA-03: "New patient" in the picker; the create sheet opens over it. */
+    fun newPatient() =
+        _state.update { if (it.phase == SevaraPhase.Naming) it.copy(creating = now().toEpochMilliseconds()) else it }
+
+    /** The create sheet closed without a patient: the picker is still there. */
+    fun closeCreating() = _state.update { it.copy(creating = null) }
+
+    /** SEVARA-03: the patient made from the picker joins its list and gets the recording. */
+    fun patientCreated(patient: Patient) {
+        val option = PatientOption(patient.id, patient.name, patient.photoUrl)
+        _state.update { s ->
+            s.copy(
+                creating = null,
+                patients =
+                    s.patients?.let { list ->
+                        (list.filter { it.id != option.id } + option).sortedBy { it.name.orEmpty().lowercase() }
+                    },
+            )
+        }
+        pick(option)
+    }
+
+    /**
+     * SEVARA-03, "Decide later": the recording goes to the backend without a patient. It is written down there and
+     * waits under "To check" until the doctor opens it and says whose visit it was. A failed send keeps the recording
+     * here, as before the tap.
+     */
+    fun later() {
+        val (audio, id) = kept ?: return
+        if (_state.value.phase != SevaraPhase.Naming) return
+        chosen = null
+        _state.update {
+            it.copy(
+                phase = SevaraPhase.Filing,
+                picking = false,
+                creating = null,
+                failed = false,
+                banner = null,
+                patientName = null,
+            )
+        }
+        viewModelScope.launch {
+            consultation.keepRecording(audio, language(), id).fold(
+                { _ ->
+                    kept = null
+                    _state.update { idle(it).copy(banner = CodeBanner(Res.string.sevaraKeptLater, error = false)) }
+                    watchWaiting()
+                },
+                { e ->
+                    _state.update {
+                        it.copy(
+                            phase = SevaraPhase.Naming,
+                            banner = CodeBanner(uploadError(e), requestId = e.requestId),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     /** The kept recording sent again for the patient already chosen. */
     fun retry() {
         if (_state.value.phase == SevaraPhase.Naming && _state.value.failed) file()
@@ -234,17 +341,11 @@ class SevaraViewModel(
                     follow(appointmentId)
                 },
                 { e ->
-                    val text =
-                        when (e) {
-                            is ApiException.RateLimit -> Res.string.aiDailyLimitReached
-                            is ApiException.Forbidden -> Res.string.aiNotesNeedPro
-                            else -> Res.string.scribeUploadFailed
-                        }
                     _state.update {
                         it.copy(
                             phase = SevaraPhase.Naming,
                             failed = true,
-                            banner = CodeBanner(text, requestId = e.requestId),
+                            banner = CodeBanner(uploadError(e), requestId = e.requestId),
                         )
                     }
                 },
@@ -279,7 +380,18 @@ class SevaraViewModel(
             }
     }
 
-    /** No recording: everything about one is cleared; what Sevara is writing and the visits to check stay. */
+    /** Why a recording could not be sent, for the doctor: the daily limit, the plan, or "try again". */
+    private fun uploadError(e: Throwable) =
+        when (e) {
+            is ApiException.RateLimit -> Res.string.aiDailyLimitReached
+            is ApiException.Forbidden -> Res.string.aiNotesNeedPro
+            else -> Res.string.scribeUploadFailed
+        }
+
+    /**
+     * No recording: everything about one is cleared; what Sevara is writing, the visits to check and the recordings
+     * that wait for a patient stay.
+     */
     private fun idle(s: SevaraUiState) =
         s.copy(
             phase = SevaraPhase.Idle,
@@ -289,6 +401,7 @@ class SevaraViewModel(
             askDiscard = false,
             picking = false,
             query = "",
+            creating = null,
             patientName = null,
             failed = false,
         )
@@ -298,3 +411,6 @@ private val TICK = 120.milliseconds
 private val WRITE_POLL = 5.seconds
 private val WRITE_WAIT = 5.minutes
 private const val FACT_READS = 3
+
+// Two minutes of watching a recording being written down; after that the next visit to Home reads again.
+private const val WAITING_READS = 24

@@ -229,10 +229,12 @@ private fun entryTone(entry: TwinEntry): StatusTone =
 @Composable
 private fun entrySource(entry: TwinEntry): String? {
     val doctor = entry.doctorName?.takeIf { it.isNotBlank() }
+    val confirmers = entry.confirmers
     return when {
         entry.isDraft -> tr(Res.string.twinDraftSource)
         entry.isDocument -> tr(Res.string.twinFromDocuments)
         entry.isPlanned -> doctor?.let { tr(Res.string.twinVisitWith, it) }
-        else -> doctor?.let { tr(Res.string.twinConfirmedBy, it) }
+        // TWIN-04: a fact several doctors confirmed names them all, the first to document it first.
+        else -> confirmers.takeIf { it.isNotEmpty() }?.let { tr(Res.string.twinConfirmedBy, it.joinToString(", ")) }
     }
 }

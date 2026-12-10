@@ -165,13 +165,14 @@ class PatientTwinViewModel(
                 repo.twin(patientId).fold(
                     { twin ->
                         _state.update {
-                            // The first read opens on what matters most, in the view that shows it (TWIN-03).
+                            // The first read opens on what matters most, in a view that shows it (TWIN-03): the
+                            // organs' view when it offers the place (the teeth, TWIN-04), else the place's own.
                             val first = if (it.twin == null && it.region == null) firstRegion(twin) else null
                             it.copy(
                                 twin = twin,
                                 error = null,
                                 region = it.region ?: first,
-                                layer = first?.let { key -> BodyRegion.of(key)?.view } ?: it.layer,
+                                layer = first?.let { key -> BodyRegion.of(key)?.viewFrom(it.layer) } ?: it.layer,
                             )
                         }
                     },
@@ -183,9 +184,11 @@ class PatientTwinViewModel(
             }
     }
 
-    /** A place is chosen; one of another view brings its view with it. */
+    /** A place is chosen; one the view shown doesn't offer brings its own view with it. */
     fun select(region: String) =
-        _state.update { it.copy(region = region, tooth = null, layer = BodyRegion.of(region)?.view ?: it.layer) }
+        _state.update {
+            it.copy(region = region, tooth = null, layer = BodyRegion.of(region)?.viewFrom(it.layer) ?: it.layer)
+        }
 
     /** A tooth under Teeth, or null for all of them. */
     fun tooth(number: Int?) = _state.update { it.copy(tooth = number) }
@@ -232,7 +235,7 @@ class PatientTwinViewModel(
     fun show(layer: TwinLayer) =
         _state.update {
             val current = it.region?.let { key -> BodyRegion.of(key) }
-            val stays = current != null && (current.view == null || current.view == layer)
+            val stays = current != null && (current.view == null || current.isIn(layer))
             if (stays) {
                 it.copy(layer = layer)
             } else {
@@ -349,9 +352,9 @@ internal fun visitOpener(
     doctorId: Long?,
     open: (Long) -> Unit,
 ): (() -> Unit)? {
-    val visit = entry.appointmentId
-    val own = doctorId != null && entry.doctorId == doctorId
-    return if (visit != null && own && (entry.isFact || entry.isDraft)) ({ open(visit) }) else null
+    // TWIN-04: a fact several visits confirmed opens the viewer's own of them.
+    val visit = entry.visitOf(doctorId)
+    return if (visit != null && (entry.isFact || entry.isDraft)) ({ open(visit) }) else null
 }
 
 /**

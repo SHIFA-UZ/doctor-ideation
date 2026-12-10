@@ -417,6 +417,7 @@ ownership table in `03-developer-guide.md` §2; "sent from" is the file that nam
 | `appointment` | `Appointment` | shell (A6) | `ShellViewModel` |
 | `visit` | `Visit` | shell (A6) | `ShellViewModel` |
 | `visit_record` | `VisitRecord` | shell (A6) | `ShellViewModel` |
+| `waiting_recording` | `WaitingRecording` | shell (A6) | `ShellViewModel` |
 | `block` | `Block` | shell (A6) | `ShellViewModel` |
 | `plan_detail` | `PlanDetail` | shell (A6) | `ShellViewModel` |
 | `plan_wizard` | `PlanWizard` | shell (A6) | `ShellViewModel` |

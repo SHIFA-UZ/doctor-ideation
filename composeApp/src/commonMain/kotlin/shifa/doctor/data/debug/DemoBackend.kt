@@ -152,6 +152,9 @@ class DemoBackend(
     private val planPayments = mutableListOf<JsonObject>()
     private var visitDrafts = mapOf(DEMO_DRAFT_ID to 101L)
 
+    // SEVARA-03: the recordings kept without a patient in this session, each with the moment it was made.
+    private var waitingRecordings = listOf<Pair<Long, String>>()
+
     /** The visit's manual note replaced (the backend keeps one per visit and updates it), else added. */
     private fun upsertManualNote(
         visit: Long,
@@ -707,6 +710,53 @@ class DemoBackend(
                 demoWalkIn(patient)?.let { ok(it) } ?: fail(HttpStatusCode.NotFound, "NOT_FOUND")
             }
             get && path == Endpoints.VISITS_TO_CHECK -> ok(demoToCheck())
+            // SEVARA-03: a recording kept without a patient is "written down" at once (a fixed text) and waits in
+            // memory until it is filed (to the patient's demo visit, as a walk-in is) or deleted.
+            request.method == HttpMethod.Post && path == Endpoints.WAITING_RECORDINGS -> {
+                val id = (waitingRecordings.maxOfOrNull { it.first } ?: 0L) + 1
+                waitingRecordings = waitingRecordings + (id to currentInstant().toString())
+                Reply(HttpStatusCode.Accepted, """{"id":$id}""")
+            }
+            get && path == Endpoints.WAITING_RECORDINGS ->
+                ok(JsonArray(waitingRecordings.reversed().map { (id, at) -> demoWaitingRecording(id, at, false) }))
+            get && path.matches(Regex("consultations/recordings/\\d+")) ->
+                waitingRecordings
+                    .firstOrNull { it.first == path.substringAfterLast('/').toLong() }
+                    ?.let { (id, at) -> ok(demoWaitingRecording(id, at, true)) }
+                    ?: fail(HttpStatusCode.NotFound, "NOT_FOUND")
+            request.method == HttpMethod.Post && path.matches(Regex("consultations/recordings/\\d+/assign")) -> {
+                val id = path.split('/')[2].toLong()
+                val patient =
+                    runCatching {
+                        apiJson.parseToJsonElement(body).jsonObject["patientId"]?.jsonPrimitive?.longOrNull
+                    }.getOrNull()
+                val visit = demoWalkIn(patient)
+                if (visit == null || waitingRecordings.none { it.first == id }) {
+                    fail(HttpStatusCode.NotFound, "NOT_FOUND")
+                } else {
+                    waitingRecordings = waitingRecordings.filterNot { it.first == id }
+                    // Its notes are "written" at once: the visit has a scribe draft and shows under "To check".
+                    visit["appointmentId"]?.jsonPrimitive?.longOrNull?.let {
+                        visitDrafts = visitDrafts + ("demo-scribe-$it" to it)
+                    }
+                    ok(visit)
+                }
+            }
+            // "Try again": the demo's recordings are always written down, so this only answers with the recording.
+            request.method == HttpMethod.Post && path.matches(Regex("consultations/recordings/\\d+/retry")) ->
+                waitingRecordings
+                    .firstOrNull { it.first == path.split('/')[2].toLong() }
+                    ?.let { (id, at) -> ok(demoWaitingRecording(id, at, true)) }
+                    ?: fail(HttpStatusCode.NotFound, "NOT_FOUND")
+            request.method == HttpMethod.Delete && path.matches(Regex("consultations/recordings/\\d+")) -> {
+                val id = path.substringAfterLast('/').toLong()
+                if (waitingRecordings.none { it.first == id }) {
+                    fail(HttpStatusCode.NotFound, "NOT_FOUND")
+                } else {
+                    waitingRecordings = waitingRecordings.filterNot { it.first == id }
+                    Reply(HttpStatusCode.NoContent, "")
+                }
+            }
             // Speech to text (AI-05): a fixed sentence for any recording; reports are taken and dropped.
             request.method == HttpMethod.Post && path == Endpoints.AI_TRANSCRIBE ->
                 ok(
@@ -1713,6 +1763,22 @@ class DemoBackend(
         }
     }
 
+    /** SEVARA-03: a waiting recording as the backend lists it; its transcript only when one is opened ([full]). */
+    private fun demoWaitingRecording(
+        id: Long,
+        recordedAt: String,
+        full: Boolean,
+    ): JsonObject =
+        buildJsonObject {
+            put("id", JsonPrimitive(id))
+            put("recordedAt", JsonPrimitive(recordedAt))
+            put("status", JsonPrimitive("READY"))
+            put("durationSeconds", JsonPrimitive(DEMO_WAITING_SECONDS))
+            put("preview", JsonPrimitive(DEMO_WAITING_TRANSCRIPT.take(DEMO_WAITING_PREVIEW)))
+            put("canRetry", JsonPrimitive(false))
+            if (full) put("transcript", JsonPrimitive(DEMO_WAITING_TRANSCRIPT))
+        }
+
     private fun demoToCheck(): JsonArray =
         JsonArray(
             demoVisits()
@@ -2305,3 +2371,11 @@ private const val PDF_A4_WIDTH = 595f
 private const val PDF_A4_HEIGHT = 842f
 private const val PDF_MARGIN = 56f
 private const val PDF_TITLE = 18f
+
+// SEVARA-03: what every recording kept without a patient "says" in the demo.
+private const val DEMO_WAITING_TRANSCRIPT =
+    "Doctor: What brings you in today? Patient: The lower left molar has hurt for three days, mostly when I chew. " +
+        "Doctor: Any allergies? Patient: Penicillin. Doctor: Tooth 36 has a deep cavity. We clean it and place a " +
+        "filling today. Take ibuprofen 400 mg twice a day for three days if it hurts."
+private const val DEMO_WAITING_SECONDS = 95
+private const val DEMO_WAITING_PREVIEW = 80

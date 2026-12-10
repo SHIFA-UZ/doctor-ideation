@@ -671,3 +671,22 @@ says about four layers, ten labels and sixteen regions.
 - **Tests:** `PatientTwinViewModelTest` (the view of the first place, counts per view, groups per view, what a view
   opens on, every place in one view, label spacing, the pictures a view needs), `DemoBackendTest` (45 places, a side).
 
+## TWIN-04 · One fact, several doctors; the teeth in the organs' view
+
+Built 2026-12-09 (D-32), from two findings of the user's test on development.
+
+- **One fact, several doctors.** The backend merges an allergy or a regular medicine that several visits confirmed
+  into the oldest entry and lists every confirmation in `confirmedBy` (doctor, date, visit), oldest first
+  (`PatientTwinRules.mergeRepeated`: same type and the same wording without letter case, punctuation and extra
+  spaces). So that two visits use the same wording, the fact extraction of a new visit is told what the record
+  already holds. In the app `TwinEntry.confirmers` names each doctor once ("Confirmed by A, B" in always relevant,
+  the history and the group's list), and `visitOf(me)` opens the viewer's own visit of them. Facts confirmed before
+  this change in two wordings stay two entries. Other fact types are not merged.
+- **The teeth in the organs' view.** `BodyRegion.TeethMouth` stays a group of the skeleton view and is a guest of the
+  organs' view (`alsoIn`), listed after ears, nose and throat, lit with the same picture and labelled on the left
+  (`alsoSpot`; the right side has the eyes' label at that height). `viewFrom` keeps the view shown when it offers the
+  chosen place, so a twin whose teeth come first opens in the organs' view on them. The tooth chips and the tooth
+  briefing are unchanged. Both views count the teeth's facts in their tab.
+- **Demo:** the allergy is confirmed by the demo doctor and the orthopaedist.
+- **Tests:** `PatientTwinViewModelTest` (the view the twin opens in, the teeth in both views and their label side,
+  names once each, the viewer's own visit). No screenshots.

@@ -82,6 +82,8 @@ import shifa.doctor.utils.tr
 @Composable
 fun AgentsSection(
     onOpenCheck: (Long) -> Unit,
+    // SEVARA-03: a recording that waits for its patient, by its id.
+    onOpenRecording: (Long) -> Unit = {},
     viewModel: SevaraViewModel = viewModel { SevaraViewModel() },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -91,7 +93,7 @@ fun AgentsSection(
         if (allowed) viewModel.refresh()
         onPauseOrDispose {}
     }
-    AgentsContent(state, PracticeClock(me?.profile?.timeZone), onOpenCheck, viewModel::refresh)
+    AgentsContent(state, PracticeClock(me?.profile?.timeZone), onOpenCheck, viewModel::refresh, onOpenRecording)
 }
 
 /** The section without its ViewModel (previews and screenshot tests draw it). */
@@ -101,6 +103,7 @@ internal fun AgentsContent(
     clock: PracticeClock,
     onOpenCheck: (Long) -> Unit,
     retry: () -> Unit,
+    onOpenRecording: (Long) -> Unit = {},
 ) = Column(
     Modifier.fillMaxWidth().padding(bottom = ShifaSize.S16),
     verticalArrangement = Arrangement.spacedBy(ShifaSize.S12),
@@ -158,19 +161,25 @@ internal fun AgentsContent(
             color = ShifaColors.Text.Secondary,
         )
         val visits = state.toCheck
+        // SEVARA-03: the recordings kept without a patient ("Decide later") wait here too, before the visits.
+        val waiting = state.waiting.orEmpty()
         when {
-            visits == null && state.toCheckFailed ->
+            visits == null && state.toCheckFailed && waiting.isEmpty() ->
                 ShifaLoadError(tr(Res.string.sevaraToCheckFailed), retry, compact = true)
-            visits.isNullOrEmpty() ->
+            visits.isNullOrEmpty() && waiting.isEmpty() ->
                 Text(
                     tr(Res.string.agentsNothingToCheck),
                     style = ShifaTextStyles.metaSmall(),
                     color = ShifaColors.Text.Secondary,
                 )
-            else ->
+            else -> {
+                waiting.take(TO_CHECK_ROWS).forEach { recording ->
+                    RecordingRow(recording, clock) { onOpenRecording(recording.id) }
+                }
                 visits.orEmpty().take(TO_CHECK_ROWS).forEach { visit ->
                     VisitRow(visit, clock) { onOpenCheck(visit.appointmentId) }
                 }
+            }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S2)) {

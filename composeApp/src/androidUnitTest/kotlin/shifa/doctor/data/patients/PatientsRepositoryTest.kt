@@ -10,6 +10,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -213,7 +214,9 @@ class PatientsRepositoryTest {
             asPage = true
             assertThat(repo.refresh().getOrThrow().map { it.id }).containsExactly(1L, 2L)
             hold = kotlinx.coroutines.CompletableDeferred()
-            val slow = async { repo.refresh() } // its answer predates the create
+            // Started here and now, up to its held GET: left to the dispatcher, the read began only once the create
+            // suspended, and a create answered without suspending (a fast engine thread) let the read start after it.
+            val slow = async(start = CoroutineStart.UNDISPATCHED) { repo.refresh() } // its answer predates the create
             repo.create(PatientRequest(name = "Anna Karimova"))
             hold.complete(Unit)
             slow.await()
