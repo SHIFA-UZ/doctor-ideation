@@ -739,3 +739,25 @@ exception: a Shifa AI draft that arrived after End can still be saved as a note 
 `discard`), as the end-of-visit message promises (UIT B68). That note is not in the filed summary PDF; whichever way
 BE-44 is decided, the AI's notes on a completed visit need the same rule.
 
+## BE-45 The twin's entries lack the doctor's speciality and a document's category in words
+
+**Now:** an entry of `GET /patients/{id}/twin` carries `doctorId` and `doctorName`; a document's `type` is its
+category code (`LAB_RESULT`, `IMAGING`).
+
+**Change:** add `doctorSpecialty` to an entry (and to each `confirmedBy`), in the form the profile shows it. The
+history is read across specialities, and "Alisher Rakhimov, cardiology" tells the reader more than the name.
+
+**App until then:** the history (TWIN-05) shows the doctor's name only, and every document as "Document" under its
+title; the app has no labels for the document categories in the twin.
+
+## BE-46 What is new in the twin since the viewer's last visit
+
+**Now:** the twin does not say which entries the viewing doctor has not seen: nothing marks his last visit with the
+patient or the facts other doctors confirmed after it.
+
+**Change:** `lastOwnVisitAt` on the twin (the viewer's latest finished visit with this patient), or a `new` flag
+per entry.
+
+**App until then:** the history has no "since your last visit" line (it was part of the redesign proposal). It could
+be worked out from the viewer's own entries, but a visit without facts would be missed, so the app does not guess.
+

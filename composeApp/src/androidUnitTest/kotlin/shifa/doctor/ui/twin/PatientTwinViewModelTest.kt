@@ -270,7 +270,9 @@ class PatientTwinViewModelTest {
         classToTest.select("TEETH_MOUTH")
         classToTest.tooth(46)
         assertThat(classToTest.state.value.teeth).containsExactly(36, 46).inOrder()
-        assertThat(classToTest.state.value.chosen.map { it.key }).containsExactly("fact-1")
+        // TWIN-05: the history follows the chosen place and tooth.
+        assertThat(classToTest.state.value.tooth).isEqualTo(46)
+        assertThat(classToTest.state.value.whole).isFalse()
         assertThat(classToTest.state.value.briefable("TEETH_MOUTH", 46)).isTrue()
         // A fact still to confirm is not briefed on.
         assertThat(classToTest.state.value.briefable("LUNGS")).isFalse()
@@ -307,26 +309,133 @@ class PatientTwinViewModelTest {
         assertThat(neededPictures(statusOf, null, TwinLayer.Muscles)).containsExactly(TWIN_BASE, "twin_view_muscles")
     }
 
+    private fun history() =
+        apiJson.decodeFromString(
+            PatientTwin.serializer(),
+            """{"entries":[
+              {"key":"visit-1","kind":"PLANNED_VISIT","region":"TEETH_MOUTH","at":"2026-12-12T04:00:00Z"},
+              {"key":"fact-2","kind":"FACT","type":"DIAGNOSIS","region":"TEETH_MOUTH","title":"Deep caries",
+               "tooth":46,"doctorId":1,"doctorName":"Dilnoza Karimova","at":"2026-12-06T20:30:00Z"},
+              {"key":"fact-3","kind":"DRAFT_FACT","type":"SYMPTOM","region":"LUNGS","title":"Cough",
+               "doctorId":1,"doctorName":"Dilnoza Karimova","at":"2026-12-07T05:00:00Z"},
+              {"key":"fact-1","kind":"FACT","type":"ALLERGY","region":"GENERAL","title":"Penicillin",
+               "at":"2025-03-02T05:00:00Z","confirmedBy":[
+                 {"doctorId":1,"doctorName":"Dilnoza Karimova","at":"2025-03-02T05:00:00Z"},
+                 {"doctorId":2,"doctorName":"Rustam Aliyev","at":"2026-12-07T05:00:00Z"}]},
+              {"key":"doc-1","kind":"DOCUMENT","type":"IMAGING","region":"LUNGS","title":"Chest X-ray",
+               "at":"2024-10-18T00:00:00Z"},
+              {"key":"fact-0","kind":"FACT","region":"LUNGS","at":"not a time"}]}""",
+        )
+
+    private val tashkent = PracticeClock("Asia/Tashkent")
+    private val today = kotlinx.datetime.LocalDate(2026, 12, 10)
+
     @Test
-    fun `the history groups entries by practice day, oldest first`() {
-        val twin =
-            apiJson.decodeFromString(
-                PatientTwin.serializer(),
-                """{"entries":[
-                  {"key":"visit-1","kind":"PLANNED_VISIT","region":"TEETH_MOUTH","at":"2026-12-12T04:00:00Z"},
-                  {"key":"fact-2","kind":"FACT","region":"TEETH_MOUTH","at":"2026-12-06T20:30:00Z"},
-                  {"key":"fact-1","kind":"FACT","region":"LUNGS","at":"2026-12-07T05:00:00Z"},
-                  {"key":"fact-0","kind":"FACT","region":"LUNGS","at":"not a time"}]}""",
-            )
+    fun `the history lists the entries by practice day, newest first, without the unreadable ones`() {
+        val entries = datedEntries(history(), tashkent)
 
-        val days = historyDays(twin, PracticeClock("Asia/Tashkent"))
-
+        assertThat(entries.map { it.entry.key })
+            .containsExactly("visit-1", "fact-2", "fact-3", "fact-1", "doc-1")
+            .inOrder()
         // 20:30 UTC on the 6th is already the 7th in Tashkent.
-        assertThat(days.map { it.date.toString() }).containsExactly("2026-12-07", "2026-12-12").inOrder()
-        assertThat(days[0].entries.map { it.key }).containsExactly("fact-2", "fact-1")
-        assertThat(days[0].planned).isFalse()
-        assertThat(days[1].planned).isTrue()
-        assertThat(historyLanes(days)).containsExactly(BodyRegion.Lungs, BodyRegion.TeethMouth).inOrder()
+        assertThat(entries[1].date.toString()).isEqualTo("2026-12-07")
+        assertThat(entryYears(entries)).containsExactly(2026, 2025, 2024).inOrder()
+    }
+
+    @Test
+    fun `the coverage counts what is on file, each doctor once, and names the next visit`() {
+        val cover = coverage(datedEntries(history(), tashkent), today)
+
+        assertThat(cover.since.toString()).isEqualTo("2024-10-18")
+        // The booked visit is not on file yet.
+        assertThat(cover.entries).isEqualTo(4)
+        assertThat(cover.doctors).isEqualTo(2)
+        assertThat(cover.documents).isEqualTo(1)
+        assertThat(cover.next.toString()).isEqualTo("2026-12-12")
+        assertThat(coverage(emptyList(), today)).isEqualTo(HistoryCoverage())
+    }
+
+    @Test
+    fun `the timeline has a row per place with something on file and a mark per month`() {
+        val lines = timeline(datedEntries(history(), tashkent), today)
+
+        assertThat(lines.years).containsExactly(2024, 2025, 2026).inOrder()
+        // The twin's order: General, the lungs (an organ), the teeth (a bone group).
+        assertThat(lines.lanes.map { it.key }).containsExactly("GENERAL", "LUNGS", "TEETH_MOUTH").inOrder()
+        val lungs = lines.lanes[1].bubbles
+        assertThat(lungs.map { it.year to it.month }).containsExactly(2024 to 10, 2026 to 12).inOrder()
+        // A fact still to confirm marks its month for attention.
+        assertThat(lungs[1].attention).isTrue()
+        // The teeth's December holds a fact and a booked visit: two entries, not "planned" only.
+        val teeth = lines.lanes[2].bubbles.single()
+        assertThat(teeth.count).isEqualTo(2)
+        assertThat(teeth.planned).isFalse()
+        // Across all years a mark stands in its year's third; in its own year, in its month's twelfth.
+        assertThat(lines.position(lungs[0], null)).isWithin(0.001f).of(9.5f / 36f)
+        assertThat(lines.position(lungs[0], 2024)).isWithin(0.001f).of(9.5f / 12f)
+        assertThat(lines.position(lungs[0], 2026)).isNull()
+        assertThat(lines.position(today, null)).isWithin(0.001f).of((2f + (11f + 9f / 31f) / 12f) / 3f)
+        // A patient with nothing on file has no timeline.
+        assertThat(timeline(emptyList(), today)).isEqualTo(TwinTimeline())
+    }
+
+    @Test
+    fun `the history's filters take their kinds and the search reads titles, doctors and teeth`() {
+        val entries = history().entries.associateBy { it.key }
+        val fact = entries.getValue("fact-2")
+        val draft = entries.getValue("fact-3")
+        val allergy = entries.getValue("fact-1")
+
+        assertThat(HistoryFilter.Diagnoses.takes(fact)).isTrue()
+        assertThat(HistoryFilter.Diagnoses.takes(draft)).isFalse()
+        assertThat(HistoryFilter.Symptoms.takes(draft)).isTrue()
+        assertThat(HistoryFilter.Medicines.takes(allergy)).isTrue()
+        assertThat(HistoryFilter.Documents.takes(entries.getValue("doc-1"))).isTrue()
+        assertThat(HistoryFilter.Documents.takes(fact)).isFalse()
+        assertThat(HistoryFilter.Planned.takes(entries.getValue("visit-1"))).isTrue()
+        assertThat(HistoryFilter.entries.filter { it.takes(fact) })
+            .containsExactly(HistoryFilter.All, HistoryFilter.Diagnoses)
+
+        assertThat(matches(fact, "  ")).isTrue()
+        assertThat(matches(fact, "caries dilnoza")).isTrue()
+        assertThat(matches(fact, "46")).isTrue()
+        assertThat(matches(fact, "caries rustam")).isFalse()
+        // Every doctor who confirmed a fact is found, and what the screen adds (the kind, the place).
+        assertThat(matches(allergy, "rustam")).isTrue()
+        assertThat(matches(fact, "teeth", more = "Diagnosis Teeth and jaw")).isTrue()
+    }
+
+    @Test
+    fun `the history shows the whole patient until a place is chosen, and clearing brings everything back`() {
+        answers += HttpStatusCode.OK to twin(region("HEART_CIRCULATION", "ATTENTION"), region("LUNGS", "INFO"))
+        val classToTest = classToTest()
+        classToTest.load()
+        settle { classToTest.state.value.twin != null }
+
+        // The twin opens on what needs attention, but the history starts with everything.
+        assertThat(classToTest.state.value.region).isEqualTo("HEART_CIRCULATION")
+        assertThat(classToTest.state.value.whole).isTrue()
+        assertThat(classToTest.state.value.narrowed).isFalse()
+
+        // A month of the lungs on the timeline: the lungs, in that year.
+        classToTest.month("LUNGS", 2024)
+        assertThat(classToTest.state.value.region).isEqualTo("LUNGS")
+        assertThat(classToTest.state.value.whole).isFalse()
+        assertThat(classToTest.state.value.year).isEqualTo(2024)
+
+        classToTest.wholePatient()
+        assertThat(classToTest.state.value.whole).isTrue()
+        // The place stays chosen on the figure.
+        assertThat(classToTest.state.value.region).isEqualTo("LUNGS")
+        assertThat(classToTest.state.value.narrowed).isTrue()
+
+        classToTest.only(HistoryFilter.Diagnoses)
+        classToTest.search("cough")
+        classToTest.clearHistory()
+        assertThat(classToTest.state.value.narrowed).isFalse()
+        assertThat(classToTest.state.value.filter).isEqualTo(HistoryFilter.All)
+        assertThat(classToTest.state.value.search).isEmpty()
+        assertThat(classToTest.state.value.year).isNull()
     }
 
     @Test

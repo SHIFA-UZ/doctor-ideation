@@ -114,9 +114,13 @@ object ShifaDimens {
     val TwinLabelHeight = 44.dp
     val TwinElbow = 38.dp
 
-    // The twin's history: the region column and one date column.
-    val TwinHistoryLane = 132.dp
-    val TwinHistoryColumn = 220.dp
+    // The twin's history (TWIN-05): from 1080 wide it stands beside the figure, at most 880 tall with its entries
+    // scrolling inside; the timeline's place names take 104, an axis label needs 36, and the rail's dates 52.
+    val TwinSplitMinWidth = 1080.dp
+    val TwinHistoryMaxHeight = 880.dp
+    val TwinLaneLabel = 104.dp
+    val TwinAxisLabel = 36.dp
+    val TwinDateGutter = 52.dp
 
     // `.sh-fab--docked`: the floating tab bar's height, which a docked create button sits above (bottom 16 + 82).
     val FabDockedClear = 82.dp
