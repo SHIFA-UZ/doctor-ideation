@@ -170,6 +170,7 @@ import shifa.doctor.ui.schedule.LocationsScreen
 import shifa.doctor.ui.schedule.ScheduleScreen
 import shifa.doctor.ui.sevara.AgentsSection
 import shifa.doctor.ui.sevara.LocalSevaraRecorder
+import shifa.doctor.ui.sevara.WaitingRecordingScreen
 import shifa.doctor.ui.tasks.CreateTaskScreen
 import shifa.doctor.ui.tasks.TaskDetailScreen
 import shifa.doctor.ui.tasks.TasksScreen
@@ -420,6 +421,10 @@ fun MainScreenContent(
                         onOpenCheck = {
                             actions.push(ShellRoute.VisitRecord(it, currentInstant().toEpochMilliseconds()))
                         },
+                        // SEVARA-03: a recording kept without a patient, to read and file.
+                        onOpenRecording = {
+                            actions.push(ShellRoute.WaitingRecording(it, currentInstant().toEpochMilliseconds()))
+                        },
                     )
                 }
             },
@@ -650,6 +655,10 @@ private fun RouteContent(
                         },
                         openCheck = {
                             actions.push(ShellRoute.VisitRecord(it, currentInstant().toEpochMilliseconds()))
+                        },
+                        // SEVARA-03: a recording kept without a patient, to read and file.
+                        openRecording = {
+                            actions.push(ShellRoute.WaitingRecording(it, currentInstant().toEpochMilliseconds()))
                         },
                     ),
                 )
@@ -923,6 +932,18 @@ private fun RouteContent(
                     )
                 },
                 video = route.kind == shifa.doctor.data.model.VisitKind.Video,
+            )
+        // SEVARA-03: once the recording is filed, its visit opens from here (its own screen, or its record to check).
+        is ShellRoute.WaitingRecording ->
+            WaitingRecordingScreen(
+                route.recordingId,
+                onBack = actions.back,
+                onOpenVisit = {
+                    actions.push(ShellRoute.Visit(it, VisitKind.InPerson, currentInstant().toEpochMilliseconds()))
+                },
+                onOpenCheck = {
+                    actions.push(ShellRoute.VisitRecord(it, currentInstant().toEpochMilliseconds()))
+                },
             )
         is ShellRoute.VisitRecord ->
             VisitRecordScreen(

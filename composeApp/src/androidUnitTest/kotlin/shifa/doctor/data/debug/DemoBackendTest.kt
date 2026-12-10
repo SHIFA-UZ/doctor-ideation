@@ -1069,6 +1069,24 @@ class DemoBackendTest {
             assertThat(walkIn.appointmentId).isEqualTo(102)
             assertThat(walkIn.created).isFalse()
             assertThat(consultations.toCheck().isSuccess).isTrue()
+            // SEVARA-03: a recording kept without a patient waits with its text, is filed to the patient's demo visit
+            // or deleted, and is gone from the list afterwards.
+            val kept = consultations.keepRecording(byteArrayOf(1, 2, 3), english, "rec-1").getOrThrow()
+            val second = consultations.keepRecording(byteArrayOf(4), english, null).getOrThrow()
+            val waiting = consultations.waitingRecordings().getOrThrow()
+            assertThat(waiting.map { it.id }).containsExactly(second, kept).inOrder()
+            assertThat(waiting.first().transcript).isNull()
+            val opened = consultations.waitingRecording(kept).getOrThrow()
+            assertThat(opened.ready).isTrue()
+            assertThat(opened.transcript).contains("Penicillin")
+            assertThat(opened.canRetry).isFalse()
+            assertThat(consultations.retryRecording(kept).getOrThrow().id).isEqualTo(kept)
+            assertThat(consultations.assignRecording(kept, 12).getOrThrow().appointmentId).isEqualTo(102)
+            assertThat(consultations.toCheck().getOrThrow().map { it.appointmentId }).contains(102L)
+            assertThat(consultations.deleteRecording(second).isSuccess).isTrue()
+            assertThat(consultations.waitingRecordings().getOrThrow()).isEmpty()
+            assertThat(consultations.waitingRecording(kept).exceptionOrNull())
+                .isInstanceOf(shifa.doctor.data.model.ApiException.NotFound::class.java)
             assertThat(repo.visitFacts(101).getOrThrow().keptDrafts).isEmpty()
             // A visit the demo never made answers 404 here; it never reaches the real backend.
             assertThat(

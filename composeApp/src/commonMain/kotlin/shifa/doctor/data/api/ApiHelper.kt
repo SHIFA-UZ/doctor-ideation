@@ -226,6 +226,8 @@ private val ENDPOINT_WORDS =
         "twin", "twin-briefing", "unread",
         // INTEL-11: the stored Intelligence chats.
         "chat-messages", "chats", "rating", "title", "training-consent",
+        // SEVARA-03: the recordings kept without a patient.
+        "assign", "recordings",
         "unread-count", "upload-attachment", "upload-recording", "valid-range", "validity-periods", "verify-email-otp",
         "verify-key", "verify-login-sms-otp", "video", "visit-facts", "visits", "walk-in", "xray",
     )

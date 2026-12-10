@@ -300,3 +300,63 @@ Built 2026-12-07 (D-26, the user's call). Design: the Sevara canvas, board "1 Ho
   recording goes walk-in → upload → scribe status → to check; a failed upload is kept and retried for the same
   patient; discard (running and finished); a recorder that can't start or gives nothing back; the visits to check and
   a failed first read. `DemoBackendTest`: the walk-in and the list.
+
+## SEVARA-03 · A new patient from the picker, and "Decide later"
+
+Built 2026-12-09 (D-33; both were missing in the user's test on development). Design: the Sevara canvas, the
+patient question after a recording, whose "Decide later" D-26 had left out; the waiting recording's page is not on a
+board and follows the visit record page. Backend: `POST /consultations/recordings`, `GET /consultations/recordings`,
+`GET /consultations/recordings/{id}`, `POST /consultations/recordings/{id}/assign`,
+`POST /consultations/recordings/{id}/retry`, `DELETE /consultations/recordings/{id}` (migration V138,
+`unassigned_recordings`).
+
+- **A new patient:** the picker after a recording now has "New patient" (`onNew`, as in booking). The create-patient
+  form opens over the picker (`CreatePatientSheet`); the patient it makes joins the picker's list and gets the
+  recording at once (`SevaraViewModel.patientCreated` → `pick`). Closed without a patient, the picker is still there.
+- **Decide later:** a second button under "Choose the patient". The recording is sent without a patient
+  (`keepRecording`: the audio and the app's language); the card says "Sending the recording", then "The recording is
+  kept. Open it under To check to choose the patient." A failed send keeps the recording on the card, where it can
+  still be sent again or given to a patient. The agreement tick is needed before the stop, as for any recording.
+- **Waiting under "To check":** the recordings without a patient are listed before the visits, on Home's card and
+  under Sevara on Shifa Intelligence (`RecordingRow`): "Recording without a patient", the day and time it was made, and
+  what it waits for ("Choose the patient", "Sevara is writing it down", "Could not be written down"). They are read
+  with the visits to check, and every 5 s for up to two minutes while one is still being written down.
+- **The recording's page** (`WaitingRecordingScreen`, route `ShellRoute.WaitingRecording`): when it was made and how
+  long it is; "Whose visit was this?" with "Choose the patient" (the same picker, with "New patient") and "Delete
+  recording" (asks first); the full transcript, which only the doctor sees. While the backend still writes it down the
+  page waits and re-reads.
+- **A failed try does not lose the recording** (the user's call, 2026-12-09): the backend keeps the audio until the
+  text exists and tries again by itself (five tries; five minutes, a quarter of an hour, an hour, three hours apart;
+  a try cut off by a restart is picked up the same way). All that time the row and the page say Sevara is writing it
+  down. Only after the last try does it read "Could not be written down", and with `canRetry` the page offers "Retry"
+  (`retryRecording`, then the page waits for the text again). Delete is all that is left only when the audio itself
+  is gone from the storage.
+- **Every visit recording has this safety net** (the user's call, 2026-12-10): a recording made in a visit, or sent
+  for a patient straight from Home, goes through the same book on the backend (`POST /consultations/upload-recording`
+  is unchanged for the app). Its audio is kept until its text exists, its text until its notes exist, and each step
+  is tried again. While it has no notes it is in the same list, under the patient's name (`patientName`,
+  `appointmentId`): "Sevara is writing it down", then "Writing notes" (`WRITING`), or "Could not be finished". Its
+  page (titled "Visit recording") asks nothing: it shows where the recording stands, offers "Retry" after Sevara's
+  last try, and, when the recording has left the list because its notes exist, leads on to "Check the notes and
+  facts". The card's watch re-reads the visits to check when a recording leaves the list.
+- **Kept until the doctor deletes it** (the user's call, 2026-12-09): nothing else removes a waiting recording, and
+  there is no expiry. The audio goes when the text is stored or the doctor deletes the recording.
+- **Filing:** `assignRecording(id, patientId)` answers with the visit: the visit of the day the recording was made
+  with that patient that has no recording yet, else a walk-in visit opened at that time. The page then follows the
+  scribe ("Sevara is writing the notes for …", with "Open the visit") and, once the note is there, offers "Check the
+  notes and facts" (the visit record in check mode). Sent a second time for the same patient, the backend answers
+  with the same visit. The visit then shows under "To check" like any recorded visit.
+- **Not built:** Sevara suggesting the patient; a note or a summary before a patient is named (only the transcript
+  exists until then); renaming a waiting recording; a count on the tab or a push when a recording has waited long;
+  analytics events; screenshot tests and previews.
+- **Limits:** a recording that waits is transcribed in the app's language (Uzbek unless the app is in Russian),
+  because no patient is known yet whose language could be used. A visit opened for a recording filed days later is
+  in progress on the day it was recorded until the doctor ends it.
+- **Demo backend:** a recording kept without a patient is "written down" at once with a fixed text, waits in memory,
+  and is filed to the patient's in-person demo visit or deleted.
+- **Tests:** `SevaraViewModelTest`: a patient made from the picker gets the recording; the create sheet closed;
+  decide later (kept, listed, nothing left to send); a failed keep; the waiting recordings read with the visits to
+  check. `WaitingRecordingViewModelTest`: it opens with its transcript; the chosen patient and the follow-up to the
+  notes; a new patient; a failed filing and the second try; a recording that is not written down; "Retry" (the text
+  arrives, a try that can't be started, audio that is gone); a visit's recording (where it stands, then its
+  notes); delete (failed, already gone); a failed read. `DemoBackendTest`: keep, list, open, file, delete.

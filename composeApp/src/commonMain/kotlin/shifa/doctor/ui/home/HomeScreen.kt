@@ -135,6 +135,8 @@ class HomeActions(
     val openVisit: (Long) -> Unit = {},
     // CHECK-01: a visit whose facts wait for the doctor's check, on its record page.
     val openCheck: (Long) -> Unit = {},
+    // SEVARA-03: a recording that waits for its patient, on its page.
+    val openRecording: (Long) -> Unit = {},
 )
 
 /** What Home shows from the shell: the doctor, and the counts the shell keeps (02 §1.3–1.4). */
@@ -259,7 +261,7 @@ fun HomeScreen(
                     all = actions.notifications,
                     retry = { attention.refresh(withTasks = shell.showFollowUps, force = true) },
                 )
-            SevaraCard(actions.openVisit, actions.openCheck)
+            SevaraCard(actions.openVisit, actions.openCheck, actions.openRecording)
             AttentionCard(inbox, clock, inboxActions)
             ActivityCard(inbox, clock, inboxActions)
         },

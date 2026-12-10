@@ -111,6 +111,15 @@ object ApiConfig {
         const val WALK_IN_VISIT = "consultations/walk-in"
         const val VISITS_TO_CHECK = "consultations/to-check"
 
+        // SEVARA-03: a recording kept without a patient ("Decide later"), read again and filed when he names one.
+        const val WAITING_RECORDINGS = "consultations/recordings"
+
+        fun waitingRecording(id: Long) = "consultations/recordings/$id"
+
+        fun waitingRecordingAssign(id: Long) = "consultations/recordings/$id/assign"
+
+        fun waitingRecordingRetry(id: Long) = "consultations/recordings/$id/retry"
+
         const val AI_TRANSCRIPTION_FEEDBACK = "ai/transcription-feedback"
 
         fun appointmentBriefing(id: Long) = "appointments/$id/briefing"

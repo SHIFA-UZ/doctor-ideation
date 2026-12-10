@@ -26,11 +26,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import shifa.doctor.data.model.VisitToCheck
+import shifa.doctor.data.model.WaitingRecording
 import shifa.doctor.data.profile.profileRepository
 import shifa.doctor.data.subscription.DoctorFeature
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.agentsWriting
 import shifa.doctor.generated.resources.aiNotesNeedPro
 import shifa.doctor.generated.resources.discard
 import shifa.doctor.generated.resources.ic_chev_r_16
@@ -46,7 +49,9 @@ import shifa.doctor.generated.resources.patient
 import shifa.doctor.generated.resources.retry
 import shifa.doctor.generated.resources.sevaraChoosePatient
 import shifa.doctor.generated.resources.sevaraConsent
+import shifa.doctor.generated.resources.sevaraDecideLater
 import shifa.doctor.generated.resources.sevaraFiling
+import shifa.doctor.generated.resources.sevaraKeeping
 import shifa.doctor.generated.resources.sevaraKeptFor
 import shifa.doctor.generated.resources.sevaraListening
 import shifa.doctor.generated.resources.sevaraListeningHint
@@ -57,12 +62,16 @@ import shifa.doctor.generated.resources.sevaraSubtitle
 import shifa.doctor.generated.resources.sevaraTitle
 import shifa.doctor.generated.resources.sevaraToCheck
 import shifa.doctor.generated.resources.sevaraToCheckFailed
+import shifa.doctor.generated.resources.sevaraWaitingFailed
+import shifa.doctor.generated.resources.sevaraWaitingTitle
+import shifa.doctor.generated.resources.sevaraWaitingTranscribing
 import shifa.doctor.generated.resources.sevaraWhoseVisit
 import shifa.doctor.generated.resources.sevaraWhoseVisitHint
 import shifa.doctor.generated.resources.sevaraWriting
 import shifa.doctor.generated.resources.twinFactsToConfirm
 import shifa.doctor.ui.calendar.longDate
 import shifa.doctor.ui.emailcode.codeBanner
+import shifa.doctor.ui.patients.CreatePatientSheet
 import shifa.doctor.ui.patients.PatientPickerSheet
 import shifa.doctor.ui.patients.matching
 import shifa.doctor.ui.profile.ProfileSheet
@@ -86,6 +95,7 @@ import shifa.doctor.ui.widgets.ShifaTertiaryButton
 import shifa.doctor.ui.widgets.pressable
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.VoiceRecorder
+import shifa.doctor.utils.displayTime
 import shifa.doctor.utils.rememberMicPermission
 import shifa.doctor.utils.rememberVoiceRecorder
 import shifa.doctor.utils.tr
@@ -102,10 +112,14 @@ class SevaraActions(
     val stop: () -> Unit = {},
     val askDiscard: () -> Unit = {},
     val choose: () -> Unit = {},
+    // SEVARA-03: the recording is kept without a patient and named later.
+    val later: () -> Unit = {},
     val retry: () -> Unit = {},
     val openVisit: (Long) -> Unit = {},
     // CHECK-01: a visit to check, on its record page (facts to confirm, notes, transcript).
     val openCheck: (Long) -> Unit = {},
+    // SEVARA-03: a recording that waits for its patient, on its page (the transcript, choose the patient, delete).
+    val openRecording: (Long) -> Unit = {},
     val refresh: () -> Unit = {},
     val dismissBanner: () -> Unit = {},
 )
@@ -114,12 +128,17 @@ class SevaraActions(
  * Sevara on Home (SEVARA-01, design board "1 Home, your board, with Sevara added"): "Record a visit" without an
  * appointment, the question whose visit it was, and the visits whose facts wait for the doctor's check. Doctors only;
  * without the AI notes plan the button is locked, as in a visit.
+ *
+ * SEVARA-03: the question can be answered with a patient who is not in the list yet (the picker's "New patient") or
+ * left for later ("Decide later", the board's third answer); a recording left for later is listed under "To check".
  */
 @Composable
 fun SevaraCard(
     onOpenVisit: (Long) -> Unit,
     // CHECK-01: a visit to check, by its id.
     onOpenCheck: (Long) -> Unit = onOpenVisit,
+    // SEVARA-03: a recording that waits for its patient, by its id.
+    onOpenRecording: (Long) -> Unit = {},
     viewModel: SevaraViewModel = viewModel { SevaraViewModel() },
 ) {
     val allowed = rememberAllowed(DoctorFeature.AiNotes)
@@ -141,9 +160,11 @@ fun SevaraCard(
             stop = { viewModel.stop(recorder) },
             askDiscard = { viewModel.askDiscard(true) },
             choose = { viewModel.picking(true) },
+            later = viewModel::later,
             retry = viewModel::retry,
             openVisit = onOpenVisit,
             openCheck = onOpenCheck,
+            openRecording = onOpenRecording,
             refresh = viewModel::refresh,
             dismissBanner = viewModel::dismissBanner,
         ),
@@ -158,7 +179,13 @@ fun SevaraCard(
             viewModel::pick,
             viewModel::loadPatients,
             { viewModel.picking(false) },
+            // SEVARA-03: a walk-in who was never here is made from the picker, as in booking.
+            onNew = viewModel::newPatient,
         )
+    }
+    // The stateful create sheet lives here, over the picker; the new patient gets the recording at once.
+    state.creating?.let { opened ->
+        CreatePatientSheet(opened, viewModel::patientCreated, viewModel::closeCreating)
     }
     if (state.askDiscard) {
         val close = { viewModel.askDiscard(false) }
@@ -223,7 +250,10 @@ internal fun SevaraCardContent(
             )
         state.phase == SevaraPhase.Listening -> Listening(state, actions)
         state.phase == SevaraPhase.Naming -> Naming(state, actions)
-        state.phase == SevaraPhase.Filing -> Working(tr(Res.string.sevaraFiling, state.patientName.orEmpty()))
+        state.phase == SevaraPhase.Filing ->
+            Working(
+                state.patientName?.let { tr(Res.string.sevaraFiling, it) } ?: tr(Res.string.sevaraKeeping),
+            )
         else ->
             ShifaPrimaryButton(
                 tr(Res.string.sevaraRecordVisit),
@@ -317,6 +347,7 @@ private fun Naming(
             Modifier.fillMaxWidth(),
             icon = Res.drawable.ic_user_16,
         )
+        ShifaSecondaryButton(tr(Res.string.sevaraDecideLater), actions.later, Modifier.fillMaxWidth())
     }
     ShifaTertiaryButton(tr(Res.string.discard), actions.askDiscard, Modifier.fillMaxWidth(), destructive = true)
 }
@@ -332,7 +363,10 @@ private fun Working(
     trailing?.invoke()
 }
 
-/** "To check": the visits whose facts Sevara found and the doctor has not checked; nothing when there are none. */
+/**
+ * "To check": the recordings that wait for their patient (SEVARA-03), then the visits whose facts Sevara found and the
+ * doctor has not checked; nothing when there are none.
+ */
 @Composable
 private fun ToCheck(
     state: SevaraUiState,
@@ -340,10 +374,11 @@ private fun ToCheck(
     actions: SevaraActions,
 ) {
     val visits = state.toCheck
+    val waiting = state.waiting.orEmpty()
     when {
-        visits == null && state.toCheckFailed ->
+        visits == null && state.toCheckFailed && waiting.isEmpty() ->
             ShifaLoadError(tr(Res.string.sevaraToCheckFailed), actions.refresh, compact = true)
-        visits.isNullOrEmpty() -> Unit
+        visits.isNullOrEmpty() && waiting.isEmpty() -> Unit
         else ->
             Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S8)) {
                 Text(
@@ -352,6 +387,9 @@ private fun ToCheck(
                     style = ShifaTextStyles.legend(),
                     color = ShifaColors.Text.Secondary,
                 )
+                waiting.take(TO_CHECK_ROWS).forEach { recording ->
+                    RecordingRow(recording, clock) { actions.openRecording(recording.id) }
+                }
                 visits.orEmpty().take(TO_CHECK_ROWS).forEach { visit ->
                     VisitRow(visit, clock) { actions.openCheck(visit.appointmentId) }
                 }
@@ -369,39 +407,74 @@ internal fun VisitRow(
     val day = PracticeClock.parseInstant(visit.startAt)?.let { clock.local(it).date }
     val facts = tr(Res.string.twinFactsToConfirm, visit.factCount)
     val meta = day?.let { "$facts · ${longDate(it)}" } ?: facts
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .pressable(onClick, PressVariant.Tile)
-            .clearAndSetSemantics { contentDescription = "$name, $meta" }
-            .padding(ShifaSize.S12),
-        horizontalArrangement = Arrangement.spacedBy(ShifaSize.S12),
-        verticalAlignment = Alignment.CenterVertically,
+    CheckRow(Res.drawable.ic_clipboard_18, name, meta, onClick)
+}
+
+/**
+ * SEVARA-03: a recording that has no notes yet: whose it is (a visit's recording has its patient; one stopped with
+ * "Decide later" has none yet), when it was made and what it waits for ("Choose the patient", that Sevara is still
+ * writing it down or writing its notes, or that she could not).
+ */
+@Composable
+internal fun RecordingRow(
+    recording: WaitingRecording,
+    clock: PracticeClock,
+    onClick: () -> Unit,
+) {
+    val made = PracticeClock.parseInstant(recording.recordedAt)?.let { clock.local(it) }
+    val waitsFor =
+        tr(
+            when {
+                recording.ready -> Res.string.sevaraChoosePatient
+                recording.transcribing -> Res.string.sevaraWaitingTranscribing
+                recording.writing -> Res.string.agentsWriting
+                else -> Res.string.sevaraWaitingFailed
+            },
+        )
+    val meta = made?.let { "${longDate(it.date)} · ${displayTime(it.time)} · $waitsFor" } ?: waitsFor
+    val name = recording.patientName?.takeIf { it.isNotBlank() } ?: tr(Res.string.sevaraWaitingTitle)
+    CheckRow(Res.drawable.ic_mic_18, name, meta, onClick)
+}
+
+/** One row of "To check": an icon, whose or what it is, and what waits there. */
+@Composable
+private fun CheckRow(
+    icon: DrawableResource,
+    name: String,
+    meta: String,
+    onClick: () -> Unit,
+) = Row(
+    Modifier
+        .fillMaxWidth()
+        .pressable(onClick, PressVariant.Tile)
+        .clearAndSetSemantics { contentDescription = "$name, $meta" }
+        .padding(ShifaSize.S12),
+    horizontalArrangement = Arrangement.spacedBy(ShifaSize.S12),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Box(
+        Modifier.size(ShifaSize.S36).background(ShifaColors.Bg.SuccessSubtle, ShifaRadius.ControlMd),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier.size(ShifaSize.S36).background(ShifaColors.Bg.SuccessSubtle, ShifaRadius.ControlMd),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(Res.drawable.ic_clipboard_18), null, tint = ShifaColors.Text.BrandStrong)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S2)) {
-            Text(
-                name,
-                style = ShifaTextStyles.buttonCompact(),
-                color = ShifaColors.Text.Primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                meta,
-                style = ShifaTextStyles.metaSmall(),
-                color = ShifaColors.Text.Secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Icon(painterResource(Res.drawable.ic_chev_r_16), null, tint = ShifaColors.Text.Tertiary)
+        Icon(painterResource(icon), null, tint = ShifaColors.Text.BrandStrong)
     }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S2)) {
+        Text(
+            name,
+            style = ShifaTextStyles.buttonCompact(),
+            color = ShifaColors.Text.Primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            meta,
+            style = ShifaTextStyles.metaSmall(),
+            color = ShifaColors.Text.Secondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    Icon(painterResource(Res.drawable.ic_chev_r_16), null, tint = ShifaColors.Text.Tertiary)
 }
 
 internal const val TO_CHECK_ROWS = 5

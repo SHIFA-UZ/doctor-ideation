@@ -28,3 +28,48 @@ data class VisitToCheck(
     val startAt: String? = null,
     val factCount: Int = 0,
 )
+
+/** `POST /consultations/recordings` (SEVARA-03): the id of a recording kept without a patient. */
+@Serializable
+data class KeptRecording(
+    val id: Long = 0,
+)
+
+/**
+ * A visit recording that has no notes yet (SEVARA-03, `GET /consultations/recordings`). One stopped with "Decide
+ * later" has no patient: the backend writes it down ([status] `TRANSCRIBING`, then `READY`) and it waits for the
+ * doctor to name one. One made in a visit, or filed for a patient, has [patientName] and [appointmentId]: after its
+ * text come its notes (`WRITING`), and when they exist it leaves this list (its visit is then under "To check").
+ *
+ * The backend gives no recording up: it keeps the audio until the text exists and the text until the notes exist,
+ * and tries a failed step again by itself. Only after its last try is a recording `FAILED`, and with [canRetry] the
+ * doctor can start another. [transcript] comes only when one recording is opened; the list has [preview]. Nothing
+ * removes a recording without notes but the doctor.
+ */
+@Serializable
+data class WaitingRecording(
+    val id: Long = 0,
+    val recordedAt: String? = null,
+    val status: String? = null,
+    val durationSeconds: Int? = null,
+    val preview: String? = null,
+    val transcript: String? = null,
+    val canRetry: Boolean = false,
+    val patientName: String? = null,
+    val appointmentId: Long? = null,
+) {
+    /** Written down: it can be read and filed. */
+    val ready: Boolean get() = status.equals("READY", ignoreCase = true)
+
+    /** Still with the speech service. */
+    val transcribing: Boolean get() = status.equals("TRANSCRIBING", ignoreCase = true)
+
+    /** Its text and its visit are known: Sevara is writing the notes. */
+    val writing: Boolean get() = status.equals("WRITING", ignoreCase = true)
+
+    /** A step is running or will be tried again by itself: worth reading again in a moment. */
+    val inWork: Boolean get() = transcribing || writing
+
+    /** Sevara's own tries are used up (an unknown status counts as this too); see [canRetry]. */
+    val failed: Boolean get() = !ready && !inWork
+}
