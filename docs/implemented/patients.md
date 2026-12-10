@@ -690,3 +690,63 @@ Built 2026-12-09 (D-32), from two findings of the user's test on development.
 - **Demo:** the allergy is confirmed by the demo doctor and the orthopaedist.
 - **Tests:** `PatientTwinViewModelTest` (the view the twin opens in, the teeth in both views and their label side,
   names once each, the viewer's own visit). No screenshots.
+
+## TWIN-05 · The history read with the body
+
+Built 2026-12-10 (D-34, the user's call: the history of the Twin tab was "overwhelming"; proposal 5 of the twin
+redesign, a Claude design canvas, not in `docs/design`). Compiled for Android
+and its tests pass; not yet run on a device or on the web.
+
+- **Layout** (`PatientTwinContent`): one card. Heading, the always-relevant facts as `AlertChip`s, "Brief me on this
+  patient", the view tabs, then the figure with the region summary and, from `ShifaDimens.TwinSplitMinWidth` (1080)
+  wide, the history beside it (at most 880 tall, its entries scroll inside); narrower, the history follows under the
+  figure and runs with the page.
+- **The history** (`TwinHistoryPanel`): the coverage (since when, the next visit; entries, doctors, documents), the
+  timeline (period tabs when more than one year holds anything; the axis is the years, or the months of the chosen
+  or only year; one row per place with something on file; a mark per month, bigger and numbered from two entries),
+  its legend and the places of the view shown that hold nothing yet, the filter chips (`HistoryFilter`), under Teeth
+  the tooth chips, the search, the scope switch (Whole patient / the chosen place), and the entries on a dated rail
+  under their year (`HistoryRow`: the design system's timeline row with a `StatusBadge`: Confirmed, To confirm,
+  Planned, Document).
+- **State:** `whole` (true until the doctor chooses a place; the first read's own choice of a place does not narrow
+  the history), `year`, `filter`, `search` in `PatientTwinUiState`. The logic is plain functions in
+  `TwinHistoryModel.kt`.
+- **Components reused:** `SegmentedTabs`, `ShifaChip` in a `ShifaCarousel`, `ShifaSearchField`, `StatusBadge`,
+  `AlertChip`, `ShifaLink`; tokens only.
+- **What the data does not give yet:** the doctor's speciality on an entry and a readable document category (BE-45),
+  and what is new since the viewer's last visit (BE-46). The entries show the doctor's name only, and a document
+  says "Document".
+- **Not built:** see D-34. No screenshot tests or previews.
+- **Tests:** `PatientTwinViewModelTest`: the entries by practice day, the coverage, the timeline's rows, marks and
+  positions, the filters and the search, the history's scope and clearing it.
+
+## TWIN-06 · The live 3D body
+
+- **What the doctor gets:** the body in the Twin tab is a 3D model. Drag turns it, a pinch (or the wheel, once the
+  body was touched) zooms, a tap on a group chooses it exactly as its label does, and the view flies to the chosen
+  group. "Reset view" under the stage puts the body back. Groups with something on file are teal, groups that need
+  attention red, the rest pale; the skin and the bones stand around the view as a faint body.
+- **Model:** BodyParts3D release 4.0 (2,234 parts), plus the five lung lobes and both rectus abdominis from release
+  3.0, which 4.0 lacks (same body, same coordinates). `scripts/twin3d/classify.py` sorts the parts into the twin's
+  places (by the anatomy's own names; vessels and muscle parts without a region by where they lie),
+  `scripts/twin3d/build.py` thins and joins them into one mesh per place, and glTF-Transform packs each view
+  (meshopt). Files: `composeResources/files/twin3d/{organs,skeleton,muscles,vessels,skin}.glb`, 4.8 MB together.
+  Places the pictures never had are in the model too: ears, nose and throat, hormone glands, reproductive organs
+  and the limb vessels. The skin is one mesh in the source and is cut into its four areas by the nearest bone.
+- **Licence:** BodyParts3D is under CC Attribution 4.0 International since the archive's update of February 2025
+  (before: share-alike). The credit line asked for is "BodyParts3D, © The Database Center for Life Science licensed
+  under CC Attribution 4.0 International"; the app's `twinCredit` string still has the older wording (open: the
+  user's call).
+- **Viewer:** `scripts/twin3d/viewer.js` (three.js r170, OrbitControls, GLTFLoader, meshopt decoder), bundled with
+  esbuild into `composeResources/files/twin3d/twin3d.js`. The app hands it the state as JSON (`twinScene`): view,
+  status per place, chosen place, colours and stage light from the design tokens, and a reset counter.
+- **Web:** the viewer's script is loaded the first time a twin opens and draws in a box between the label columns;
+  the page box lies over the app's canvas, so labels and pictures are never drawn on top of it. At phone width the
+  web keeps the pictures (`twinLiveWhenNarrow`): a headless test browser showed a blank patch over the tabs there.
+- **Android, iOS:** a web view shows one page built in the app (`twinPage`); the model files go in as text and the
+  viewer's messages come back as text (`TwinBodyBridge`). No network, no file access, no address.
+- **Fallback:** the rendered pictures show until the 3D view is drawn and wherever 3D can't be drawn.
+- **Rebuild the model or the viewer:** see `scripts/twin3d/README.md`.
+- **Tests:** `TwinBody3dTest`: the scene's JSON, the files a scene needs, every view's file and its places, the
+  bridge (waits for the page, each file once, a failed file again, only known places from a tap), the page.
+- **Not checked yet:** a real phone (Android, iOS), a real browser with a graphics card, memory on old phones.

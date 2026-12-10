@@ -21,12 +21,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -45,12 +50,15 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import shifa.doctor.data.model.TwinRegion
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.twinBodyHint
+import shifa.doctor.generated.resources.twinResetView
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaDimens
 import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.widgets.ShifaChipGrid
+import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.utils.tr
 
 /**
@@ -91,28 +99,65 @@ internal fun TwinFigure(
 ) = BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
     // Read here: the layout scopes below don't see this scope's width.
     val available = maxWidth
-    if (available >= ShifaDimens.TwinStageMinWidth) {
-        WideStage(min(available, ShifaDimens.TwinStageWidth), statusOf, selected, layer, pictures, onSelect)
-    } else {
-        Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(ShifaSize.S12),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+    val wide = available >= ShifaDimens.TwinStageMinWidth
+    // TWIN-06: the live body draws under the pictures, which go once it shows the view (and stay where 3D can't draw).
+    var live by remember { mutableStateOf(false) }
+    var reset by remember { mutableIntStateOf(0) }
+    val scene = twinScene(layer, statusOf, selected, if (wide) stageLight() else listOf(ShifaColors.Bg.Canvas), reset)
+    val body: @Composable BoxScope.() -> Unit = {
+        TwinBody3d(scene, Modifier.matchParentSize(), onSelect) { live = it }
+    }
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(ShifaSize.S12),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (wide) {
+            WideStage(
+                min(available, ShifaDimens.TwinStageWidth),
+                statusOf,
+                selected,
+                layer,
+                pictures,
+                onSelect,
+                live,
+                body,
+            )
+        } else {
             Box(
                 Modifier
                     .width(min(available, ShifaDimens.TwinFigureWidth))
                     .aspectRatio(ShifaDimens.TwinFigureWidth / ShifaDimens.TwinFigureHeight)
-                    .background(ShifaColors.Bg.Canvas, ShifaRadius.ControlMd),
+                    .clip(ShifaRadius.ControlMd)
+                    .background(ShifaColors.Bg.Canvas),
             ) {
-                Layers(statusOf, selected, layer, pictures)
-                Canvas(Modifier.matchParentSize()) {
-                    BodyRegion.onFigure(layer).forEach { r ->
-                        val spot = r.spotIn(layer) ?: return@forEach
-                        anchor(Offset(size.width * spot.x, size.height * spot.y), lineColor(statusOf(r.key)))
+                if (twinLiveWhenNarrow) body()
+                if (!live) {
+                    Layers(statusOf, selected, layer, pictures)
+                    Canvas(Modifier.matchParentSize()) {
+                        BodyRegion.onFigure(layer).forEach { r ->
+                            val spot = r.spotIn(layer) ?: return@forEach
+                            anchor(Offset(size.width * spot.x, size.height * spot.y), lineColor(statusOf(r.key)))
+                        }
                     }
                 }
             }
+        }
+        if (live) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    tr(Res.string.twinBodyHint),
+                    Modifier.weight(1f, fill = false),
+                    style = ShifaTextStyles.metaSmall(),
+                    color = ShifaColors.Text.Secondary,
+                )
+                ShifaLink(tr(Res.string.twinResetView), { reset++ })
+            }
+        }
+        if (!wide) {
             ShifaChipGrid(BodyRegion.onFigure(layer), Modifier.fillMaxWidth()) { r ->
                 val spot = r.spotIn(layer) ?: return@ShifaChipGrid
                 RegionChip(tr(spot.short), statusOf(r.key), r.key == selected, { onSelect(r.key) })
@@ -120,6 +165,9 @@ internal fun TwinFigure(
         }
     }
 }
+
+// TWIN-05: a soft light behind the body (surface to the selected fill to the canvas), tokens only.
+private fun stageLight(): List<Color> = listOf(ShifaColors.Bg.Surface, ShifaColors.Bg.Selected, ShifaColors.Bg.Canvas)
 
 @Composable
 private fun WideStage(
@@ -129,35 +177,47 @@ private fun WideStage(
     layer: TwinLayer,
     pictures: Map<String, ImageBitmap>,
     onSelect: (String) -> Unit,
+    live: Boolean,
+    body: @Composable BoxScope.() -> Unit,
 ) {
     val scale = width / ShifaDimens.TwinStageWidth
     val height = ShifaDimens.TwinStageHeight * scale
     val column = ShifaDimens.TwinLabelColumn * scale
-    Box(Modifier.size(width, height).background(ShifaColors.Bg.Canvas, ShifaRadius.ControlMd)) {
-        Box(
-            Modifier
-                .offset(ShifaDimens.TwinFigureLeft * scale, ShifaDimens.TwinFigureTop * scale)
-                .size(ShifaDimens.TwinFigureWidth * scale, ShifaDimens.TwinFigureHeight * scale),
-        ) {
-            Layers(statusOf, selected, layer, pictures)
+    val (surface, tint, canvas) = stageLight()
+    val light = Brush.radialGradient(STAGE_LIGHT_SURFACE to surface, STAGE_LIGHT_TINT to tint, 1f to canvas)
+    Box(Modifier.size(width, height).clip(ShifaRadius.ControlMd).background(light)) {
+        // The live body stands between the label columns: on the web its box lies over the app's canvas, so nothing
+        // of the app can be drawn (or tapped) on top of it.
+        Box(Modifier.offset(x = column).size(width - column * 2, height), content = body)
+        // The pictures and the lines to them belong to the still figure: a live body turns away from both.
+        if (!live) {
+            Box(
+                Modifier
+                    .offset(ShifaDimens.TwinFigureLeft * scale, ShifaDimens.TwinFigureTop * scale)
+                    .size(ShifaDimens.TwinFigureWidth * scale, ShifaDimens.TwinFigureHeight * scale),
+            ) {
+                Layers(statusOf, selected, layer, pictures)
+            }
         }
-        Canvas(Modifier.matchParentSize()) {
-            val edge = size.width * (ShifaDimens.TwinLabelColumn / ShifaDimens.TwinStageWidth)
-            val elbow = size.width * (ShifaDimens.TwinElbow / ShifaDimens.TwinStageWidth)
-            val left = size.width * (ShifaDimens.TwinFigureLeft / ShifaDimens.TwinStageWidth)
-            val top = size.height * (ShifaDimens.TwinFigureTop / ShifaDimens.TwinStageHeight)
-            val figureWidth = size.width * (ShifaDimens.TwinFigureWidth / ShifaDimens.TwinStageWidth)
-            val figureHeight = size.height * (ShifaDimens.TwinFigureHeight / ShifaDimens.TwinStageHeight)
-            BodyRegion.onFigure(layer).forEach { r ->
-                val spot = r.spotIn(layer) ?: return@forEach
-                val color = lineColor(statusOf(r.key))
-                val y = size.height * spot.chipY
-                val start = Offset(if (spot.left) edge else size.width - edge, y)
-                val bend = Offset(if (spot.left) edge + elbow else size.width - edge - elbow, y)
-                val end = Offset(left + figureWidth * spot.x, top + figureHeight * spot.y)
-                drawLine(color, start, bend, ShifaSize.S1.toPx())
-                drawLine(color, bend, end, ShifaSize.S1.toPx())
-                anchor(end, color)
+        if (!live) {
+            Canvas(Modifier.matchParentSize()) {
+                val edge = size.width * (ShifaDimens.TwinLabelColumn / ShifaDimens.TwinStageWidth)
+                val elbow = size.width * (ShifaDimens.TwinElbow / ShifaDimens.TwinStageWidth)
+                val left = size.width * (ShifaDimens.TwinFigureLeft / ShifaDimens.TwinStageWidth)
+                val top = size.height * (ShifaDimens.TwinFigureTop / ShifaDimens.TwinStageHeight)
+                val figureWidth = size.width * (ShifaDimens.TwinFigureWidth / ShifaDimens.TwinStageWidth)
+                val figureHeight = size.height * (ShifaDimens.TwinFigureHeight / ShifaDimens.TwinStageHeight)
+                BodyRegion.onFigure(layer).forEach { r ->
+                    val spot = r.spotIn(layer) ?: return@forEach
+                    val color = lineColor(statusOf(r.key))
+                    val y = size.height * spot.chipY
+                    val start = Offset(if (spot.left) edge else size.width - edge, y)
+                    val bend = Offset(if (spot.left) edge + elbow else size.width - edge - elbow, y)
+                    val end = Offset(left + figureWidth * spot.x, top + figureHeight * spot.y)
+                    drawLine(color, start, bend, ShifaSize.S1.toPx())
+                    drawLine(color, bend, end, ShifaSize.S1.toPx())
+                    anchor(end, color)
+                }
             }
         }
         BodyRegion.onFigure(layer).forEach { r ->
@@ -232,6 +292,8 @@ private fun BoxScope.Picture(
 }
 
 private const val ATTENTION_FADE = 0.6f
+private const val STAGE_LIGHT_SURFACE = 0f
+private const val STAGE_LIGHT_TINT = 0.45f
 
 /**
  * The pictures are rendered in the brand's teal. A group that needs attention shows the same picture in red: each

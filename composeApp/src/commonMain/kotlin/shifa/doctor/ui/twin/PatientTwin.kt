@@ -2,11 +2,15 @@ package shifa.doctor.ui.twin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,31 +44,23 @@ import shifa.doctor.data.twin.TwinRepository
 import shifa.doctor.data.twin.twinRepository
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.close
-import shifa.doctor.generated.resources.history
 import shifa.doctor.generated.resources.ic_sparkles_16
-import shifa.doctor.generated.resources.twinAllTeeth
 import shifa.doctor.generated.resources.twinAlwaysRelevant
 import shifa.doctor.generated.resources.twinAlwaysRelevantEmpty
-import shifa.doctor.generated.resources.twinAlwaysRelevantHint
 import shifa.doctor.generated.resources.twinBriefOn
 import shifa.doctor.generated.resources.twinBriefPatient
 import shifa.doctor.generated.resources.twinBriefingFailed
 import shifa.doctor.generated.resources.twinBriefingSource
 import shifa.doctor.generated.resources.twinBriefingTitle
 import shifa.doctor.generated.resources.twinBriefingWriting
-import shifa.doctor.generated.resources.twinByOrgan
-import shifa.doctor.generated.resources.twinByOrganHint
 import shifa.doctor.generated.resources.twinCredit
 import shifa.doctor.generated.resources.twinFactsCount
 import shifa.doctor.generated.resources.twinFactsToConfirm
 import shifa.doctor.generated.resources.twinHasInformation
-import shifa.doctor.generated.resources.twinHistoryEmpty
-import shifa.doctor.generated.resources.twinHistoryHint
 import shifa.doctor.generated.resources.twinLastOn
 import shifa.doctor.generated.resources.twinLoadFailed
 import shifa.doctor.generated.resources.twinNeedsAttention
 import shifa.doctor.generated.resources.twinNothingRecorded
-import shifa.doctor.generated.resources.twinRegionEmpty
 import shifa.doctor.generated.resources.twinSubtitle
 import shifa.doctor.generated.resources.twinTitle
 import shifa.doctor.generated.resources.twinToothNumber
@@ -74,14 +70,17 @@ import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.profile.ProfileSheet
 import shifa.doctor.ui.speech.rememberAllowed
 import shifa.doctor.ui.theme.ShifaColors
+import shifa.doctor.ui.theme.ShifaDimens
 import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
+import shifa.doctor.ui.visit.factTypeLabel
+import shifa.doctor.ui.widgets.AlertChip
+import shifa.doctor.ui.widgets.AlertTone
 import shifa.doctor.ui.widgets.DialogTone
 import shifa.doctor.ui.widgets.SegmentedTabs
 import shifa.doctor.ui.widgets.ShifaButtonSize
-import shifa.doctor.ui.widgets.ShifaChipGrid
 import shifa.doctor.ui.widgets.ShifaDialogSheet
 import shifa.doctor.ui.widgets.ShifaLoadError
 import shifa.doctor.ui.widgets.ShifaSecondaryButton
@@ -103,7 +102,16 @@ data class PatientTwinUiState(
     // TWIN-02: the tooth chosen under Teeth (FDI number), and the briefing asked for.
     val tooth: Int? = null,
     val briefing: TwinBriefingUi? = null,
+    // TWIN-05: the history shows the whole patient until the doctor chooses a place; then that place's entries.
+    val whole: Boolean = true,
+    // TWIN-05: the history's period (a year, or null for all of them), its filter and its search.
+    val year: Int? = null,
+    val filter: HistoryFilter = HistoryFilter.All,
+    val search: String = "",
 ) {
+    /** TWIN-05: whether the history shows less than everything, so "Clear filters" has something to clear. */
+    val narrowed: Boolean get() = !whole || year != null || filter != HistoryFilter.All || search.isNotBlank()
+
     fun statusOf(region: String): String = twin?.region(region)?.status ?: TwinRegion.NONE
 
     /** TWIN-03: how many confirmed facts and documents [layer]'s groups hold, for its tab. */
@@ -114,13 +122,6 @@ data class PatientTwinUiState(
 
     /** The teeth that have anything on file, in FDI order. */
     val teeth: List<Int> get() = twin?.entriesOf(TEETH)?.mapNotNull { it.tooth }?.distinct()?.sorted().orEmpty()
-
-    /** What "By organ" lists: the chosen region's entries, of the chosen tooth when one is. */
-    val chosen: List<TwinEntry>
-        get() {
-            val all = region?.let { twin?.entriesOf(it) }.orEmpty()
-            return if (region == TEETH && tooth != null) all.filter { it.tooth == tooth } else all
-        }
 
     /** Whether a briefing can be written there: it needs a confirmed fact. */
     fun briefable(
@@ -184,10 +185,43 @@ class PatientTwinViewModel(
             }
     }
 
-    /** A place is chosen; one the view shown doesn't offer brings its own view with it. */
+    /**
+     * A place is chosen; one the view shown doesn't offer brings its own view with it. The history follows it
+     * (TWIN-05).
+     */
     fun select(region: String) =
         _state.update {
-            it.copy(region = region, tooth = null, layer = BodyRegion.of(region)?.viewFrom(it.layer) ?: it.layer)
+            it.copy(
+                region = region,
+                tooth = null,
+                layer = BodyRegion.of(region)?.viewFrom(it.layer) ?: it.layer,
+                whole = false,
+            )
+        }
+
+    /** TWIN-05: the history of the whole patient again; the place stays chosen on the figure. */
+    fun wholePatient() = _state.update { it.copy(whole = true, tooth = null) }
+
+    /** TWIN-05: the history's period, a year or null for all of them. */
+    fun period(year: Int?) = _state.update { it.copy(year = year) }
+
+    fun only(filter: HistoryFilter) = _state.update { it.copy(filter = filter) }
+
+    fun search(text: String) = _state.update { it.copy(search = text) }
+
+    /** TWIN-05: a month of one place on the timeline: that place, in that year. */
+    fun month(
+        region: String,
+        year: Int,
+    ) {
+        select(region)
+        period(year)
+    }
+
+    /** TWIN-05: everything again: the whole patient, all years, every kind, no search. */
+    fun clearHistory() =
+        _state.update {
+            it.copy(whole = true, tooth = null, year = null, filter = HistoryFilter.All, search = "")
         }
 
     /** A tooth under Teeth, or null for all of them. */
@@ -280,6 +314,15 @@ internal fun PatientTwinTab(
         viewModel::load,
         open = { entry -> onOpenVisit?.let { visitOpener(entry, me?.profile?.id, it) } },
         briefing = briefing,
+        history =
+            TwinHistoryActions(
+                whole = viewModel::wholePatient,
+                year = viewModel::period,
+                filter = viewModel::only,
+                search = viewModel::search,
+                clear = viewModel::clearHistory,
+                bubble = viewModel::month,
+            ),
     )
     state.briefing?.let { asked ->
         ProfileSheet(viewModel::closeBriefing) {
@@ -358,8 +401,10 @@ internal fun visitOpener(
 }
 
 /**
- * The Twin tab (TWIN-01, Sevara design canvas boards 5 and 6; not in docs/design): the figure in five views, each
- * with its own groups (TWIN-03), what is always relevant, the history on one time axis, and the facts group by group.
+ * The Twin tab (TWIN-01, Sevara design canvas boards 5 and 6; TWIN-05, proposal 5 of the twin redesign; not in
+ * docs/design): what is always relevant, the figure in five views, each with its own groups (TWIN-03), the chosen
+ * place in words, and the patient's history. From [ShifaDimens.TwinSplitMinWidth] wide the history stands beside the
+ * figure, so the body and the time axis are read together; narrower, it follows under it.
  */
 @Composable
 internal fun PatientTwinContent(
@@ -373,15 +418,18 @@ internal fun PatientTwinContent(
     open: (TwinEntry) -> (() -> Unit)? = { null },
     // TWIN-02: "Brief me" and the tooth chips; null leaves both out (no plan for it, previews).
     briefing: TwinBriefingActions? = null,
+    // TWIN-05: the history's scope, period, filter and search.
+    history: TwinHistoryActions = TwinHistoryActions(),
 ) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ShifaSpacing.Stack.Md)) {
     val twin = state.twin
     when {
         twin == null && state.error != null ->
             Card { ShifaLoadError(tr(state.error.text), retry, requestId = state.error.requestId, compact = true) }
         twin == null -> Card { repeat(4) { ShifaSkeleton(Modifier.fillMaxWidth().height(ShifaSize.S40)) } }
-        else -> {
+        else ->
             Card {
                 Heading(tr(Res.string.twinTitle), tr(Res.string.twinSubtitle))
+                AlwaysRelevant(twin.alwaysRelevant)
                 if (briefing != null && state.briefable(null)) {
                     BriefButton(tr(Res.string.twinBriefPatient)) { briefing.brief(null, null) }
                 }
@@ -392,56 +440,90 @@ internal fun PatientTwinContent(
                     onSurface = true,
                 )
                 Text(tr(state.layer.note), style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Secondary)
-                TwinFigure(state::statusOf, state.region, state.layer, pictures, onSelect)
-                state.region?.let { key ->
-                    RegionSummary(key, twin, clock) {
-                        if (briefing != null && state.briefable(key)) {
-                            BriefButton(tr(Res.string.twinBriefOn, regionName(key))) { briefing.brief(key, null) }
+                val figure: @Composable ColumnScope.() -> Unit = {
+                    TwinFigure(state::statusOf, state.region, state.layer, pictures, onSelect)
+                    state.region?.let { key ->
+                        RegionSummary(key, twin, clock) {
+                            if (briefing != null && state.briefable(key)) {
+                                BriefButton(tr(Res.string.twinBriefOn, regionName(key))) { briefing.brief(key, null) }
+                            }
+                            // TWIN-02: a tooth chosen in the history under Teeth can be briefed on.
+                            val tooth = state.tooth.takeIf { key == PatientTwinUiState.TEETH && !state.whole }
+                            if (briefing != null && tooth != null && state.briefable(key, tooth)) {
+                                BriefButton(tr(Res.string.twinBriefOn, tr(Res.string.twinToothNumber, tooth))) {
+                                    briefing.brief(key, tooth)
+                                }
+                            }
+                        }
+                    }
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth >= ShifaDimens.TwinSplitMinWidth) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S16)) {
+                            Column(
+                                Modifier.weight(FIGURE_SHARE),
+                                verticalArrangement = Arrangement.spacedBy(ShifaSize.S10),
+                                content = figure,
+                            )
+                            TwinHistoryPanel(
+                                state,
+                                twin,
+                                clock,
+                                history,
+                                onSelect,
+                                Modifier.weight(1f).heightIn(max = ShifaDimens.TwinHistoryMaxHeight),
+                                scrolls = true,
+                                open = open,
+                                onTooth = briefing?.tooth,
+                            )
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S10)) {
+                            figure()
+                            TwinHistoryPanel(
+                                state,
+                                twin,
+                                clock,
+                                history,
+                                onSelect,
+                                Modifier.fillMaxWidth(),
+                                open = open,
+                                onTooth = briefing?.tooth,
+                            )
                         }
                     }
                 }
                 Text(tr(Res.string.twinCredit), style = ShifaTextStyles.caption(), color = ShifaColors.Text.Tertiary)
             }
-            Card {
-                Heading(tr(Res.string.twinAlwaysRelevant), tr(Res.string.twinAlwaysRelevantHint))
-                if (twin.alwaysRelevant.isEmpty()) Empty(tr(Res.string.twinAlwaysRelevantEmpty))
-                twin.alwaysRelevant.forEach { HistoryEntry(it, onOpen = open(it)) }
-            }
-            Card {
-                Heading(tr(Res.string.history), tr(Res.string.twinHistoryHint))
-                val days = historyDays(twin, clock)
-                if (days.isEmpty()) {
-                    Empty(tr(Res.string.twinHistoryEmpty))
-                } else {
-                    TwinHistory(days, clock.today(), open = open)
-                }
-            }
-            Card {
-                Heading(tr(Res.string.twinByOrgan), tr(Res.string.twinByOrganHint))
-                // TWIN-03: General and the groups of the view shown; the view's tabs are above the figure.
-                Text(tr(state.layer.label), style = ShifaTextStyles.legend(), color = ShifaColors.Text.Secondary)
-                ShifaChipGrid(state.groups, Modifier.fillMaxWidth()) { r ->
-                    val count = twin.region(r.key)?.factCount ?: 0
-                    val label = if (count > 0) "${tr(r.label)} · $count" else tr(r.label)
-                    RegionChip(label, state.statusOf(r.key), r.key == state.region, { onSelect(r.key) })
-                }
-                // TWIN-02: under Teeth, the teeth that have anything on file; one of them narrows the list.
-                if (briefing != null && state.region == PatientTwinUiState.TEETH && state.teeth.isNotEmpty()) {
-                    val teeth: List<Int?> = listOf(null) + state.teeth
-                    ShifaChipGrid(teeth, Modifier.fillMaxWidth()) { t ->
-                        val label = t?.let { tr(Res.string.twinToothNumber, it) } ?: tr(Res.string.twinAllTeeth)
-                        RegionChip(label, TwinRegion.NONE, t == state.tooth, { briefing.tooth(t) })
-                    }
-                    state.tooth?.takeIf { state.briefable(PatientTwinUiState.TEETH, it) }?.let { t ->
-                        BriefButton(tr(Res.string.twinBriefOn, tr(Res.string.twinToothNumber, t))) {
-                            briefing.brief(PatientTwinUiState.TEETH, t)
-                        }
-                    }
-                }
-                val chosen = state.chosen
-                if (chosen.isEmpty()) Empty(tr(Res.string.twinRegionEmpty))
-                chosen.forEach { HistoryEntry(it, quote = true, onOpen = open(it)) }
-            }
+    }
+}
+
+// How much wider the figure's column is than the history's when they stand side by side.
+private const val FIGURE_SHARE = 1.15f
+
+/**
+ * What every doctor should see before anything else: the allergies in the error tone, the regular medicines as
+ * information. Each of them is an entry of the history too, with its source and its quote.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AlwaysRelevant(entries: List<TwinEntry>) {
+    Text(tr(Res.string.twinAlwaysRelevant), style = ShifaTextStyles.legend(), color = ShifaColors.Text.Secondary)
+    if (entries.isEmpty()) {
+        Empty(tr(Res.string.twinAlwaysRelevantEmpty))
+        return
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
+        verticalArrangement = Arrangement.spacedBy(ShifaSize.S8),
+    ) {
+        entries.forEach { e ->
+            val allergy = e.type == "ALLERGY"
+            val kind = e.type?.takeIf { it.isNotBlank() }?.let { factTypeLabel(it) }
+            AlertChip(
+                listOfNotNull(kind, e.title.takeIf { it.isNotBlank() }).joinToString(": "),
+                tone = if (allergy) AlertTone.Err else AlertTone.Info,
+            )
         }
     }
 }
@@ -501,10 +583,6 @@ private fun RegionSummary(
         after()
     }
 }
-
-/** A region's name in the app's language; its key when the app doesn't know it. */
-@Composable
-private fun regionName(key: String): String = BodyRegion.of(key)?.let { tr(it.label) } ?: key
 
 /** "Brief me …" (TWIN-02): Sevara's sentences from the confirmed facts, in a sheet. */
 @Composable
