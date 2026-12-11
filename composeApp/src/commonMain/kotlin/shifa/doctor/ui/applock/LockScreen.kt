@@ -69,6 +69,7 @@ import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
+import shifa.doctor.ui.widgets.OverlayOpen
 import shifa.doctor.ui.widgets.PinDots
 import shifa.doctor.ui.widgets.PinPad
 import shifa.doctor.ui.widgets.ShifaLink
@@ -137,7 +138,8 @@ class LockViewModel(
  * (they are windows too); Back does nothing here (flow §7).
  */
 @Composable
-fun LockScreen(viewModel: LockViewModel = viewModel { LockViewModel() }) =
+fun LockScreen(viewModel: LockViewModel = viewModel { LockViewModel() }) {
+    OverlayOpen()
     Dialog(
         onDismissRequest = {},
         properties =
@@ -149,6 +151,7 @@ fun LockScreen(viewModel: LockViewModel = viewModel { LockViewModel() }) =
                 // scrim or inset switch. Cosmetic; revisit with a newer CMP.
             ),
     ) { LockScreenWindow(viewModel) }
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

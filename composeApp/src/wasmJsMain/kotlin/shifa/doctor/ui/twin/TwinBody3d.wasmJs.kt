@@ -10,11 +10,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.WebElementView
 import kotlinx.browser.document
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.w3c.dom.HTMLDivElement
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.ui.widgets.AppOverlays
+import kotlin.math.ceil
 
 /**
  * The viewer (three.js, bundled in `files/twin3d/twin3d.js` and loaded the first time a twin opens) draws in a box of
@@ -50,7 +55,7 @@ internal actual fun TwinBody3d(
                         createViewer(
                             box,
                             { key -> if (BodyRegion.of(key) != null) select(key) },
-                            { name -> if (name == shown.view) live(true) },
+                            { name -> if (name == shown.view && !AppOverlays.covering) live(true) },
                         )
             }
         }
@@ -59,13 +64,31 @@ internal actual fun TwinBody3d(
             viewer?.let(::disposeViewer)
         }
     }
-    LaunchedEffect(viewer, scene) {
+    // A tray, pop-up or menu of the app can't be drawn over the box (it lies above the app's canvas): while one is
+    // open the box hides and the caller shows its pictures again.
+    val covered = AppOverlays.covering
+    LaunchedEffect(viewer, scene, covered) {
+        box.style.visibility = if (covered) "hidden" else "visible"
         val twin = viewer ?: return@LaunchedEffect
         scene.files.forEach { provide(twin, it, address(TwinScene.file(it))) }
         setState(twin, scene.json)
-        if (hasView(twin, scene.view)) live(true)
+        when {
+            covered -> live(false)
+            hasView(twin, scene.view) -> live(true)
+        }
     }
-    WebElementView(factory = { box }, modifier = modifier)
+    // The box lies above the app's canvas, so a header pinned over the list would be hidden behind it: cut the box's
+    // top where the header covers it (clip-path also gives the header its clicks back).
+    val pinnedHeaderBottom = LocalPinnedHeaderBottom.current
+    val density = LocalDensity.current.density
+    WebElementView(
+        factory = { box },
+        modifier =
+            modifier.onGloballyPositioned { placed ->
+                val covered = ceil((pinnedHeaderBottom() - placed.positionInWindow().y) / density).toInt()
+                box.style.setProperty("clip-path", "inset(${covered.coerceAtLeast(0)}px 0 0 0)")
+            },
+    )
 }
 
 // A resource's address for the page itself: main() maps resources to "./<path>?v=<build>", which the page's base

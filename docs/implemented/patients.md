@@ -750,3 +750,23 @@ and its tests pass; not yet run on a device or on the web.
 - **Tests:** `TwinBody3dTest`: the scene's JSON, the files a scene needs, every view's file and its places, the
   bridge (waits for the page, each file once, a failed file again, only known places from a tap), the page.
 - **Not checked yet:** a real phone (Android, iOS), a real browser with a graphics card, memory on old phones.
+
+## TWIN-07 · Fixes from the first test on ideation (2026-12-11, the user's findings on doctor-ideation.shifa.uz)
+
+- **The live body over the pinned tabs (web):** the body's box lies above the app's canvas; Compose cuts it at the
+  list's edge but not under the record's pinned tab row. `LocalPinnedHeaderBottom` (provided by `PatientDetail` from
+  the tab row's place) lets the box cut its own top (`clip-path`), which also gives the tabs their clicks back.
+- **The live body over cards, trays and menus (web):** `AppOverlays` (`ui/widgets/AppOverlays.kt`) counts the open
+  trays, pop-ups and menus (`OverlayOpen()` in `ShifaSheetHost`, `ShifaDropdown`, `ShifaDatePickerDialog`, the shell's
+  More tray and the lock screen). While one is open the box hides and the still pictures show (front view).
+  A new pop-up that can open over the twin places `OverlayOpen()` too.
+- **The chosen group (the user's call 2026-12-11: dark teal, the others faded):** the viewer takes a `chosen` colour
+  (`ShifaColors.Text.BrandStrong`, #007A72); the other groups fade to 0.22. A group marked for attention stays red.
+- **A solid head after changing the view:** a view that had been on show kept its solid material when it went back
+  to the faint body (three.js needs `needsUpdate` when `transparent` changes). Fixed in `viewer.js` (`paint`).
+- **Checked:** web compiles (`compileKotlinWasmJs`), ktlint, the viewer in headless Chromium (view changes, a chosen
+  group). **Not run:** the unit tests and the Android and iOS builds (no Android SDK or Mac in this session).
+- **Seen in the review, not changed (the user decides):** the same allergy under two spellings shows twice in
+  "Always relevant" (the profile's text and a visit fact); with the pointer over the live body the wheel doesn't
+  scroll the page; the skin view's figure is anatomically complete.
+

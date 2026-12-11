@@ -47,6 +47,7 @@ fun ShifaDatePickerDialog(
             selectedYearContainerColor = ShifaColors.Interactive.Primary,
             todayDateBorderColor = ShifaColors.Border.Brand,
         )
+    OverlayOpen()
     DatePickerDialog(
         onDismissRequest = { onPick(null) },
         // Design review D6: a primary and a secondary button, as in every dialog (they were two links).

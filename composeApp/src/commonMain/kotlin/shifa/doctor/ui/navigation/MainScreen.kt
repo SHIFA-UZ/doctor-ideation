@@ -188,6 +188,7 @@ import shifa.doctor.ui.visitrecord.VisitRecordScreen
 import shifa.doctor.ui.widgets.EmptyState
 import shifa.doctor.ui.widgets.LocalRootReselect
 import shifa.doctor.ui.widgets.LocalWideLayout
+import shifa.doctor.ui.widgets.OverlayOpen
 import shifa.doctor.ui.widgets.ShifaButtonSize
 import shifa.doctor.ui.widgets.ShifaSecondaryButton
 import shifa.doctor.ui.widgets.ShifaSubHeader
@@ -548,6 +549,7 @@ fun MainScreenContent(
         }
     }
     if (state.moreOpen) {
+        OverlayOpen()
         ModalBottomSheet(
             actions.closeMore,
             shape = RectangleShape,

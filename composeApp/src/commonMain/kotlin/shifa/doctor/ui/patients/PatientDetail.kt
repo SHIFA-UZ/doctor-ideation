@@ -28,8 +28,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -203,6 +207,7 @@ import shifa.doctor.ui.theme.ShifaRadius
 import shifa.doctor.ui.theme.ShifaSize
 import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
+import shifa.doctor.ui.twin.LocalPinnedHeaderBottom
 import shifa.doctor.ui.twin.PatientTwinTab
 import shifa.doctor.ui.widgets.EmptyState
 import shifa.doctor.ui.widgets.PressVariant
@@ -1027,6 +1032,8 @@ fun PatientDetailContent(
                     codeBanner(b) { actions.ui { it.copy(banner = null) } }?.invoke()
                 }
             }
+            // Where the pinned tabs end: the twin's live body cuts itself there on the web (read at placement only).
+            var tabsBottom by remember { mutableFloatStateOf(0f) }
             PullToRefreshBox(state.refreshing, actions.refresh, Modifier.weight(1f)) {
                 LazyColumn(
                     Modifier.fillMaxSize(),
@@ -1041,7 +1048,10 @@ fun PatientDetailContent(
                             tabs.map { TabItem(tr(it.label)) },
                             tabs.indexOf(state.tab).coerceAtLeast(0),
                             { actions.select(tabs[it]) },
-                            Modifier.background(ShifaColors.Bg.Canvas).then(gap),
+                            Modifier
+                                .onGloballyPositioned { tabsBottom = it.positionInWindow().y + it.size.height }
+                                .background(ShifaColors.Bg.Canvas)
+                                .then(gap),
                         )
                     }
                     when (state.tab) {
@@ -1067,7 +1077,10 @@ fun PatientDetailContent(
                                             MedicalInfo(patient, state, actions.medical)
                                             prophylaxis?.invoke()
                                         }
-                                        RecordTab.Twin -> twin?.invoke()
+                                        RecordTab.Twin ->
+                                            CompositionLocalProvider(LocalPinnedHeaderBottom provides { tabsBottom }) {
+                                                twin?.invoke()
+                                            }
                                         else -> EmptyState(tr(Res.string.tabComesLater), Res.drawable.ic_users_22)
                                     }
                                 }

@@ -75,6 +75,7 @@ fun ShifaSheetHost(
 ) {
     // The sheet state keeps its first lambda: read the caller's latest check (busy / changed now, not at first show).
     val confirm by rememberUpdatedState(confirmHide)
+    OverlayOpen()
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     if (windowWidth < ShifaBreakpoint.Compact) {
         ModalBottomSheet(

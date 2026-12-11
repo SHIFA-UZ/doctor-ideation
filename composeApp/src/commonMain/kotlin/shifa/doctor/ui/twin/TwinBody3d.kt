@@ -1,6 +1,7 @@
 package shifa.doctor.ui.twin
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -65,6 +66,7 @@ internal fun twinScene(
                 put("rest", ShifaColors.Raw.OrbHighlight.css())
                 put("info", ShifaColors.Bg.Brand.css())
                 put("attention", ShifaColors.Border.Error.css())
+                put("chosen", ShifaColors.Text.BrandStrong.css())
                 put("ghost", ShifaColors.Border.Brand.css())
             }
             put("background", JsonArray(stage.map { JsonPrimitive(it.css()) }))
@@ -159,6 +161,13 @@ internal expect fun TwinBody3d(
     onSelect: (String) -> Unit,
     onLive: (Boolean) -> Unit,
 )
+
+/**
+ * The bottom edge, in window pixels, of a header pinned over the scrolling content the body sits in (the record's
+ * tabs). On the web the live body is a box of the page above the app's canvas: Compose cuts it at the list's edge but
+ * not under a pinned header, so the box cuts itself there. Read when the body is placed, never in composition.
+ */
+internal val LocalPinnedHeaderBottom = compositionLocalOf<() -> Float> { { 0f } }
 
 /**
  * Whether the live body also draws in the narrow layout (the figure alone, under [ShifaDimens.TwinStageMinWidth]).

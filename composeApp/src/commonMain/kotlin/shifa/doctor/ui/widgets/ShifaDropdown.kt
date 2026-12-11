@@ -118,6 +118,7 @@ fun ShifaDropdown(
         LaunchedEffect(expanded) {
             if (expanded) scroll.scrollTo(rowPx * (options.indexOf(selected) - 1).coerceAtLeast(0))
         }
+        if (expanded) OverlayOpen()
         DropdownMenu(
             expanded,
             { onExpandedChange(false) },

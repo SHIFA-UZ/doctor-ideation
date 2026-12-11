@@ -137,7 +137,10 @@ export function create(container, options = {}) {
           m.side = FrontSide;
           m.depthWrite = false;
           m.emissive.set(0x000000);
+          m.emissiveIntensity = 0;
           mesh.renderOrder = name === 'skin' ? 3 : 2;
+          // A view that was on show before is solid: without this its material stays so (a teal head over the organs).
+          m.needsUpdate = true;
           return;
         }
         m.side = DoubleSide;
@@ -145,11 +148,13 @@ export function create(container, options = {}) {
         const rest = group === 'REST';
         const chosen = state.selected === group;
         const dimmed = state.selected && !chosen;
-        m.color.set(rest ? c.rest : status === 'ATTENTION' ? c.attention : status === 'INFO' ? c.info : c.plain);
+        // The chosen group takes its own colour (the body is teal, so a teal glow didn't show); red stays red.
+        const tone = status === 'ATTENTION' ? c.attention : chosen && c.chosen ? c.chosen : status === 'INFO' ? c.info : c.plain;
+        m.color.set(rest ? c.rest : tone);
         m.emissive.set(chosen ? m.color : 0x000000);
-        m.emissiveIntensity = chosen ? 0.28 : 0;
+        m.emissiveIntensity = chosen ? 0.12 : 0;
         m.transparent = rest || !!dimmed;
-        m.opacity = rest ? 0.3 : dimmed ? 0.42 : 1;
+        m.opacity = rest ? 0.3 : dimmed ? 0.22 : 1;
         m.depthWrite = !m.transparent;
         mesh.renderOrder = m.transparent ? 1 : 0;
         m.needsUpdate = true;
