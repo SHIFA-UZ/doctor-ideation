@@ -6,7 +6,13 @@ import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 
 /** The hosts that serve the backend's files: production signs its URLs with the Railway host. */
-private val FILE_HOSTS = setOf("api.shifa.uz", "api-dev.shifa.uz", "shifa-doc-backend-mvp-production.up.railway.app")
+private val FILE_HOSTS =
+    setOf(
+        "api.shifa.uz",
+        "api-dev.shifa.uz",
+        "api-ideation.shifa.uz",
+        "shifa-doc-backend-mvp-production.up.railway.app",
+    )
 
 /**
  * A file URL the backend sent, made absolute (07 §1.5): blank → null; `https://` on a backend host as it is (today's

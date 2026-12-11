@@ -8,6 +8,8 @@ actual val isDebugBuild: Boolean = Platform.isDebugBinary
 
 actual val isDevelopmentSite: Boolean = false
 
+actual val isIdeationSite: Boolean = false
+
 actual val appVersion: String =
     NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "0"
 

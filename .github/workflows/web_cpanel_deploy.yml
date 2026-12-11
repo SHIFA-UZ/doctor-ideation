@@ -13,6 +13,8 @@ run-name: Doctor Web → ${{ inputs.site }} (${{ github.ref_name }})
 #   POSTHOG_API_KEY_PROD the PostHog project key (product analytics; only doctor.shifa.uz on production sends anything)
 #
 # In that directory, production/ is the document root of doctor.shifa.uz and development/ that of doctor-dev.shifa.uz.
+# IDEATION COPY: this repository deploys only to ideation/, the document root of doctor-ideation.shifa.uz, which talks
+# to the ideation backend (isIdeationSite). It cannot deploy to the development or production sites.
 #
 # Both sites get the same bundle: the web app opened at doctor-dev.shifa.uz talks to the development backend
 # (isDevelopmentSite), everywhere else to production.
@@ -20,10 +22,10 @@ on:
   workflow_dispatch:
     inputs:
       site:
-        description: 'Site: development = doctor-dev.shifa.uz, production = doctor.shifa.uz'
+        description: 'Site: ideation = doctor-ideation.shifa.uz (the playground this repository is for)'
         type: choice
-        options: [development, production]
-        default: development
+        options: [ideation]
+        default: ideation
 
 # One deploy at a time per site, from any branch: they all write to the same folder.
 # The jobs only read the repository; nothing here needs to write to it.
@@ -120,7 +122,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$SITE" in
-            production | development) DIR="/$SITE" ;;
+            ideation) DIR="/$SITE" ;;
             *) echo "::error::Unknown site '$SITE'"; exit 1 ;;
           esac
           FTPS="set cmd:fail-exit true; set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate true; set net:max-retries 3; set net:timeout 30"

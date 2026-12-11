@@ -6,6 +6,9 @@ import io.ktor.http.encodeURLPathPart
 object ApiConfig {
     const val BASE_URL = "https://api.shifa.uz/api/"
     const val DEV_BASE_URL = "https://api-dev.shifa.uz/api/"
+
+    /** The ideation playground (doctor-ideation.shifa.uz): ideas are tried there before development. */
+    const val IDEATION_BASE_URL = "https://api-ideation.shifa.uz/api/"
     const val TIMEOUT_MS = 30_000L
 
     /** Uploads and file downloads: 25 MB on a slow uplink needs minutes, not [TIMEOUT_MS]. */

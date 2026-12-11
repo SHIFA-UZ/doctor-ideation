@@ -6,6 +6,9 @@ expect val isDebugBuild: Boolean
 /** True only for the web app opened at the development site (doctor-dev.shifa.uz): it talks to the development backend. */
 expect val isDevelopmentSite: Boolean
 
+/** True only for the web app opened at the ideation site (doctor-ideation.shifa.uz): it talks to the ideation backend. */
+expect val isIdeationSite: Boolean
+
 /** The marketing version ("1.0.1"; debug builds may add "-debug"). */
 expect val appVersion: String
 
