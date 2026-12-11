@@ -18,15 +18,19 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
  * TWIN-06: what the live 3D body shows. [view] is the model file of the view on show (`files/twin3d/<view>.glb`, one
- * named mesh per body group); [json] is the state its viewer takes (`scripts/twin3d/viewer.js`): the view, each
+ * named mesh per body group; TWIN-09: the [female] body's files are in `files/twin3d/female`); [json] is the state its viewer takes (`scripts/twin3d/viewer.js`): the view, each
  * group's status, the chosen group, the colours and the stage's light, all from the design tokens.
  */
 internal class TwinScene(
     val view: String,
     val json: String,
+    val female: Boolean = false,
 ) {
     /** The model files this scene draws: the view's own, with the skin and the bones as a faint body around it. */
     val files: List<String> get() = listOf(SKIN, SKELETON, view).distinct().filter { it != SKELETON || view != SKIN }
+
+    /** Where the model file [name] of this scene's body is. */
+    fun path(name: String): String = if (female) "$FOLDER/female/$name.glb" else "$FOLDER/$name.glb"
 
     override fun equals(other: Any?): Boolean = other is TwinScene && other.json == json
 
@@ -37,8 +41,6 @@ internal class TwinScene(
         const val VIEWER = "$FOLDER/twin3d.js"
         private const val SKIN = "skin"
         private const val SKELETON = "skeleton"
-
-        fun file(name: String): String = "$FOLDER/$name.glb"
     }
 }
 
@@ -49,11 +51,13 @@ internal fun twinScene(
     selected: String?,
     stage: List<Color>,
     reset: Int = 0,
+    female: Boolean = false,
 ): TwinScene {
     val view = layer.name.lowercase()
     val json =
         buildJsonObject {
             put("layer", view)
+            if (female) put("figure", "female")
             putJsonObject("status") {
                 BodyRegion.of(layer).forEach { r ->
                     val status = statusOf(r.key)
@@ -72,7 +76,7 @@ internal fun twinScene(
             put("background", JsonArray(stage.map { JsonPrimitive(it.css()) }))
             put("reset", reset)
         }.toString()
-    return TwinScene(view, json)
+    return TwinScene(view, json, female)
 }
 
 private const val RGB = 0xFFFFFF
@@ -83,12 +87,13 @@ private fun Color.css(): String = "#" + (toArgb() and RGB).toString(HEX).padStar
 
 /**
  * The app's side of the viewer inside a phone's web view (Android, iOS): it takes the viewer's messages ([message])
- * and the scene to show ([show]), reads the model files the scene needs ([read], once each) and answers with the
+ * and the scene to show ([show]), reads the model files the scene needs ([read] by their path, once each) and answers
+ * with the
  * script to run in the page ([run]). The page is `twinPage`; the web draws the viewer in the page itself instead.
  */
 internal class TwinBodyBridge(
     private val run: (String) -> Unit,
-    private val read: (name: String, done: (ByteArray?) -> Unit) -> Unit,
+    private val read: (path: String, done: (ByteArray?) -> Unit) -> Unit,
     private val onSelect: (String) -> Unit,
     private val onLive: (Boolean) -> Unit,
 ) {
@@ -124,7 +129,7 @@ internal class TwinBodyBridge(
     private fun push() {
         val now = scene ?: return
         now.files.filter(asked::add).forEach { name ->
-            read(name) { bytes ->
+            read(now.path(name)) { bytes ->
                 if (bytes == null) asked -= name else run("window.twin.provide('$name','b64:${encode(bytes)}')")
             }
         }

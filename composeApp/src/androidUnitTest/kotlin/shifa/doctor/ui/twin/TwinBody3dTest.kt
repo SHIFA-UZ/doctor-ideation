@@ -20,6 +20,7 @@ class TwinBody3dTest {
         layer: TwinLayer = TwinLayer.Organs,
         selected: String? = null,
         reset: Int = 0,
+        female: Boolean = false,
     ) = twinScene(
         layer,
         { key ->
@@ -32,6 +33,7 @@ class TwinBody3dTest {
         selected,
         stage,
         reset,
+        female,
     )
 
     @Test
@@ -66,10 +68,11 @@ class TwinBody3dTest {
 
     @Test
     fun `every view has its model file and every group of a file is a place of the twin`() {
-        val folder = File("src/commonMain/composeResources/${TwinScene.FOLDER}")
-        assertTrue(File(folder, "twin3d.js").length() > 0)
-        TwinLayer.entries.forEach { layer ->
-            val file = File(folder, "${layer.name.lowercase()}.glb")
+        assertTrue(File("src/commonMain/composeResources/${TwinScene.VIEWER}").length() > 0)
+        val bodies = listOf(false, true)
+        bodies.flatMap { female -> TwinLayer.entries.map { female to it } }.forEach { (female, layer) ->
+            val file =
+                File("src/commonMain/composeResources/" + scene(layer, female = female).path(layer.name.lowercase()))
             assertTrue(file.length() > 0, file.path)
             // The model's groups are named in the file's JSON part.
             val names =
@@ -82,7 +85,20 @@ class TwinBody3dTest {
             // Every group the still figure offers for this view can be tapped on the live body too.
             val missing = BodyRegion.onFigure(layer).map { it.key }.filter { it !in names }
             assertEquals(emptyList(), missing, file.path)
+            // TWIN-09: only the female body has the breast and no part of the male one.
+            if (layer == TwinLayer.Organs) assertEquals(female, "BREAST" in names, file.path)
         }
+    }
+
+    @Test
+    fun `a female twin reads its files from the female body's folder and is another scene`() {
+        assertEquals("files/twin3d/organs.glb", scene().path("organs"))
+        assertEquals("files/twin3d/female/organs.glb", scene(female = true).path("organs"))
+        assertFalse(scene() == scene(female = true))
+        val page = Page()
+        page.bridge.show(scene(female = true))
+        page.bridge.message("ready")
+        assertEquals(listOf("skin", "skeleton", "organs").map { "files/twin3d/female/$it.glb" }, page.reads)
     }
 
     private class Page {
@@ -110,7 +126,7 @@ class TwinBody3dTest {
         assertTrue(page.ran.isEmpty())
 
         page.bridge.message("ready")
-        assertEquals(listOf("skin", "skeleton", "organs"), page.reads)
+        assertEquals(listOf("skin", "skeleton", "organs").map { "files/twin3d/$it.glb" }, page.reads)
         assertEquals("window.twin.provide('skin','b64:AQID')", page.ran.first())
         assertTrue(page.ran.last().startsWith("window.twin.setState({"))
         assertTrue(page.live.isEmpty())
@@ -121,7 +137,7 @@ class TwinBody3dTest {
         assertEquals(listOf(true), page.live)
 
         page.bridge.show(scene(TwinLayer.Vessels))
-        assertEquals(listOf("skin", "skeleton", "organs", "vessels"), page.reads)
+        assertEquals(listOf("skin", "skeleton", "organs", "vessels").map { "files/twin3d/$it.glb" }, page.reads)
     }
 
     @Test
@@ -139,12 +155,12 @@ class TwinBody3dTest {
         page.bridge.message("unsupported")
         assertEquals(listOf(false), page.live)
 
-        val retry = Page().apply { fail = "organs" }
+        val retry = Page().apply { fail = "files/twin3d/organs.glb" }
         retry.bridge.show(scene())
         retry.bridge.message("ready")
         retry.fail = null
         retry.bridge.show(scene(selected = "LUNGS"))
-        assertEquals(listOf("skin", "skeleton", "organs", "organs"), retry.reads)
+        assertEquals(listOf("skin", "skeleton", "organs", "organs").map { "files/twin3d/$it.glb" }, retry.reads)
     }
 
     @Test

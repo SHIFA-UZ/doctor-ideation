@@ -441,7 +441,7 @@ internal fun PatientTwinContent(
                 )
                 Text(tr(state.layer.note), style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Secondary)
                 val figure: @Composable ColumnScope.() -> Unit = {
-                    TwinFigure(state::statusOf, state.region, state.layer, pictures, onSelect)
+                    TwinFigure(state::statusOf, state.region, state.layer, pictures, onSelect, female = twin.female)
                     state.region?.let { key ->
                         RegionSummary(key, twin, clock) {
                             if (briefing != null && state.briefable(key)) {

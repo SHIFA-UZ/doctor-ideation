@@ -2906,7 +2906,7 @@
     <string name="twinByOrgan">By part of the body</string>
     <string name="twinByOrganHint">Every fact names its source.</string>
     <string name="twinConfirmedBy">Confirmed by %1$s</string>
-    <string name="twinCredit">Anatomy: BodyParts3D, Copyright The Database Center for Life Science</string>
+    <string name="twinCredit">Anatomy: BodyParts3D, Copyright The Database Center for Life Science; female body: Human Reference Atlas (HuBMAP), K. Browne and H. Schlehlein, CC BY 4.0, adapted</string>
     <string name="twinDraftSource">Found in your recording. Waiting for your check.</string>
     <string name="twinEntries">Entries</string>
     <string name="twinEntriesCount">Entries: %1$s</string>
@@ -2947,6 +2947,7 @@
     <string name="twinRegionAorta">Aorta</string>
     <string name="twinRegionBonesJoints">Bones and joints in general</string>
     <string name="twinRegionBrainNerves">Brain and nerves</string>
+    <string name="twinRegionBreast">Breast</string>
     <string name="twinRegionCoronaryVessels">Coronary vessels</string>
     <string name="twinRegionDigestive">Digestive system</string>
     <string name="twinRegionEarsNoseThroat">Ears, nose and throat</string>

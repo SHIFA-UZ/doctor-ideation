@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -96,6 +97,7 @@ internal fun TwinFigure(
     pictures: Map<String, ImageBitmap>,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    female: Boolean = false,
 ) = BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
     // Read here: the layout scopes below don't see this scope's width.
     val available = maxWidth
@@ -103,9 +105,11 @@ internal fun TwinFigure(
     // TWIN-06: the live body draws under the pictures, which go once it shows the view (and stay where 3D can't draw).
     var live by remember { mutableStateOf(false) }
     var reset by remember { mutableIntStateOf(0) }
-    val scene = twinScene(layer, statusOf, selected, if (wide) stageLight() else listOf(ShifaColors.Bg.Canvas), reset)
+    val scene =
+        twinScene(layer, statusOf, selected, if (wide) stageLight() else listOf(ShifaColors.Bg.Canvas), reset, female)
     val body: @Composable BoxScope.() -> Unit = {
-        TwinBody3d(scene, Modifier.matchParentSize(), onSelect) { live = it }
+        // TWIN-09: another body is another viewer; one viewer holds one body's files.
+        key(female) { TwinBody3d(scene, Modifier.matchParentSize(), onSelect) { live = it } }
     }
     Column(
         Modifier.fillMaxWidth(),

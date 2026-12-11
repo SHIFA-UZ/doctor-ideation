@@ -105,7 +105,9 @@ export function create(container, options = {}) {
     if (box.isEmpty()) return;
     const size = box.getSize(new Vector3());
     const centre = box.getCenter(new Vector3());
-    const fit = (size.y / 2) / Math.tan((camera.fov * Math.PI) / 360);
+    // tall enough for the body and wide enough for its arms (the female figure holds them apart)
+    const half = Math.tan((camera.fov * Math.PI) / 360);
+    const fit = Math.max(size.y / 2 / half, size.x / 2 / (half * Math.max(camera.aspect, 0.1)));
     home = { target: centre.clone(), distance: fit * 1.12 };
     controls.minDistance = fit * 0.12;
     controls.maxDistance = fit * 1.8;

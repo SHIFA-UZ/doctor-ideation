@@ -772,3 +772,40 @@ and its tests pass; not yet run on a device or on the web.
   "Always relevant" (the profile's text and a visit fact); with the pointer over the live body the wheel doesn't
   scroll the page; the skin view's figure is anatomically complete.
 
+## TWIN-09 · A female body for the twin (2026-12-11, the user's call: "we need to also implement woman body")
+
+Ideation only. Until now every patient had the one male body (BodyParts3D is a man), with male organs under
+"Reproductive organs" and no place for the breast.
+
+- **Source (D-38):** the female parts are the Human Reference Atlas 3D reference organs of the Visible Human Female
+  (HuBMAP / NIH; Kristen Browne, Heidi Schlehlein; whole-body file "united female" v1.8, CC BY 4.0, taken from
+  `cdn.humanatlas.io`): the skin, uterus, cervix, vagina, ovaries, uterine tubes with their small ligaments, the
+  breasts, the urinary bladder and the uterine vessels. HRA has no full skeleton and no muscles, and only some organs
+  and vessels, so everything else is still BodyParts3D, **posed into the female body**: the trunk follows the female
+  spine (width x1.24, height mapped vertebra by vertebra, depth x0.83), each leg and arm turns about its joint onto
+  the female bones or the female arm's centre line, and muscles and vessels blend between those moves. 93% of the
+  bone points lie under the female skin; the hands fit worst (two thirds of the forearm and hand points).
+- **Left out of the female body:** prostate, testes, epididymis, seminal vesicles, deferent ducts, penis and its
+  vessels, the male urethra, testicular vessels; HRA's placenta parts and the sheet-like ligaments (broad ligament,
+  uterovesical pouch).
+- **Files:** `files/twin3d/female/<view>.glb` (five views, 5.0 MB; same mesh names, plus `BREAST` in the organs).
+  Pipeline in `scripts/twin3d` (`female_parts.py`, `pose_female.py`, `build_female.py`; README there). The viewer now
+  fits the body's width too (the female body holds its arms apart) and was rebuilt (`twin3d.js`).
+- **App:** the twin's answer carries `figure` (`FEMALE`, `MALE` or nothing; `PatientTwin.female`). `TwinScene.female`
+  chooses the folder (`path(name)`; the phone bridge reads by path), `TwinFigure` keys the viewer by it. New place
+  **Breast** (`BodyRegion.Breast`, organs view): a part of the female body, a place in the list for men. The credit
+  line names both sources. Demo data: every second demo patient is female.
+- **Backend (`backend-ideation`):** `BodyRegion.BREAST`, a line in the fact extraction prompt, `PatientTwinDto.figure`
+  from the patient's gender (`PatientTwinRules.figureOf`: "female"/"f", "male"/"m" in any case; anything else none).
+- **Not built:** a switch for the doctor when the record says "Other" or nothing (those patients keep the first
+  body); female still pictures (`files/twin`: the male pictures show until the live body is drawn, and on the web at
+  phone width, where the live body is off); a single organ inside "Reproductive organs" (left ovary, cervix);
+  pregnancy; label positions for Breast and Reproductive organs on the still figure.
+- **Not in the design:** the female body itself (the boards show one figure).
+- **Known limits:** the body is the Visible Human Female, an older, heavy woman, so the posed male skeleton and
+  muscles are widened to fit her and are not a female skeleton (the pelvis is BodyParts3D's); the skin is
+  anatomically complete; iOS and Android not run on a device.
+- **Tests:** `TwinBody3dTest` (8: + the female folder and scene; both bodies' files checked group by group, `BREAST`
+  only in the female organs). Looked at in the real viewer in a headless browser: five views, Reproductive organs and
+  Breast chosen.
+

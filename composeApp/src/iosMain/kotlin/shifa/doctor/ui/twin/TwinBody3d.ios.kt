@@ -50,7 +50,7 @@ internal actual fun TwinBody3d(
                 holder.bridge =
                     TwinBodyBridge(
                         run = { script -> if (holder.bridge != null) evaluateJavaScript(script, null) },
-                        read = { name, done -> scope.read(TwinScene.file(name), done) },
+                        read = { path, done -> scope.read(path, done) },
                         onSelect = { select(it) },
                         onLive = { live(it) },
                     )

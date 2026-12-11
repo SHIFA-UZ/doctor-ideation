@@ -28,6 +28,8 @@ internal object DemoTwin {
         JsonObject(
             mapOf(
                 "patientId" to JsonPrimitive(patient),
+                // TWIN-09: every second demo patient shows the female body.
+                "figure" to JsonPrimitive(if (patient % 2 == 0L) "FEMALE" else "MALE"),
                 "alwaysRelevant" to JsonArray(listOf(allergy, enalapril)),
                 "regions" to JsonArray(regions),
                 "entries" to

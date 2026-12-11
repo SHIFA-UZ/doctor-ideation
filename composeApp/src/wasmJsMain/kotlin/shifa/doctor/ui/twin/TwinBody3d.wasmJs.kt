@@ -71,7 +71,7 @@ internal actual fun TwinBody3d(
     LaunchedEffect(viewer, scene, covered) {
         box.style.visibility = if (covered) "hidden" else "visible"
         val twin = viewer ?: return@LaunchedEffect
-        scene.files.forEach { provide(twin, it, address(TwinScene.file(it))) }
+        scene.files.forEach { provide(twin, it, address(scene.path(it))) }
         setState(twin, scene.json)
         when {
             covered -> live(false)

@@ -14,11 +14,20 @@ data class PatientTwin(
     val alwaysRelevant: List<TwinEntry> = emptyList(),
     val regions: List<TwinRegion> = emptyList(),
     val entries: List<TwinEntry> = emptyList(),
+    // TWIN-09: FEMALE or MALE, the body to draw; null when the patient's record says neither.
+    val figure: String? = null,
 ) {
+    /** TWIN-09: whether the figure is the female body; every other patient gets the first figure (the male one). */
+    val female: Boolean get() = figure == FEMALE
+
     fun region(key: String): TwinRegion? = regions.firstOrNull { it.region == key }
 
     /** The entries of one region, newest first as the backend sent them. */
     fun entriesOf(key: String): List<TwinEntry> = entries.filter { it.region == key }
+
+    companion object {
+        const val FEMALE = "FEMALE"
+    }
 }
 
 @Serializable

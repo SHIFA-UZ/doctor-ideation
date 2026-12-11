@@ -23,6 +23,22 @@ Source: BodyParts3D, © The Database Center for Life Science, licensed under CC 
 Each mesh of a file is named by the twin's place (`BodyRegion.key`); `REST` is context that can't be chosen.
 `TwinBody3dTest` checks the names against the app.
 
+## The female body (`female/*.glb`, TWIN-09)
+
+Sources: the BodyParts3D files above, and the Human Reference Atlas 3D reference organs of the Visible Human Female,
+Kristen Browne and Heidi Schlehlein, HuBMAP, licensed under CC Attribution 4.0 International
+(`https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.8/assets/3d-vh-f-united.glb`, 320 MB).
+
+1. `python3 female_parts.py SRC/isa_BP3D_4.0_obj_99 V3 3d-vh-f-united.glb WORK` reads both sources into
+   `WORK/bp.pkl`, `WORK/hra.pkl` and `WORK/bounds.json`.
+2. `python3 classify.py SRC WORK/bounds.json WORK/classes.json` as above.
+3. `python3 pose_female.py WORK/hra.pkl WORK/bp.pkl WORK/classes.json WORK/pose.json` finds the pose that lays
+   BodyParts3D's bones on the female ones and its arms inside the female skin, and prints how well it fits.
+4. `python3 build_female.py WORK/hra.pkl WORK/bp.pkl WORK/classes.json WORK/pose.json OUT` writes
+   `OUT/<view>.raw.glb`: BodyParts3D posed, without the male parts, plus HRA's skin, uterus, vagina, ovaries, tubes,
+   breasts, bladder and uterine vessels (the `FEMALE` list in the script).
+5. Compress each view as in step 6 above into `female/<view>.glb`.
+
 ## Viewer (`twin3d.js`)
 
 `npm install three@0.170.0 esbuild`, then

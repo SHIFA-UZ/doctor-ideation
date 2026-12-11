@@ -2906,7 +2906,7 @@
     <string name="twinByOrgan">По частям тела</string>
     <string name="twinByOrganHint">У каждого факта указан источник.</string>
     <string name="twinConfirmedBy">Подтвердил(а): %1$s</string>
-    <string name="twinCredit">Анатомия: BodyParts3D, Copyright The Database Center for Life Science</string>
+    <string name="twinCredit">Анатомия: BodyParts3D, Copyright The Database Center for Life Science; женское тело: Human Reference Atlas (HuBMAP), K. Browne и H. Schlehlein, CC BY 4.0, адаптировано</string>
     <string name="twinDraftSource">Найдено в вашей записи. Ждёт вашей проверки.</string>
     <string name="twinEntries">Записи</string>
     <string name="twinEntriesCount">Записей: %1$s</string>
@@ -2947,6 +2947,7 @@
     <string name="twinRegionAorta">Аорта</string>
     <string name="twinRegionBonesJoints">Кости и суставы в целом</string>
     <string name="twinRegionBrainNerves">Мозг и нервная система</string>
+    <string name="twinRegionBreast">Молочная железа</string>
     <string name="twinRegionCoronaryVessels">Коронарные сосуды</string>
     <string name="twinRegionDigestive">Пищеварительная система</string>
     <string name="twinRegionEarsNoseThroat">Ухо, горло, нос</string>

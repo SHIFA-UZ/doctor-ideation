@@ -17,6 +17,7 @@ import shifa.doctor.generated.resources.twinRegionAnkleFoot
 import shifa.doctor.generated.resources.twinRegionAorta
 import shifa.doctor.generated.resources.twinRegionBonesJoints
 import shifa.doctor.generated.resources.twinRegionBrainNerves
+import shifa.doctor.generated.resources.twinRegionBreast
 import shifa.doctor.generated.resources.twinRegionCoronaryVessels
 import shifa.doctor.generated.resources.twinRegionDigestive
 import shifa.doctor.generated.resources.twinRegionEarsNoseThroat
@@ -170,6 +171,9 @@ internal enum class BodyRegion(
     ),
     Endocrine("ENDOCRINE", Res.string.twinRegionEndocrine, TwinLayer.Organs),
     Reproductive("REPRODUCTIVE", Res.string.twinRegionReproductive, TwinLayer.Organs),
+
+    // TWIN-09: on the female body only; for a man it is a place in the list.
+    Breast("BREAST", Res.string.twinRegionBreast, TwinLayer.Organs),
     BonesJoints("BONES_JOINTS", Res.string.twinRegionBonesJoints, TwinLayer.Skeleton),
     Skull(
         "SKULL",

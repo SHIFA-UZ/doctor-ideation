@@ -2906,7 +2906,7 @@
     <string name="twinByOrgan">Tana qismlari bo'yicha</string>
     <string name="twinByOrganHint">Har bir faktning manbasi ko'rsatilgan.</string>
     <string name="twinConfirmedBy">Tasdiqladi: %1$s</string>
-    <string name="twinCredit">Anatomiya: BodyParts3D, Copyright The Database Center for Life Science</string>
+    <string name="twinCredit">Anatomiya: BodyParts3D, Copyright The Database Center for Life Science; ayol tanasi: Human Reference Atlas (HuBMAP), K. Browne va H. Schlehlein, CC BY 4.0, moslashtirilgan</string>
     <string name="twinDraftSource">Yozuvingizdan topildi. Tekshiruvingizni kutmoqda.</string>
     <string name="twinEntries">Yozuvlar</string>
     <string name="twinEntriesCount">Yozuvlar: %1$s</string>
@@ -2947,6 +2947,7 @@
     <string name="twinRegionAorta">Aorta</string>
     <string name="twinRegionBonesJoints">Suyaklar va bo'g'imlar, umumiy</string>
     <string name="twinRegionBrainNerves">Miya va asab tizimi</string>
+    <string name="twinRegionBreast">Ko'krak bezi</string>
     <string name="twinRegionCoronaryVessels">Koronar tomirlar</string>
     <string name="twinRegionDigestive">Hazm tizimi</string>
     <string name="twinRegionEarsNoseThroat">Quloq, burun va tomoq</string>
