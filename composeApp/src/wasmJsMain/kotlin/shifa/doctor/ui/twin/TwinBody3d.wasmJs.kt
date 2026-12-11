@@ -17,6 +17,7 @@ import androidx.compose.ui.viewinterop.WebElementView
 import kotlinx.browser.document
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.w3c.dom.HTMLDivElement
+import org.w3c.dom.HTMLElement
 import shifa.doctor.generated.resources.Res
 import shifa.doctor.ui.widgets.AppOverlays
 import kotlin.math.ceil
@@ -87,6 +88,10 @@ internal actual fun TwinBody3d(
             modifier.onGloballyPositioned { placed ->
                 val covered = ceil((pinnedHeaderBottom() - placed.positionInWindow().y) / density).toInt()
                 box.style.setProperty("clip-path", "inset(${covered.coerceAtLeast(0)}px 0 0 0)")
+                // Compose's own wrapper around the box isn't cut or hidden with it and would keep the clicks meant
+                // for the tabs or for a card's button: only the box itself takes the pointer.
+                (box.parentElement as? HTMLElement)?.style?.setProperty("pointer-events", "none")
+                box.style.setProperty("pointer-events", "auto")
             },
     )
 }

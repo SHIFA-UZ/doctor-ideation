@@ -755,7 +755,9 @@ and its tests pass; not yet run on a device or on the web.
 
 - **The live body over the pinned tabs (web):** the body's box lies above the app's canvas; Compose cuts it at the
   list's edge but not under the record's pinned tab row. `LocalPinnedHeaderBottom` (provided by `PatientDetail` from
-  the tab row's place) lets the box cut its own top (`clip-path`), which also gives the tabs their clicks back.
+  the tab row's place) lets the box cut its own top (`clip-path`). Compose's wrapper around the box isn't cut with
+  it, so the wrapper takes no pointer (`pointer-events: none`) and only the box does: the tabs and a card's button
+  over the body get their clicks.
 - **The live body over cards, trays and menus (web):** `AppOverlays` (`ui/widgets/AppOverlays.kt`) counts the open
   trays, pop-ups and menus (`OverlayOpen()` in `ShifaSheetHost`, `ShifaDropdown`, `ShifaDatePickerDialog`, the shell's
   More tray and the lock screen). While one is open the box hides and the still pictures show (front view).
