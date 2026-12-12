@@ -13,8 +13,11 @@ import shifa.doctor.data.api.apiCall
 import shifa.doctor.data.api.httpClient
 import shifa.doctor.data.api.usable
 import shifa.doctor.data.model.PatientTwin
+import shifa.doctor.data.model.TwinAnswer
 import shifa.doctor.data.model.TwinBriefing
 import shifa.doctor.data.model.TwinBriefingRequest
+import shifa.doctor.data.model.TwinQuestionRequest
+import shifa.doctor.data.model.TwinQuestionTurn
 import shifa.doctor.data.storage.AppLanguage
 
 /** The patient twin (TWIN-01) and the briefing written from it (TWIN-02). */
@@ -44,6 +47,27 @@ class TwinRepository(
                 }
             }
         }.usable("twin briefing") { b -> b.takeIf { it.briefing.isNotBlank() } }
+
+    /**
+     * TWIN-12: [question] answered from the whole patient's confirmed facts, with the entries the answer rests on;
+     * [earlier] are this briefing's questions so far. Same refusals as the briefing.
+     */
+    suspend fun ask(
+        patientId: Long,
+        question: String,
+        earlier: List<TwinQuestionTurn>,
+        language: AppLanguage,
+    ): Result<TwinAnswer> =
+        apiCall<TwinAnswer> {
+            client().post(ApiConfig.Endpoints.twinBriefingAsk(patientId)) {
+                contentType(ContentType.Application.Json)
+                setBody(TwinQuestionRequest(question, language.aiCode, earlier))
+                timeout {
+                    requestTimeoutMillis = BRIEFING_TIMEOUT_MS
+                    socketTimeoutMillis = BRIEFING_TIMEOUT_MS
+                }
+            }
+        }.usable("twin answer") { a -> a.takeIf { it.answer.isNotBlank() } }
 
     private companion object {
         // The model's answer can take longer than an ordinary call (as the patient briefing's).

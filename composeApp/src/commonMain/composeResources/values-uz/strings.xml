@@ -2895,6 +2895,13 @@
     <string name="twinAlwaysRelevant">Doim muhim</string>
     <string name="twinAlwaysRelevantEmpty">Hali allergiya yoki doimiy dori qayd etilmagan.</string>
     <string name="twinAlwaysRelevantHint">Har bir tashrif oldidan ko'rsatiladi</string>
+    <string name="twinAskAnswer">Sevara javob bermoqda</string>
+    <string name="twinAskFailed">Savolga javob berib bo'lmadi. Qayta urinib ko'ring.</string>
+    <string name="twinAskGoOn">Brifingni davom ettirish</string>
+    <string name="twinAskLabel">Sevaradan bu bemor haqida so'rang</string>
+    <string name="twinAskSend">So'rash</string>
+    <string name="twinAskThinking">Sevara qidirmoqda</string>
+    <string name="twinAskYou">Siz so'radingiz: %1$s</string>
     <string name="twinBodyHint">Tanani burish uchun suring. Kattalashtirish uchun ikki barmoq yoki gʻildirakdan foydalaning. Tanlash uchun qismga bosing.</string>
     <string name="twinBriefOn">Qisqacha: %1$s</string>
     <string name="twinBriefPatient">Bu bemor haqida qisqacha</string>
@@ -3031,6 +3038,8 @@
     <string name="twinStoryPaused">Pauza</string>
     <string name="twinStoryPlay">Davom ettirish</string>
     <string name="twinStoryShowText">Butun matnni ko'rsatish</string>
+    <string name="twinStorySourceTitle">Bu qayerdan olingan</string>
+    <string name="twinStorySources">Manbalar</string>
     <string name="twinStorySpeaking">Sevara gapirmoqda</string>
     <string name="twinStoryTelling">Sevara so'zlab bermoqda</string>
     <string name="twinStoryVoice">Sevara ovozi</string>

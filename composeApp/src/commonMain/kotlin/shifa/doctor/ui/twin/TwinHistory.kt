@@ -645,7 +645,7 @@ private fun HistoryRow(
 
 /** What the entry says: its title, its tooth and (TWIN-03) the side of the body, when the doctor named them. */
 @Composable
-private fun entryTitle(entry: TwinEntry): String {
+internal fun entryTitle(entry: TwinEntry): String {
     val tooth = entry.tooth?.let { tr(Res.string.twinToothNumber, it) }
     val side =
         when (entry.side) {
@@ -659,7 +659,7 @@ private fun entryTitle(entry: TwinEntry): String {
 
 /** The kind of a fact ("Diagnosis"); a document and a booked visit say what they are in their status. */
 @Composable
-private fun entryKind(entry: TwinEntry): String? =
+internal fun entryKind(entry: TwinEntry): String? =
     if (entry.isFact || entry.isDraft) entry.type?.takeIf { it.isNotBlank() }?.let { factTypeLabel(it) } else null
 
 @Composable
@@ -680,7 +680,7 @@ private fun entryTone(entry: TwinEntry): StatusTone =
     }
 
 @Composable
-private fun entrySource(entry: TwinEntry): String? {
+internal fun entrySource(entry: TwinEntry): String? {
     val doctor = entry.doctorName?.takeIf { it.isNotBlank() }
     val confirmers = entry.confirmers
     return when {

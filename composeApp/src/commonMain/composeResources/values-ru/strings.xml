@@ -2895,6 +2895,13 @@
     <string name="twinAlwaysRelevant">Всегда важно</string>
     <string name="twinAlwaysRelevantEmpty">Аллергии и постоянные лекарства пока не задокументированы.</string>
     <string name="twinAlwaysRelevantHint">Показывается перед каждым визитом</string>
+    <string name="twinAskAnswer">Севара отвечает</string>
+    <string name="twinAskFailed">Не удалось ответить на вопрос. Попробуйте ещё раз.</string>
+    <string name="twinAskGoOn">Продолжить брифинг</string>
+    <string name="twinAskLabel">Спросите Севару об этом пациенте</string>
+    <string name="twinAskSend">Спросить</string>
+    <string name="twinAskThinking">Севара ищет ответ</string>
+    <string name="twinAskYou">Вы спросили: %1$s</string>
     <string name="twinBodyHint">Проведите, чтобы повернуть тело. Сведите пальцы или прокрутите, чтобы приблизить. Нажмите на часть, чтобы выбрать её.</string>
     <string name="twinBriefOn">Кратко: %1$s</string>
     <string name="twinBriefPatient">Кратко об этом пациенте</string>
@@ -3031,6 +3038,8 @@
     <string name="twinStoryPaused">Пауза</string>
     <string name="twinStoryPlay">Продолжить</string>
     <string name="twinStoryShowText">Показать весь текст</string>
+    <string name="twinStorySourceTitle">Откуда это</string>
+    <string name="twinStorySources">Источники</string>
     <string name="twinStorySpeaking">Sevara говорит</string>
     <string name="twinStoryTelling">Sevara рассказывает</string>
     <string name="twinStoryVoice">Голос Sevara</string>

@@ -25,6 +25,7 @@ import shifa.doctor.data.model.TwinEntry
 import shifa.doctor.data.storage.AppLanguage
 import shifa.doctor.data.twin.TwinRepository
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.twinAskFailed
 import shifa.doctor.generated.resources.twinBriefingFailed
 import shifa.doctor.stopAll
 import shifa.doctor.ui.patients.RecordTab
@@ -44,6 +45,7 @@ class PatientTwinViewModelTest {
     // Each twin request takes the next answer.
     private val answers = ArrayDeque<Pair<HttpStatusCode, String>>()
     private val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val sent = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val client =
         createHttpClient(
             { null },
@@ -51,6 +53,7 @@ class PatientTwinViewModelTest {
                 val path = req.url.encodedPath.substringAfter("/api/")
                 val json = headersOf(HttpHeaders.ContentType, "application/json")
                 asked += path
+                sent += (req.body as? io.ktor.http.content.TextContent)?.text.orEmpty()
                 val (status, body) = answers.removeFirst()
                 respond(body, status, json)
             },
@@ -442,6 +445,69 @@ class PatientTwinViewModelTest {
         assertThat(classToTest.state.value.briefing?.step).isEqualTo(0)
         classToTest.closeBriefing()
         assertThat(classToTest.state.value.briefing).isNull()
+    }
+
+    @Test
+    fun `a question stops the story and Sevara answers it aloud with its sources`() {
+        player.hold = true
+        val classToTest = briefed()
+        settle { classToTest.state.value.briefing?.speaking == true }
+        answers += HttpStatusCode.OK to """{"answer":"Penicillin.","entries":["fact-2"]}"""
+        answers += HttpStatusCode.OK to """{"answer":"Since 2019.","entries":[]}"""
+
+        // Nothing written: nothing is asked.
+        classToTest.ask()
+        assertThat(asked).hasSize(1)
+
+        classToTest.question("  Any allergy? ")
+        classToTest.ask()
+        settle { classToTest.state.value.briefing?.let { it.answer != null && it.speaking } == true }
+
+        var now = classToTest.state.value.briefing!!
+        assertThat(asked.last()).isEqualTo("ai/twin-briefing/11/ask")
+        assertThat(sent.last()).contains(""""question":"Any allergy?"""")
+        assertThat(now.playing).isFalse()
+        assertThat(now.asking).isFalse()
+        assertThat(now.question).isEmpty()
+        assertThat(now.answer).isEqualTo(TwinAnswerUi("Any allergy?", "Penicillin.", listOf("fact-2")))
+        assertThat(spoken.last()).isEqualTo("Penicillin.")
+        // The story stays on the step it was at.
+        assertThat(now.step).isEqualTo(0)
+
+        // The next question takes the earlier one along.
+        classToTest.dictated("Since when?")
+        classToTest.ask()
+        settle { classToTest.state.value.briefing?.answer?.text == "Since 2019." }
+        assertThat(sent.last()).contains(""""earlier":[{"question":"Any allergy?","answer":"Penicillin."}]""")
+        assertThat(classToTest.state.value.briefing?.asked).hasSize(2)
+
+        // Play goes on with the story and takes the answer away.
+        classToTest.playPause()
+        settle { classToTest.state.value.briefing?.let { it.playing && it.speaking } == true }
+        now = classToTest.state.value.briefing!!
+        assertThat(now.answer).isNull()
+        assertThat(now.step).isEqualTo(0)
+    }
+
+    @Test
+    fun `a question that fails stays in the field and says so`() {
+        voice = false
+        val classToTest = briefed()
+        settle { classToTest.state.value.briefing?.finished == true }
+        answers += failure
+
+        classToTest.question("Any allergy?")
+        classToTest.ask()
+        settle { classToTest.state.value.briefing?.askError != null }
+
+        val now = classToTest.state.value.briefing!!
+        assertThat(now.askError?.text).isEqualTo(Res.string.twinAskFailed)
+        assertThat(now.question).isEqualTo("Any allergy?")
+        assertThat(now.asking).isFalse()
+        assertThat(now.answer).isNull()
+        // The briefing itself is still there.
+        assertThat(now.error).isNull()
+        assertThat(now.steps).hasSize(3)
     }
 
     @Test

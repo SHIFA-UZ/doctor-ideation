@@ -40,6 +40,35 @@ internal object DemoTwin {
         )
 
     /**
+     * TWIN-12: an answer to the question in [body] from the demo's facts: about the allergy, the medicine or the
+     * teeth when the question names them, else that nothing about it is confirmed (and no source).
+     */
+    fun answer(body: String): JsonObject {
+        val asked = runCatching { apiJson.parseToJsonElement(body).jsonObject }.getOrNull()
+        val question = asked?.get("question")?.jsonPrimitive?.contentOrNull.orEmpty().lowercase()
+
+        fun said(
+            text: String,
+            vararg of: JsonObject,
+        ) = JsonObject(
+            mapOf("answer" to JsonPrimitive(text), "entries" to JsonArray(of.map { it.getValue("key") })),
+        )
+        return when {
+            "allerg" in question -> said("Yes. An allergy to penicillin is confirmed, by two doctors.", allergy)
+            "medic" in question || "take" in question ->
+                said("She takes Enalapril, 10 mg every day. No other regular medicine is confirmed.", enalapril)
+            "tooth" in question || "teeth" in question || "dent" in question ->
+                said(
+                    "Tooth 46 had deep caries and got a composite filling. Tooth 36 is healthy.",
+                    caries,
+                    filling,
+                    healthy,
+                )
+            else -> said("Nothing about that is confirmed in this patient's record.")
+        }
+    }
+
+    /**
      * TWIN-02: the briefing for the scope in [body] (`region`, `tooth`), written from the demo's confirmed facts; null
      * when the scope holds none, where the backend answers 400.
      */

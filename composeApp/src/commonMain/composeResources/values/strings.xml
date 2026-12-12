@@ -2895,6 +2895,13 @@
     <string name="twinAlwaysRelevant">Always relevant</string>
     <string name="twinAlwaysRelevantEmpty">No allergy or regular medication documented yet.</string>
     <string name="twinAlwaysRelevantHint">Shown before every visit</string>
+    <string name="twinAskAnswer">Sevara answers</string>
+    <string name="twinAskFailed">The question could not be answered. Try again.</string>
+    <string name="twinAskGoOn">Go on with the briefing</string>
+    <string name="twinAskLabel">Ask Sevara about this patient</string>
+    <string name="twinAskSend">Ask</string>
+    <string name="twinAskThinking">Sevara is looking it up</string>
+    <string name="twinAskYou">You asked: %1$s</string>
     <string name="twinBodyHint">Drag to turn the body. Pinch or scroll to zoom. Tap a part to choose it.</string>
     <string name="twinBriefOn">Brief me on: %1$s</string>
     <string name="twinBriefPatient">Brief me on this patient</string>
@@ -3031,6 +3038,8 @@
     <string name="twinStoryPaused">Paused</string>
     <string name="twinStoryPlay">Play</string>
     <string name="twinStoryShowText">Show the whole text</string>
+    <string name="twinStorySourceTitle">Where this comes from</string>
+    <string name="twinStorySources">Sources</string>
     <string name="twinStorySpeaking">Sevara is speaking</string>
     <string name="twinStoryTelling">Sevara is briefing you</string>
     <string name="twinStoryVoice">Sevara's voice</string>

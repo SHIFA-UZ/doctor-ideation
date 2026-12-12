@@ -150,3 +150,27 @@ data class TwinBriefingStep(
     val text: String = "",
     val entries: List<String> = emptyList(),
 )
+
+/**
+ * `POST ai/twin-briefing/{patientId}/ask` (TWIN-12): a question the doctor asks during the briefing, with the earlier
+ * questions and answers of the same briefing (for a follow-up) and the language.
+ */
+@Serializable
+data class TwinQuestionRequest(
+    val question: String,
+    val language: String,
+    val earlier: List<TwinQuestionTurn> = emptyList(),
+)
+
+@Serializable
+data class TwinQuestionTurn(
+    val question: String = "",
+    val answer: String = "",
+)
+
+/** Sevara's answer from the confirmed facts, and the twin entries (their keys) it rests on. */
+@Serializable
+data class TwinAnswer(
+    val answer: String = "",
+    val entries: List<String> = emptyList(),
+)

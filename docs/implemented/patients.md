@@ -857,3 +857,43 @@ is told as one step, without a time row.
   voice). Not checked: the real voice and the real model's steps on ideation, real phones, iOS (needs a Mac).
 - Each spoken step is one `ai/speak` call, which needs the "Ask Shifa AI" plan feature; the briefing itself needs the
   patient-briefing feature.
+
+## TWIN-11 · The briefing after the first test (2026-12-12, the user's corrections; not in docs/design)
+
+The user's words after trying TWIN-10 on ideation: "for the first version, it looks okay", with five corrections.
+Built here:
+
+- **The time axis is on top** ("I like the time axis be on top, not down"): dates, then the line, then the facts
+  under it; a fact comes down from the axis when it is told. Read as the axis within the row; Sevara stays above it.
+- **Sources for the claims** ("with a click, would land to the source ... in a pop-up or something"): the facts the
+  step tells are named under its words ("Sources", `SourceChips`), and every told fact on the row can be tapped. A tap
+  pauses the story and opens "Where this comes from" under the row (`SourceCard`): the fact, its kind, place and date,
+  who confirmed it, what was said (the quote), and "Notes and transcript" for the doctor's own visit (another doctor's
+  visit shows the fact and quote only, as in the history). An inline card, not a second pop-up over the dialog.
+- **Long histories** (backend, `TwinBriefingPrompt`): every fact is marked recent (31 days), this half-year (183) or
+  older, counted from today in the practice zone. The model tells recent facts in detail, the half-year briefly, and
+  of older years only what a doctor must know today (chronic or lasting illness, operations, serious injuries or
+  illnesses, what bears on a recent problem), years together in one step. Over 200 facts, old symptoms and courses of
+  medicine go first; allergies, regular medication and the last half-year go last.
+
+Left for now (the user's call, 2026-12-12): lips that follow the speech (today a fixed rhythm).
+
+## TWIN-12 · Asking Sevara during the briefing (2026-12-12, the user's call "do this now"; not in docs/design)
+
+- Under the controls: a field "Ask Sevara about this patient" (`AskRow`: `SpeechOrPlainField` with dictation where the
+  platform has it, and a send button). `PatientTwinViewModel.ask()` stops the story where it is, sends the question
+  with the last 4 turns to `POST ai/twin-briefing/{id}/ask`, and shows the answer in the words' place ("Sevara
+  answers", "You asked: ...", the answer's sources as chips) and says it aloud when the voice is on. "Go on with the
+  briefing" or play takes the answer away and goes on from the same step. A failed question stays in the field under
+  an inline banner.
+- Backend: the answer comes only from the patient's confirmed facts (the whole patient, whatever part was briefed), in
+  one to three spoken sentences, with the facts it rests on; a question is never taken as an instruction.
+- Demo backend: a few keyword answers (`DemoTwin.answer`). Tests: `PatientTwinViewModelTest` (answer with sources and
+  voice, earlier turns sent, failure), `DemoBackendTest`.
+- Test patient for long histories: the ideation backend's seed data holds "Dilfuza Rahimova" (27 visits over 10 years
+  with the twin demo specialists, 59 confirmed facts in Uzbek: lasting illnesses, an accident with an operation, a
+  heart attack, many small things, a recent change of medicine).
+
+Not checked: real answers, the real voice and the long-history rules with the real model (only on ideation); phones;
+iOS. Uzbek and Russian `twinAsk*` strings are a first wording.
+

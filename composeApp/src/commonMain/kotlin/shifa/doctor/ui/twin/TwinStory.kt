@@ -53,22 +53,31 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.datetime.LocalDate
 import shifa.doctor.data.model.PatientTwin
 import shifa.doctor.data.model.TwinEntry
 import shifa.doctor.generated.resources.Res
+import shifa.doctor.generated.resources.close
 import shifa.doctor.generated.resources.ic_chev_l_16
 import shifa.doctor.generated.resources.ic_chev_r_16
 import shifa.doctor.generated.resources.ic_pause_filled_24
 import shifa.doctor.generated.resources.ic_play_filled_24
 import shifa.doctor.generated.resources.ic_refresh_22
+import shifa.doctor.generated.resources.ic_send_18
 import shifa.doctor.generated.resources.ic_volume_18
 import shifa.doctor.generated.resources.next
 import shifa.doctor.generated.resources.previous
 import shifa.doctor.generated.resources.stepOfTotal
 import shifa.doctor.generated.resources.today
+import shifa.doctor.generated.resources.twinAskAnswer
+import shifa.doctor.generated.resources.twinAskGoOn
+import shifa.doctor.generated.resources.twinAskLabel
+import shifa.doctor.generated.resources.twinAskSend
+import shifa.doctor.generated.resources.twinAskThinking
+import shifa.doctor.generated.resources.twinAskYou
 import shifa.doctor.generated.resources.twinBriefingSource
 import shifa.doctor.generated.resources.twinBriefingTitle
 import shifa.doctor.generated.resources.twinBriefingWriting
@@ -80,13 +89,17 @@ import shifa.doctor.generated.resources.twinStoryPause
 import shifa.doctor.generated.resources.twinStoryPaused
 import shifa.doctor.generated.resources.twinStoryPlay
 import shifa.doctor.generated.resources.twinStoryShowText
+import shifa.doctor.generated.resources.twinStorySourceTitle
+import shifa.doctor.generated.resources.twinStorySources
 import shifa.doctor.generated.resources.twinStorySpeaking
 import shifa.doctor.generated.resources.twinStoryTelling
 import shifa.doctor.generated.resources.twinStoryVoice
 import shifa.doctor.generated.resources.twinToothNumber
+import shifa.doctor.generated.resources.visitRecordOpen
 import shifa.doctor.ui.analytics.shortMonth
 import shifa.doctor.ui.sevara.SevaraFigure
 import shifa.doctor.ui.sevara.SevaraMood
+import shifa.doctor.ui.speech.SpeechOrPlainField
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaDimens
 import shifa.doctor.ui.theme.ShifaRadius
@@ -107,6 +120,13 @@ class TwinStoryActions(
     val playPause: () -> Unit = {},
     val step: (Int) -> Unit = {},
     val sound: (Boolean) -> Unit = {},
+    val pause: () -> Unit = {},
+    // TWIN-12: the question to Sevara as it is written, words dictated into it, and asking it.
+    val question: (String) -> Unit = {},
+    val dictated: (String) -> Unit = {},
+    val ask: () -> Unit = {},
+    // Opening a fact's own visit record, when this doctor has one (as in the twin's history).
+    val visit: (TwinEntry) -> (() -> Unit)? = { null },
 )
 
 /**
@@ -114,6 +134,14 @@ class TwinStoryActions(
  * by step, aloud when the voice is to be had, and a time row under her fills with the facts as she reaches them,
  * oldest day first. The doctor can pause, step back and forth, turn the voice off and read the whole text. It is
  * written from confirmed facts only, as before (TWIN-02); the facts themselves stay in the twin.
+ *
+ * TWIN-11 (the user's corrections of 12 December 2026): the axis runs on top of the row with the facts under it, and
+ * every claim has its source one tap away: the facts a step tells are named under its words and on the row, and a
+ * tap on one pauses the story and shows where it comes from (what was said, when, who confirmed it, the visit).
+ *
+ * TWIN-12 (the same corrections): the doctor can chime in. A question written or dictated under the controls pauses
+ * the story; Sevara answers from the confirmed facts in her words' place, with her sources, aloud when the voice is
+ * on; "Go on with the briefing" or play takes the story up again.
  */
 @Composable
 internal fun TwinBriefingSheet(
@@ -135,18 +163,37 @@ internal fun TwinBriefingSheet(
             ShifaLoadError(tr(briefing.error.text), retry, requestId = briefing.error.requestId, compact = true)
             return@ShifaTray
         }
-        val stops =
-            remember(briefing.steps, twin, clock) {
-                twin?.let { storyStops(briefing.steps, datedEntries(it, clock)) }.orEmpty()
-            }
+        val dated = remember(twin, clock) { twin?.let { datedEntries(it, clock) }.orEmpty() }
+        val stops = remember(briefing.steps, dated) { storyStops(briefing.steps, dated) }
+        // The fact whose source is open (its key); a new briefing starts with none.
+        var source by remember(briefing.steps) { mutableStateOf<String?>(null) }
+        val onSource = { key: String ->
+            source = key.takeIf { it != source }
+            if (source != null) actions.pause()
+        }
+        // What her words rest on: an answer's sources while one shows, else the facts of the step.
+        val told = briefing.answer?.entries ?: briefing.steps.getOrNull(briefing.step)?.entries.orEmpty()
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(ShifaSize.S14),
         ) {
-            Stage(briefing)
+            Stage(
+                briefing,
+                told.mapNotNull { key -> dated.firstOrNull { it.entry.key == key }?.entry },
+                source,
+                onSource,
+                actions.playPause,
+            )
             if (briefing.writing) return@Column
-            if (stops.isNotEmpty()) TimeRow(stops, briefing)
+            if (stops.isNotEmpty()) TimeRow(stops, briefing, source, onSource)
+            dated.firstOrNull { it.entry.key == source }?.let {
+                SourceCard(
+                    it,
+                    actions.visit(it.entry),
+                ) { source = null }
+            }
             Controls(briefing, actions)
+            AskRow(briefing, actions)
             if (briefing.voiceFailed) {
                 Text(
                     tr(Res.string.twinStoryNoVoice),
@@ -161,37 +208,61 @@ internal fun TwinBriefingSheet(
 
 /** Sevara and what she says now: her figure, what she is doing, the step's words and where the story stands. */
 @Composable
-private fun Stage(briefing: TwinBriefingUi) =
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().background(ShifaColors.Bg.SuccessSubtle, ShifaRadius.ControlLg).padding(ShifaSize.S16),
-    ) {
-        val mood =
-            when {
-                // While the briefing is written, and while a step's voice is fetched.
-                briefing.writing || (briefing.playing && briefing.voiced && !briefing.speaking) -> SevaraMood.Thinking
-                briefing.playing -> SevaraMood.Speaking
-                else -> SevaraMood.Idle
+private fun Stage(
+    briefing: TwinBriefingUi,
+    sources: List<TwinEntry>,
+    source: String?,
+    onSource: (String) -> Unit,
+    goOn: () -> Unit,
+) = BoxWithConstraints(
+    Modifier.fillMaxWidth().background(ShifaColors.Bg.SuccessSubtle, ShifaRadius.ControlLg).padding(ShifaSize.S16),
+) {
+    val answer = briefing.answer
+    val mood =
+        when {
+            // While the briefing is written, a step's voice is fetched, or a question is being answered.
+            briefing.writing || briefing.asking -> SevaraMood.Thinking
+            briefing.playing && briefing.voiced && !briefing.speaking -> SevaraMood.Thinking
+            briefing.playing || briefing.speaking -> SevaraMood.Speaking
+            else -> SevaraMood.Idle
+        }
+    val doing =
+        when {
+            briefing.writing -> tr(Res.string.twinBriefingWriting)
+            briefing.asking -> tr(Res.string.twinAskThinking)
+            answer != null -> tr(Res.string.twinAskAnswer)
+            briefing.finished -> tr(Res.string.twinStoryDone)
+            !briefing.playing -> tr(Res.string.twinStoryPaused)
+            briefing.speaking -> tr(Res.string.twinStorySpeaking)
+            else -> tr(Res.string.twinStoryTelling)
+        }
+    val words: @Composable ColumnScope.() -> Unit = {
+        Text(doing, style = ShifaTextStyles.legend(), color = ShifaColors.Text.BrandStrong)
+        if (!briefing.writing) {
+            // TWIN-12: an answer takes the step's place until the story goes on.
+            answer?.let {
+                Text(
+                    tr(Res.string.twinAskYou, it.question),
+                    style = ShifaTextStyles.metaSmall(),
+                    color = ShifaColors.Text.Secondary,
+                )
             }
-        val doing =
-            when {
-                briefing.writing -> tr(Res.string.twinBriefingWriting)
-                briefing.finished -> tr(Res.string.twinStoryDone)
-                !briefing.playing -> tr(Res.string.twinStoryPaused)
-                briefing.speaking -> tr(Res.string.twinStorySpeaking)
-                else -> tr(Res.string.twinStoryTelling)
+            Crossfade(
+                answer?.text ?: briefing.step,
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) { shown ->
+                Text(
+                    (shown as? String) ?: briefing.steps.getOrNull(shown as Int)?.text.orEmpty(),
+                    // The longest step keeps the card from jumping in height between steps.
+                    Modifier.heightIn(min = ShifaDimens.TwinStoryWordsMin),
+                    style = ShifaTextStyles.storyWords(),
+                    color = ShifaColors.Text.Primary,
+                )
             }
-        val words: @Composable ColumnScope.() -> Unit = {
-            Text(doing, style = ShifaTextStyles.legend(), color = ShifaColors.Text.BrandStrong)
-            if (!briefing.writing) {
-                Crossfade(briefing.step, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { index ->
-                    Text(
-                        briefing.steps.getOrNull(index)?.text.orEmpty(),
-                        // The longest step keeps the card from jumping in height between steps.
-                        Modifier.heightIn(min = ShifaDimens.TwinStoryWordsMin),
-                        style = ShifaTextStyles.storyWords(),
-                        color = ShifaColors.Text.Primary,
-                    )
-                }
+            if (sources.isNotEmpty()) SourceChips(sources, source, onSource)
+            if (answer != null) {
+                ShifaLink(tr(Res.string.twinAskGoOn), goOn)
+            } else {
                 Text(
                     tr(Res.string.stepOfTotal, briefing.step + 1, briefing.steps.size),
                     style = ShifaTextStyles.metaSmall(),
@@ -199,29 +270,30 @@ private fun Stage(briefing: TwinBriefingUi) =
                 )
             }
         }
-        if (maxWidth < ShifaDimens.TwinStoryWideMin) {
+    }
+    if (maxWidth < ShifaDimens.TwinStoryWideMin) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(ShifaSize.S10),
+        ) {
+            SevaraFigure(mood)
             Column(
                 Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(ShifaSize.S10),
-            ) {
-                SevaraFigure(mood)
-                Column(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(ShifaSize.S8),
-                    content = words,
-                )
-            }
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(ShifaSize.S20),
-            ) {
-                SevaraFigure(mood)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S8), content = words)
-            }
+                verticalArrangement = Arrangement.spacedBy(ShifaSize.S8),
+                content = words,
+            )
+        }
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ShifaSize.S20),
+        ) {
+            SevaraFigure(mood)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ShifaSize.S8), content = words)
         }
     }
+}
 
 /**
  * The time row: one stop per day the story tells, oldest first, ending at today. A stop lights up when the story
@@ -232,6 +304,8 @@ private fun Stage(briefing: TwinBriefingUi) =
 private fun TimeRow(
     stops: List<StoryStop>,
     briefing: TwinBriefingUi,
+    source: String?,
+    onSource: (String) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val scroll = rememberScrollState()
     // A few days share the row's whole width; many keep their least width and the row scrolls.
@@ -247,7 +321,7 @@ private fun TimeRow(
             }
         scroll.animateScrollTo(target.coerceIn(0, scroll.maxValue), tween(SCROLL_MS))
     }
-    Row(Modifier.fillMaxWidth().horizontalScroll(scroll), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll), verticalAlignment = Alignment.Top) {
         // The line is teal as far as the story has come along the row, also past a day told later (an allergy is
         // named first, whenever it was documented).
         val far = if (briefing.finished) stops.size else stops.indexOfLast { it.step <= briefing.step }
@@ -257,6 +331,14 @@ private fun TimeRow(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(ShifaSize.S6),
             ) {
+                DateLabel(stop.date, stop.step <= briefing.step)
+                AxisStop(
+                    reached = stop.step <= briefing.step,
+                    before = index > 0,
+                    telling = index == current && !briefing.finished,
+                    onward = index < far,
+                    passed = index <= far,
+                )
                 FlowRow(
                     Modifier.padding(horizontal = ShifaSize.S4),
                     horizontalArrangement = Arrangement.spacedBy(ShifaSize.S6, Alignment.CenterHorizontally),
@@ -267,17 +349,11 @@ private fun TimeRow(
                             mark.entry,
                             told = mark.step <= briefing.step,
                             telling = mark.step == briefing.step && !briefing.finished,
+                            chosen = mark.entry.key == source,
+                            onClick = { onSource(mark.entry.key) },
                         )
                     }
                 }
-                AxisStop(
-                    reached = stop.step <= briefing.step,
-                    before = index > 0,
-                    telling = index == current && !briefing.finished,
-                    onward = index < far,
-                    passed = index <= far,
-                )
-                DateLabel(stop.date, stop.step <= briefing.step)
             }
         }
         // The row ends at today: the story has caught up with the present.
@@ -286,6 +362,12 @@ private fun TimeRow(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(ShifaSize.S6),
         ) {
+            Text(
+                tr(Res.string.today),
+                style = ShifaTextStyles.tableHead(),
+                color = if (briefing.finished) ShifaColors.Text.BrandStrong else ShifaColors.Text.Tertiary,
+                maxLines = 1,
+            )
             AxisStop(
                 briefing.finished,
                 before = true,
@@ -293,12 +375,6 @@ private fun TimeRow(
                 onward = null,
                 passed = briefing.finished,
                 ring = true,
-            )
-            Text(
-                tr(Res.string.today),
-                style = ShifaTextStyles.tableHead(),
-                color = if (briefing.finished) ShifaColors.Text.BrandStrong else ShifaColors.Text.Tertiary,
-                maxLines = 1,
             )
         }
     }
@@ -310,20 +386,42 @@ private fun StoryCard(
     entry: TwinEntry,
     told: Boolean,
     telling: Boolean,
+    chosen: Boolean,
+    onClick: () -> Unit,
 ) {
     val still = rememberReduceMotion() || LocalInspectionMode.current
     val shown by animateFloatAsState(if (told) 1f else 0f, tween(if (still) 0 else REVEAL_MS))
-    val edge by animateColorAsState(if (telling) ShifaColors.Border.Brand else Color.Transparent, tween(REVEAL_MS))
+    val edge by animateColorAsState(
+        if (telling || chosen) ShifaColors.Border.Brand else Color.Transparent,
+        tween(REVEAL_MS),
+    )
     val allergy = entry.type == "ALLERGY"
     Column(
         Modifier
             .width(ShifaDimens.TwinStoryCard)
             .graphicsLayer {
                 alpha = shown
-                translationY = (1 - shown) * ShifaSize.S12.toPx()
-            }.background(if (allergy) ShifaColors.Bg.ErrorSubtle else ShifaColors.Bg.Canvas, ShifaRadius.ControlMd)
-            .border(ShifaSize.S2, edge, ShifaRadius.ControlMd)
-            .padding(ShifaSize.S8),
+                // Under the axis a fact comes down from it.
+                translationY = (shown - 1) * ShifaSize.S12.toPx()
+            }.clip(ShifaRadius.ControlMd)
+            .background(
+                when {
+                    allergy -> ShifaColors.Bg.ErrorSubtle
+                    chosen -> ShifaColors.Bg.Selected
+                    else -> ShifaColors.Bg.Canvas
+                },
+            ).border(ShifaSize.S2, edge, ShifaRadius.ControlMd)
+            // A fact not told yet is not there to tap.
+            .then(
+                if (told) {
+                    Modifier
+                        .semantics { selected = chosen }
+                        .pointerHoverIcon(PointerIcon.Hand)
+                        .clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            ).padding(ShifaSize.S8),
         verticalArrangement = Arrangement.spacedBy(ShifaSize.S2),
     ) {
         entry.type?.takeIf { it.isNotBlank() }?.let {
@@ -351,6 +449,92 @@ private fun StoryCard(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/** The facts the step being told is about, each a tap away from its source. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SourceChips(
+    sources: List<TwinEntry>,
+    source: String?,
+    onSource: (String) -> Unit,
+) = FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(ShifaSize.S6),
+    verticalArrangement = Arrangement.spacedBy(ShifaSize.S6),
+) {
+    Text(
+        tr(Res.string.twinStorySources),
+        Modifier.align(Alignment.CenterVertically),
+        style = ShifaTextStyles.metaSmall(),
+        color = ShifaColors.Text.Secondary,
+    )
+    sources.forEach { entry ->
+        val chosen = entry.key == source
+        Text(
+            entryTitle(entry),
+            Modifier
+                .clip(ShifaRadius.Full)
+                .background(if (chosen) ShifaColors.Interactive.Primary else ShifaColors.Bg.Surface)
+                .semantics { selected = chosen }
+                .pointerHoverIcon(PointerIcon.Hand)
+                .clickable(role = Role.Button) { onSource(entry.key) }
+                .padding(horizontal = ShifaSize.S10, vertical = ShifaSize.S4),
+            style = ShifaTextStyles.metaSmall(),
+            color = if (chosen) ShifaColors.Text.Inverse else ShifaColors.Text.BrandStrong,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * Where a fact of the briefing comes from: what it is, when and by whom it was confirmed, what was said, and the way
+ * to the doctor's own visit record ([visit], null for another doctor's visit: its notes are theirs).
+ */
+@Composable
+private fun SourceCard(
+    dated: DatedEntry,
+    visit: (() -> Unit)?,
+    close: () -> Unit,
+) = Column(
+    Modifier
+        .fillMaxWidth()
+        .background(ShifaColors.Bg.Canvas, ShifaRadius.ControlLg)
+        .border(ShifaSize.S1, ShifaColors.Border.Brand, ShifaRadius.ControlLg)
+        .padding(ShifaSize.S12)
+        .semantics { liveRegion = LiveRegionMode.Polite },
+    verticalArrangement = Arrangement.spacedBy(ShifaSize.S6),
+) {
+    val entry = dated.entry
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            tr(Res.string.twinStorySourceTitle),
+            Modifier.weight(1f),
+            style = ShifaTextStyles.legend(),
+            color = ShifaColors.Text.BrandStrong,
+        )
+        ShifaLink(tr(Res.string.close), close)
+    }
+    Text(
+        entryTitle(entry),
+        style = ShifaTextStyles.chipSlot().copy(fontWeight = FontWeight.Bold),
+        color = ShifaColors.Text.Primary,
+    )
+    val date = "${dated.date.dayOfMonth} ${tr(shortMonth(dated.date.monthNumber))} ${dated.date.year}"
+    Text(
+        listOfNotNull(entryKind(entry), regionName(entry.region), date).joinToString(" · "),
+        style = ShifaTextStyles.metaSmall(),
+        color = ShifaColors.Text.Secondary,
+    )
+    entrySource(entry)?.let { Text(it, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Secondary) }
+    entry.quote?.takeIf { it.isNotBlank() }?.let {
+        Text(
+            "“$it”",
+            style = ShifaTextStyles.bodyText().copy(fontStyle = FontStyle.Italic),
+            color = ShifaColors.Text.Primary,
+        )
+    }
+    visit?.let { ShifaLink(tr(Res.string.visitRecordOpen), it) }
 }
 
 /**
@@ -471,6 +655,36 @@ private fun Controls(
     }
 }
 
+/**
+ * TWIN-12: the doctor's question to Sevara: a field (with the mic where the screen offers dictation) and Ask. A
+ * failed question says so and stays in the field.
+ */
+@Composable
+private fun AskRow(
+    briefing: TwinBriefingUi,
+    actions: TwinStoryActions,
+) = Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8)) {
+        SpeechOrPlainField(
+            briefing.question,
+            actions.question,
+            tr(Res.string.twinAskLabel),
+            field = ASK_FIELD,
+            append = actions.dictated,
+            modifier = Modifier.weight(1f),
+        )
+        ShifaIconButton(
+            Res.drawable.ic_send_18,
+            tr(Res.string.twinAskSend),
+            actions.ask,
+            enabled = briefing.question.isNotBlank() && !briefing.asking,
+        )
+    }
+    briefing.askError?.let {
+        ShifaLoadError(tr(it.text), actions.ask, requestId = it.requestId, compact = true)
+    }
+}
+
 /** The whole briefing in words, on demand: every step (a tap goes to it), then what it was written from. */
 @Composable
 private fun Words(
@@ -516,6 +730,7 @@ private fun Words(
     )
 }
 
+private const val ASK_FIELD = "twin-ask"
 private const val REVEAL_MS = 450
 private const val SCROLL_MS = 600
 private const val PULSE_MS = 1400

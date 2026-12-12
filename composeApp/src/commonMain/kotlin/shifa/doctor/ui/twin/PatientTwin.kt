@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -42,6 +43,7 @@ import shifa.doctor.data.model.PatientTwin
 import shifa.doctor.data.model.SpokenAudio
 import shifa.doctor.data.model.TwinBriefingStep
 import shifa.doctor.data.model.TwinEntry
+import shifa.doctor.data.model.TwinQuestionTurn
 import shifa.doctor.data.model.TwinRegion
 import shifa.doctor.data.profile.profileRepository
 import shifa.doctor.data.storage.AppLanguage
@@ -53,6 +55,7 @@ import shifa.doctor.generated.resources.Res
 import shifa.doctor.generated.resources.ic_sparkles_16
 import shifa.doctor.generated.resources.twinAlwaysRelevant
 import shifa.doctor.generated.resources.twinAlwaysRelevantEmpty
+import shifa.doctor.generated.resources.twinAskFailed
 import shifa.doctor.generated.resources.twinBriefOn
 import shifa.doctor.generated.resources.twinBriefPatient
 import shifa.doctor.generated.resources.twinBriefingFailed
@@ -70,7 +73,9 @@ import shifa.doctor.generated.resources.twinToothNumber
 import shifa.doctor.generated.resources.twinVisitPlannedOn
 import shifa.doctor.ui.calendar.longDate
 import shifa.doctor.ui.emailcode.CodeBanner
+import shifa.doctor.ui.speech.LocalDictation
 import shifa.doctor.ui.speech.rememberAllowed
+import shifa.doctor.ui.speech.rememberDictation
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaDimens
 import shifa.doctor.ui.theme.ShifaRadius
@@ -160,6 +165,13 @@ data class TwinBriefingUi(
     val voiceFailed: Boolean = false,
     // The step's clip is playing now (false while it is fetched, and without the voice).
     val speaking: Boolean = false,
+    // TWIN-12: the question being written, whether Sevara is answering one, her answer on show (until the story
+    // goes on), a failed question, and this briefing's questions so far (they go along with a follow-up).
+    val question: String = "",
+    val asking: Boolean = false,
+    val answer: TwinAnswerUi? = null,
+    val askError: CodeBanner? = null,
+    val asked: List<TwinAnswerUi> = emptyList(),
 ) {
     val writing: Boolean get() = text == null && error == null
 
@@ -172,6 +184,13 @@ data class TwinBriefingUi(
     /** The keys of the entries the step being told is about. */
     val telling: Set<String> get() = steps.getOrNull(step)?.entries.orEmpty().toSet()
 }
+
+/** TWIN-12: a question the doctor asked during the briefing, Sevara's answer and the entries it rests on. */
+data class TwinAnswerUi(
+    val question: String,
+    val text: String,
+    val entries: List<String> = emptyList(),
+)
 
 /** The patient twin (TWIN-01): read on open and on every return to the record; a failed re-read keeps what shows. */
 class PatientTwinViewModel(
@@ -319,7 +338,9 @@ class PatientTwinViewModel(
 
     /** TWIN-10: the story stops where it is (the pause button, the app or the tab left). */
     fun pauseStory() {
-        if (_state.value.briefing?.playing != true) return
+        val b = _state.value.briefing ?: return
+        // TWIN-12: an answer being said stops too; a question still awaited goes on.
+        if (!b.playing && !b.speaking) return
         stopTelling()
         story { it.copy(playing = false, speaking = false) }
     }
@@ -331,8 +352,62 @@ class PatientTwinViewModel(
         if (b.playing) {
             tell(index)
         } else {
-            story { it.copy(step = index, finished = false) }
+            // TWIN-12: stepping on leaves an answer (and one still awaited) behind.
+            stopTelling()
+            story { it.copy(step = index, finished = false, answer = null, asking = false, speaking = false) }
         }
+    }
+
+    /** TWIN-12: the question as the doctor writes it, and words dictated into it. */
+    fun question(text: String) = story { it.copy(question = text.take(MAX_QUESTION), askError = null) }
+
+    fun dictated(text: String) =
+        story {
+            val whole = listOf(it.question.trim(), text.trim()).filter(String::isNotEmpty).joinToString(" ")
+            it.copy(question = whole.take(MAX_QUESTION), askError = null)
+        }
+
+    /**
+     * TWIN-12: asks Sevara the question written. The story pauses where it is; her answer comes from the confirmed
+     * facts with its sources, is shown in her words' place and said aloud when the voice is on. Play goes on with the
+     * story. A failed question stays in the field to be asked again.
+     */
+    fun ask() {
+        val b = _state.value.briefing ?: return
+        val question = b.question.trim()
+        if (question.isEmpty() || b.asking || b.writing || b.error != null) return
+        stopTelling()
+        story { it.copy(playing = false, speaking = false, asking = true, askError = null, answer = null) }
+        val earlier = b.asked.map { TwinQuestionTurn(it.question, it.text) }
+        telling =
+            viewModelScope.launch {
+                repo.ask(patientId, question, earlier, language()).fold(
+                    { a ->
+                        val turn = TwinAnswerUi(question, a.answer, a.entries)
+                        story {
+                            it.copy(
+                                asking = false,
+                                question = "",
+                                answer = turn,
+                                asked = (it.asked + turn).takeLast(MAX_EARLIER),
+                            )
+                        }
+                        if (_state.value.briefing?.voiced == true) {
+                            speak(a.answer, language()).getOrNull()?.let { clip ->
+                                story { it.copy(speaking = true) }
+                                playerUsed = true
+                                player.play(clip.bytes)
+                                ensureActive()
+                                story { it.copy(speaking = false) }
+                            }
+                        }
+                    },
+                    { e ->
+                        val banner = CodeBanner(e.toUserMessage(Res.string.twinAskFailed), requestId = e.requestId)
+                        story { it.copy(asking = false, askError = banner) }
+                    },
+                )
+            }
     }
 
     /** TWIN-10: the voice on or off; turning it on tries it again after a failure. */
@@ -353,7 +428,17 @@ class PatientTwinViewModel(
         telling =
             viewModelScope.launch {
                 for (index in from..steps.lastIndex) {
-                    story { it.copy(step = index, playing = true, finished = false, speaking = false) }
+                    story {
+                        // TWIN-12: the story going on takes an answer off the stage.
+                        it.copy(
+                            step = index,
+                            playing = true,
+                            finished = false,
+                            speaking = false,
+                            answer = null,
+                            asking = false,
+                        )
+                    }
                     val voiced = _state.value.briefing?.voiced == true
                     val clip = if (voiced) clip(index, steps[index].text).await() else null
                     // The next step's voice is fetched while this one plays.
@@ -429,6 +514,10 @@ class PatientTwinViewModel(
         private const val READ_MIN_MS = 2_500L
         private const val READ_MAX_MS = 12_000L
 
+        // TWIN-12: as the backend takes them.
+        const val MAX_QUESTION = 500
+        private const val MAX_EARLIER = 4
+
         // The breath between two spoken steps.
         private const val STEP_GAP_MS = 350L
     }
@@ -481,15 +570,36 @@ internal fun PatientTwinTab(
     )
     state.briefing?.let { asked ->
         // TWIN-10: the told briefing's time row needs more room than a form's dialog.
+        // TWIN-12: the question can be dictated (the field shows the mic when the plan has speech to text).
+        val dictation = rememberDictation()
         ShifaSheetHost(viewModel::closeBriefing, maxWidth = ShifaDimens.TwinStoryDialog) {
-            TwinBriefingSheet(
-                asked,
-                state.twin,
-                PracticeClock(me?.profile?.timeZone),
-                viewModel::retryBriefing,
-                viewModel::closeBriefing,
-                TwinStoryActions(viewModel::playPause, viewModel::step, viewModel::sound),
-            )
+            CompositionLocalProvider(LocalDictation provides dictation) {
+                TwinBriefingSheet(
+                    asked,
+                    state.twin,
+                    PracticeClock(me?.profile?.timeZone),
+                    viewModel::retryBriefing,
+                    viewModel::closeBriefing,
+                    TwinStoryActions(
+                        viewModel::playPause,
+                        viewModel::step,
+                        viewModel::sound,
+                        viewModel::pauseStory,
+                        question = viewModel::question,
+                        dictated = viewModel::dictated,
+                        ask = viewModel::ask,
+                        // TWIN-11: a source's own visit record opens in place of the briefing.
+                        visit = { entry ->
+                            onOpenVisit?.let { open ->
+                                visitOpener(entry, me?.profile?.id) { id ->
+                                    viewModel.closeBriefing()
+                                    open(id)
+                                }
+                            }
+                        },
+                    ),
+                )
+            }
         }
     }
 }
