@@ -122,6 +122,16 @@ object ShifaDimens {
     val TwinAxisLabel = 36.dp
     val TwinDateGutter = 52.dp
 
+    // The told briefing (TWIN-10): its dialog, Sevara's figure, a day's least width on the time row, a fact's card
+    // there and the row's end, the room for a step's words, and the width from which Sevara stands beside her words.
+    val TwinStoryDialog = 760.dp
+    val SevaraFigure = 132.dp
+    val TwinStoryStop = 164.dp
+    val TwinStoryCard = 148.dp
+    val TwinStoryEnd = 88.dp
+    val TwinStoryWordsMin = 78.dp
+    val TwinStoryWideMin = 440.dp
+
     // `.sh-fab--docked`: the floating tab bar's height, which a docked create button sits above (bottom 16 + 82).
     val FabDockedClear = 82.dp
 

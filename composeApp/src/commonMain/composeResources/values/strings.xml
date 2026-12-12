@@ -3023,6 +3023,17 @@
     <string name="twinSideBoth">both sides</string>
     <string name="twinSideLeft">left</string>
     <string name="twinSideRight">right</string>
+    <string name="twinStoryAgain">Play again</string>
+    <string name="twinStoryDone">End of the briefing</string>
+    <string name="twinStoryHideText">Hide the text</string>
+    <string name="twinStoryNoVoice">The voice is not available now. The briefing goes on as text.</string>
+    <string name="twinStoryPause">Pause</string>
+    <string name="twinStoryPaused">Paused</string>
+    <string name="twinStoryPlay">Play</string>
+    <string name="twinStoryShowText">Show the whole text</string>
+    <string name="twinStorySpeaking">Sevara is speaking</string>
+    <string name="twinStoryTelling">Sevara is briefing you</string>
+    <string name="twinStoryVoice">Sevara's voice</string>
     <string name="twinSubtitle">One living model of the patient. It grows with every visit and every document.</string>
     <string name="twinTab">Twin</string>
     <string name="twinTimeline">Timeline</string>

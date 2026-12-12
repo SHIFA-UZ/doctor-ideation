@@ -809,3 +809,51 @@ Ideation only. Until now every patient had the one male body (BodyParts3D is a m
   only in the female organs). Looked at in the real viewer in a headless browser: five views, Reproductive organs and
   Breast chosen.
 
+## TWIN-10 · Sevara tells the briefing (2026-12-12, the user's call of 2026-12-11; ideation only)
+
+The user's words: the briefing is "just a text, long text"; he wants "a robotic person figure that shows up and
+explains. So speech, and as she explains, the timeline is also animated like a time row, like when you're telling a
+story". Not in `docs/design` (no board has a told briefing or a picture of Sevara).
+
+**What "Brief me on this patient / on: a place / on: a tooth" opens now** (`TwinStory.kt`, in `ShifaSheetHost`, a
+dialog up to 760 wide, a tray on phones):
+
+- **Sevara's figure** (`ui/sevara/SevaraFigure.kt`): a photo-like woman doctor (the user's call 2026-12-12: "like a
+  person", "a woman doctor avatar", not the robot of the first build; the pictures are his, made with an AI picture
+  tool: a fictional person). `img_sevara.webp` is her portrait (420 px, shown in a circle); `img_sevara_talk.webp` and
+  `img_sevara_blink.webp` are see-through patches of the same face (mouth open, eyes closed), aligned to the portrait
+  and feathered, so fading them moves her lips and lids. She rises in and blinks; a ring pulses slowly while the
+  briefing is written or a step's voice is fetched and quickly while she speaks. Still with reduced motion. Her lips
+  follow a fixed rhythm, not the sound. Not in the design.
+- **The step she says now**, in large words, with what she is doing and "Step 2 of 4".
+- **The time row** (`storyStops`): one stop per day the story tells, oldest first, ending at Today. A fact's card rises
+  into place at the step that tells it (kind, title, place and tooth; an allergy in the error tone), the cards of the
+  step being told carry the brand border, the day's mark pulses, and the line turns teal as far as the story has come.
+  Many days scroll, and the row follows the step.
+- **Controls**: the voice on or off, back, play or pause (play again at the end), on; a bar with a piece per step.
+- **"Show the whole text"**: every step as a row (a tap goes to it) and "Written by Sevara from confirmed facts: N".
+
+**How it is told** (`PatientTwinViewModel`): the briefing arrives as steps (`TwinBriefing.steps`: a text and the keys
+of the twin entries it is about). Each step is spoken with the existing `POST ai/speak` and `SpeechPlayer`; the next
+step's clip is fetched while the current one plays. When the voice can't be had (no plan for it, a failure, a browser
+that refuses to play) the story says so once and goes on as text, each step staying as long as it reads (55 ms a
+character, 2.5 to 12 s). Leaving the tab or the app pauses it. The choice of no voice holds for the next briefing of
+the same patient page.
+
+**Backend** (backend-ideation, same day): `POST ai/twin-briefing/{id}` answers `steps: [{text, entries}]` next to
+`briefing` (now the steps joined). The model is asked for a story of three to six short steps that are easy to say,
+allergies and regular medicine first, then in the order it happened, each step listing its facts by number; the
+server turns the numbers into entry keys, so the app never trusts a key the model wrote. An older backend (no `steps`)
+is told as one step, without a time row.
+
+**Not built / open:**
+
+- Sevara's figure is a first drawing, not a designed character; the design system has none (flagged to the user).
+- The figure on the twin's body is not lit while she speaks (the dialog covers the body; the web hides the live body
+  under pop-ups).
+- The mouth does not follow the real sound level (the player gives none); words are not highlighted one by one.
+- No screenshot tests (the goldens are recorded on macOS) and no previews yet.
+- Checked in the cloud on the demo backend in a headless browser (desktop and phone width, with and without the
+  voice). Not checked: the real voice and the real model's steps on ideation, real phones, iOS (needs a Mac).
+- Each spoken step is one `ai/speak` call, which needs the "Ask Shifa AI" plan feature; the briefing itself needs the
+  patient-briefing feature.

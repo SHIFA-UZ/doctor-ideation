@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import shifa.doctor.generated.resources.Res
@@ -71,6 +72,8 @@ internal val TrayShape: Shape
 fun ShifaSheetHost(
     onDismiss: () -> Unit,
     confirmHide: () -> Boolean = { true },
+    // How wide the dialog may get; a form's width unless the content needs more (the twin's told briefing).
+    maxWidth: Dp = ShifaDimens.Layout.DialogMax,
     content: @Composable () -> Unit,
 ) {
     // The sheet state keeps its first lambda: read the caller's latest check (busy / changed now, not at first show).
@@ -92,7 +95,7 @@ fun ShifaSheetHost(
     } else {
         Dialog({ if (confirm()) onDismiss() }, DialogProperties(usePlatformDefaultWidth = false)) {
             CompositionLocalProvider(LocalSheetDocked provides false) {
-                Box(Modifier.padding(ShifaSpacing.Inset.Lg).widthIn(max = ShifaDimens.Layout.DialogMax)) { content() }
+                Box(Modifier.padding(ShifaSpacing.Inset.Lg).widthIn(max = maxWidth)) { content() }
             }
         }
     }

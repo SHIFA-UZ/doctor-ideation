@@ -24,16 +24,23 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Instant
+import shifa.doctor.data.ai.aiRepository
 import shifa.doctor.data.api.requestId
 import shifa.doctor.data.api.toUserMessage
 import shifa.doctor.data.model.PatientTwin
+import shifa.doctor.data.model.SpokenAudio
+import shifa.doctor.data.model.TwinBriefingStep
 import shifa.doctor.data.model.TwinEntry
 import shifa.doctor.data.model.TwinRegion
 import shifa.doctor.data.profile.profileRepository
@@ -43,16 +50,12 @@ import shifa.doctor.data.subscription.DoctorFeature
 import shifa.doctor.data.twin.TwinRepository
 import shifa.doctor.data.twin.twinRepository
 import shifa.doctor.generated.resources.Res
-import shifa.doctor.generated.resources.close
 import shifa.doctor.generated.resources.ic_sparkles_16
 import shifa.doctor.generated.resources.twinAlwaysRelevant
 import shifa.doctor.generated.resources.twinAlwaysRelevantEmpty
 import shifa.doctor.generated.resources.twinBriefOn
 import shifa.doctor.generated.resources.twinBriefPatient
 import shifa.doctor.generated.resources.twinBriefingFailed
-import shifa.doctor.generated.resources.twinBriefingSource
-import shifa.doctor.generated.resources.twinBriefingTitle
-import shifa.doctor.generated.resources.twinBriefingWriting
 import shifa.doctor.generated.resources.twinCredit
 import shifa.doctor.generated.resources.twinFactsCount
 import shifa.doctor.generated.resources.twinFactsToConfirm
@@ -67,7 +70,6 @@ import shifa.doctor.generated.resources.twinToothNumber
 import shifa.doctor.generated.resources.twinVisitPlannedOn
 import shifa.doctor.ui.calendar.longDate
 import shifa.doctor.ui.emailcode.CodeBanner
-import shifa.doctor.ui.profile.ProfileSheet
 import shifa.doctor.ui.speech.rememberAllowed
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaDimens
@@ -78,16 +80,16 @@ import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.visit.factTypeLabel
 import shifa.doctor.ui.widgets.AlertChip
 import shifa.doctor.ui.widgets.AlertTone
-import shifa.doctor.ui.widgets.DialogTone
 import shifa.doctor.ui.widgets.SegmentedTabs
 import shifa.doctor.ui.widgets.ShifaButtonSize
-import shifa.doctor.ui.widgets.ShifaDialogSheet
 import shifa.doctor.ui.widgets.ShifaLoadError
 import shifa.doctor.ui.widgets.ShifaSecondaryButton
+import shifa.doctor.ui.widgets.ShifaSheetHost
 import shifa.doctor.ui.widgets.ShifaSkeleton
-import shifa.doctor.ui.widgets.ShifaSpinner
 import shifa.doctor.ui.widgets.TabItem
 import shifa.doctor.utils.PracticeClock
+import shifa.doctor.utils.SpeechPlayer
+import shifa.doctor.utils.createSpeechPlayer
 import shifa.doctor.utils.tr
 
 @Stable
@@ -137,15 +139,38 @@ data class PatientTwinUiState(
     }
 }
 
-/** A briefing asked for (TWIN-02): what it is about, then its text or its failure; neither yet while it is written. */
+/**
+ * A briefing asked for (TWIN-02): what it is about, then its text or its failure; neither yet while it is written.
+ * TWIN-10: Sevara tells it step by step, aloud when the voice works.
+ */
 data class TwinBriefingUi(
     val region: String? = null,
     val tooth: Int? = null,
     val text: String? = null,
     val factCount: Int = 0,
     val error: CodeBanner? = null,
+    // TWIN-10: the steps of the story and the one being told.
+    val steps: List<TwinBriefingStep> = emptyList(),
+    val step: Int = 0,
+    // The story runs on by itself (false: paused, or told to its end).
+    val playing: Boolean = false,
+    val finished: Boolean = false,
+    // The doctor wants the voice; [voiceFailed] when it couldn't be had, and the story goes on as text.
+    val sound: Boolean = true,
+    val voiceFailed: Boolean = false,
+    // The step's clip is playing now (false while it is fetched, and without the voice).
+    val speaking: Boolean = false,
 ) {
     val writing: Boolean get() = text == null && error == null
+
+    /** Whether the steps are spoken: the doctor wants the voice and it has not failed. */
+    val voiced: Boolean get() = sound && !voiceFailed
+
+    /** The keys of the entries told so far, the step being told included. */
+    val told: Set<String> get() = steps.take(step + 1).flatMap { it.entries }.toSet()
+
+    /** The keys of the entries the step being told is about. */
+    val telling: Set<String> get() = steps.getOrNull(step)?.entries.orEmpty().toSet()
 }
 
 /** The patient twin (TWIN-01): read on open and on every return to the record; a failed re-read keeps what shows. */
@@ -153,7 +178,13 @@ class PatientTwinViewModel(
     private val patientId: Long,
     private val repo: TwinRepository = twinRepository,
     private val language: () -> AppLanguage = { languageStorage.language.value },
+    // TWIN-10: Sevara's voice for one step (`POST ai/speak`) and what plays it.
+    private val speak: suspend (String, AppLanguage) -> Result<SpokenAudio> = { text, lang ->
+        aiRepository.speak(text, lang)
+    },
+    player: () -> SpeechPlayer = ::createSpeechPlayer,
 ) : ViewModel() {
+    private val player by lazy(player)
     private val _state = MutableStateFlow(PatientTwinUiState())
     val state: StateFlow<PatientTwinUiState> = _state.asStateFlow()
 
@@ -228,21 +259,34 @@ class PatientTwinViewModel(
     fun tooth(number: Int?) = _state.update { it.copy(tooth = number) }
 
     private var briefing: Job? = null
+    private var telling: Job? = null
 
-    /** TWIN-02: a briefing of the whole patient, of [region], or of [tooth]; a newer one replaces the one in work. */
+    // The clips of the briefing shown, by step: fetched once, the next one while the current one plays.
+    private val clips = mutableMapOf<Int, Deferred<SpokenAudio?>>()
+    private var playerUsed = false
+
+    /**
+     * TWIN-02: a briefing of the whole patient, of [region], or of [tooth]; a newer one replaces the one in work.
+     * TWIN-10: once written, Sevara tells it from its first step.
+     */
     fun brief(
         region: String?,
         tooth: Int? = null,
     ) {
+        hush()
         briefing?.cancel()
-        _state.update { it.copy(briefing = TwinBriefingUi(region, tooth)) }
+        _state.update { it.copy(briefing = TwinBriefingUi(region, tooth, sound = it.briefing?.sound ?: true)) }
         briefing =
             viewModelScope.launch {
                 repo.briefing(patientId, region, tooth, language()).fold(
                     { b ->
                         _state.update { s ->
-                            s.copy(briefing = s.briefing?.copy(text = b.briefing, factCount = b.factCount))
+                            s.copy(
+                                briefing =
+                                    s.briefing?.copy(text = b.briefing, factCount = b.factCount, steps = b.story),
+                            )
                         }
+                        tell(0)
                     },
                     { e ->
                         val banner =
@@ -258,8 +302,106 @@ class PatientTwinViewModel(
     }
 
     fun closeBriefing() {
+        hush()
         briefing?.cancel()
         _state.update { it.copy(briefing = null) }
+    }
+
+    /** TWIN-10: play or pause. Playing goes on with the step shown, from its start; after the end, from the first. */
+    fun playPause() {
+        val b = _state.value.briefing ?: return
+        when {
+            b.steps.isEmpty() -> Unit
+            b.playing -> pauseStory()
+            else -> tell(if (b.finished) 0 else b.step)
+        }
+    }
+
+    /** TWIN-10: the story stops where it is (the pause button, the app or the tab left). */
+    fun pauseStory() {
+        if (_state.value.briefing?.playing != true) return
+        stopTelling()
+        story { it.copy(playing = false, speaking = false) }
+    }
+
+    /** TWIN-10: another step, by its row or by the arrows: told now while playing, only shown while paused. */
+    fun step(index: Int) {
+        val b = _state.value.briefing ?: return
+        if (index !in b.steps.indices) return
+        if (b.playing) {
+            tell(index)
+        } else {
+            story { it.copy(step = index, finished = false) }
+        }
+    }
+
+    /** TWIN-10: the voice on or off; turning it on tries it again after a failure. */
+    fun sound(on: Boolean) {
+        val b = _state.value.briefing ?: return
+        story { it.copy(sound = on, voiceFailed = false) }
+        if (b.playing) tell(b.step)
+    }
+
+    /**
+     * Tells the story from step [from] to its end: each step's clip when the voice is on and to be had, else a pause
+     * as long as its text takes to read. A voice that fails once is not asked again for this run.
+     */
+    private fun tell(from: Int) {
+        stopTelling()
+        val steps = _state.value.briefing?.steps.orEmpty()
+        if (from !in steps.indices) return
+        telling =
+            viewModelScope.launch {
+                for (index in from..steps.lastIndex) {
+                    story { it.copy(step = index, playing = true, finished = false, speaking = false) }
+                    val voiced = _state.value.briefing?.voiced == true
+                    val clip = if (voiced) clip(index, steps[index].text).await() else null
+                    // The next step's voice is fetched while this one plays.
+                    if (clip != null) steps.getOrNull(index + 1)?.let { clip(index + 1, it.text) }
+                    val said =
+                        clip != null &&
+                            run {
+                                story { it.copy(speaking = true) }
+                                playerUsed = true
+                                player.play(clip.bytes)
+                            }
+                    // A clip stopped by a pause or a jump is not a voice that failed.
+                    ensureActive()
+                    story { it.copy(speaking = false) }
+                    if (!said) {
+                        if (voiced) story { it.copy(voiceFailed = true) }
+                        delay(readingMs(steps[index].text))
+                    } else {
+                        delay(STEP_GAP_MS)
+                    }
+                }
+                story { it.copy(playing = false, finished = true) }
+            }
+    }
+
+    private fun clip(
+        index: Int,
+        text: String,
+    ): Deferred<SpokenAudio?> = clips.getOrPut(index) { viewModelScope.async { speak(text, language()).getOrNull() } }
+
+    private fun stopTelling() {
+        telling?.cancel()
+        telling = null
+        if (playerUsed) player.stop()
+    }
+
+    /** The story's voice and its clips end with the briefing they belong to. */
+    private fun hush() {
+        stopTelling()
+        clips.values.forEach { it.cancel() }
+        clips.clear()
+    }
+
+    private fun story(change: (TwinBriefingUi) -> TwinBriefingUi) =
+        _state.update { s -> s.copy(briefing = s.briefing?.let(change)) }
+
+    override fun onCleared() {
+        hush()
     }
 
     /**
@@ -278,6 +420,18 @@ class PatientTwinViewModel(
                 it.copy(layer = layer, region = opens?.region, tooth = null)
             }
         }
+
+    internal companion object {
+        // Without the voice a step stays as long as it takes to read: 55 ms a character, 2.5 to 12 seconds.
+        fun readingMs(text: String): Long = (text.length * READ_MS_PER_CHAR).coerceIn(READ_MIN_MS, READ_MAX_MS)
+
+        private const val READ_MS_PER_CHAR = 55L
+        private const val READ_MIN_MS = 2_500L
+        private const val READ_MAX_MS = 12_000L
+
+        // The breath between two spoken steps.
+        private const val STEP_GAP_MS = 350L
+    }
 
     /** What opens first: a region that needs attention, else one that holds information (a body region first). */
     private fun firstRegion(twin: PatientTwin): String? =
@@ -299,7 +453,8 @@ internal fun PatientTwinTab(
     val me by profileRepository.me.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.load()
-        onPauseOrDispose {}
+        // TWIN-10: Sevara stops talking when the tab or the app is left; the briefing waits where it was.
+        onPauseOrDispose { viewModel.pauseStory() }
     }
     val pictures = rememberTwinPictures(neededPictures(state::statusOf, state.region, state.layer))
     // TWIN-02: the briefing comes with the patient briefing's plan.
@@ -325,8 +480,16 @@ internal fun PatientTwinTab(
             ),
     )
     state.briefing?.let { asked ->
-        ProfileSheet(viewModel::closeBriefing) {
-            TwinBriefingSheet(asked, viewModel::retryBriefing, viewModel::closeBriefing)
+        // TWIN-10: the told briefing's time row needs more room than a form's dialog.
+        ShifaSheetHost(viewModel::closeBriefing, maxWidth = ShifaDimens.TwinStoryDialog) {
+            TwinBriefingSheet(
+                asked,
+                state.twin,
+                PracticeClock(me?.profile?.timeZone),
+                viewModel::retryBriefing,
+                viewModel::closeBriefing,
+                TwinStoryActions(viewModel::playPause, viewModel::step, viewModel::sound),
+            )
         }
     }
 }
@@ -336,55 +499,6 @@ class TwinBriefingActions(
     val brief: (String?, Int?) -> Unit = { _, _ -> },
     val tooth: (Int?) -> Unit = {},
 )
-
-/**
- * The briefing in a sheet (TWIN-02): what it is about, then Sevara's sentences and what they were written from. It is
- * a reading aid; the facts themselves stay in the twin below.
- */
-@Composable
-internal fun TwinBriefingSheet(
-    briefing: TwinBriefingUi,
-    retry: () -> Unit,
-    close: () -> Unit,
-) {
-    val about =
-        when {
-            briefing.tooth != null -> tr(Res.string.twinToothNumber, briefing.tooth)
-            briefing.region != null -> BodyRegion.of(briefing.region)?.let { tr(it.label) } ?: briefing.region
-            else -> null
-        }
-    ShifaDialogSheet(
-        listOfNotNull(tr(Res.string.twinBriefingTitle), about).joinToString(": "),
-        tr(Res.string.close),
-        close,
-        tone = DialogTone.Ai,
-    ) {
-        when {
-            briefing.error != null ->
-                ShifaLoadError(tr(briefing.error.text), retry, requestId = briefing.error.requestId, compact = true)
-            briefing.text == null ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8),
-                ) {
-                    ShifaSpinner(ShifaColors.Text.BrandStrong)
-                    Text(
-                        tr(Res.string.twinBriefingWriting),
-                        style = ShifaTextStyles.metaSmall(),
-                        color = ShifaColors.Text.Secondary,
-                    )
-                }
-            else -> {
-                Text(briefing.text, style = ShifaTextStyles.bodyText(), color = ShifaColors.Text.Primary)
-                Text(
-                    tr(Res.string.twinBriefingSource, briefing.factCount),
-                    style = ShifaTextStyles.metaSmall(),
-                    color = ShifaColors.Text.Secondary,
-                )
-            }
-        }
-    }
-}
 
 /**
  * Opening [entry]'s visit record, when it has one for this doctor: a fact, confirmed or still to confirm, of his own

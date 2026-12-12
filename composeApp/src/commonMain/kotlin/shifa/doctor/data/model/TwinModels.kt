@@ -127,11 +127,26 @@ data class TwinBriefingRequest(
     val language: String,
 )
 
-/** A few sentences written from the twin's confirmed facts; [factCount] says from how many. */
+/**
+ * A few sentences written from the twin's confirmed facts; [factCount] says from how many. [steps] is the same
+ * briefing as it is told (TWIN-10); a backend that sends none still has its text.
+ */
 @Serializable
 data class TwinBriefing(
     val briefing: String = "",
     val factCount: Int = 0,
     val region: String? = null,
     val tooth: Int? = null,
+    val steps: List<TwinBriefingStep> = emptyList(),
+) {
+    /** What Sevara tells, step by step: the backend's steps, else the whole text as one step that names no entry. */
+    val story: List<TwinBriefingStep>
+        get() = steps.filter { it.text.isNotBlank() }.ifEmpty { listOf(TwinBriefingStep(briefing)) }
+}
+
+/** One step of the told briefing (TWIN-10): what is said, and the keys of the twin entries it is about. */
+@Serializable
+data class TwinBriefingStep(
+    val text: String = "",
+    val entries: List<String> = emptyList(),
 )

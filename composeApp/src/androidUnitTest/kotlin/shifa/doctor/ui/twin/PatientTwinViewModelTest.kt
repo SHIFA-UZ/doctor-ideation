@@ -6,6 +6,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -17,6 +18,8 @@ import org.junit.Test
 import shifa.doctor.data.api.apiJson
 import shifa.doctor.data.api.createHttpClient
 import shifa.doctor.data.model.PatientTwin
+import shifa.doctor.data.model.SpokenAudio
+import shifa.doctor.data.model.TwinBriefingStep
 import shifa.doctor.data.model.TwinConfirmation
 import shifa.doctor.data.model.TwinEntry
 import shifa.doctor.data.storage.AppLanguage
@@ -27,6 +30,7 @@ import shifa.doctor.stopAll
 import shifa.doctor.ui.patients.RecordTab
 import shifa.doctor.ui.patients.recordTabs
 import shifa.doctor.utils.PracticeClock
+import shifa.doctor.utils.SpeechPlayer
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PatientTwinViewModelTest {
@@ -52,10 +56,53 @@ class PatientTwinViewModelTest {
             },
         )
 
-    private fun classToTest() =
-        PatientTwinViewModel(11, TwinRepository { client }, { AppLanguage.English }).also { created += it }
+    // TWIN-10: Sevara's voice. Each asked text is noted; [voice] says whether a clip comes back.
+    private val spoken = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private var voice = true
+    private val player = FakeSpeechPlayer()
 
-    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private class FakeSpeechPlayer : SpeechPlayer {
+        val played = java.util.concurrent.CopyOnWriteArrayList<Int>()
+        var stops = 0
+
+        // False: a clip plays to its end at once. True: it plays until it is stopped.
+        var hold = false
+        private var playing: CompletableDeferred<Boolean>? = null
+
+        override suspend fun play(audio: ByteArray): Boolean {
+            played += audio.size
+            if (!hold) return true
+            return CompletableDeferred<Boolean>().also { playing = it }.await()
+        }
+
+        override fun stop() {
+            stops++
+            playing?.complete(false)
+        }
+    }
+
+    private fun classToTest() =
+        PatientTwinViewModel(
+            11,
+            TwinRepository { client },
+            { AppLanguage.English },
+            speak = { text, _ ->
+                spoken += text
+                // A clip as long as its text, so the test can tell the clips apart.
+                if (voice) {
+                    Result.success(
+                        SpokenAudio(ByteArray(text.length), "audio/mpeg"),
+                    )
+                } else {
+                    Result.failure(Exception())
+                }
+            },
+            player = { player },
+        ).also { created += it }
+
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    @Before fun setUp() = Dispatchers.setMain(dispatcher)
 
     @After fun tearDown() {
         created.stopAll()
@@ -64,6 +111,8 @@ class PatientTwinViewModelTest {
 
     private fun settle(check: () -> Boolean) {
         repeat(300) {
+            // TWIN-10: the pauses of the told briefing pass at once.
+            dispatcher.scheduler.advanceUntilIdle()
             if (check()) return
             Thread.sleep(10)
         }
@@ -293,6 +342,140 @@ class PatientTwinViewModelTest {
         // Another region drops the chosen tooth.
         classToTest.select("LUNGS")
         assertThat(classToTest.state.value.tooth).isNull()
+    }
+
+    private val story =
+        """{"briefing":"One. Two. Three.","factCount":3,"steps":[
+          {"text":"One.","entries":["fact-1"]},{"text":"Two two.","entries":["fact-2","fact-3"]},
+          {"text":"Three three three.","entries":[]}]}"""
+
+    private fun briefed(answer: String = story): PatientTwinViewModel {
+        answers += HttpStatusCode.OK to answer
+        return classToTest().also { it.brief(null) }
+    }
+
+    @Test
+    fun `Sevara tells the briefing step by step aloud, to its end`() {
+        val classToTest = briefed()
+
+        settle { classToTest.state.value.briefing?.finished == true }
+
+        val told = classToTest.state.value.briefing!!
+        assertThat(told.steps.map { it.text }).containsExactly("One.", "Two two.", "Three three three.").inOrder()
+        assertThat(spoken).containsExactly("One.", "Two two.", "Three three three.").inOrder()
+        assertThat(player.played).containsExactly(4, 8, 18).inOrder()
+        assertThat(told.step).isEqualTo(2)
+        assertThat(told.playing).isFalse()
+        assertThat(told.voiceFailed).isFalse()
+        assertThat(told.told).containsExactly("fact-1", "fact-2", "fact-3")
+    }
+
+    @Test
+    fun `while a step is spoken the next one's voice is fetched, and the entries told so far are known`() {
+        player.hold = true
+        val classToTest = briefed()
+
+        settle { classToTest.state.value.briefing?.speaking == true }
+
+        val now = classToTest.state.value.briefing!!
+        assertThat(now.step).isEqualTo(0)
+        assertThat(now.playing).isTrue()
+        assertThat(spoken).containsExactly("One.", "Two two.").inOrder()
+        assertThat(now.told).containsExactly("fact-1")
+        assertThat(now.telling).containsExactly("fact-1")
+    }
+
+    @Test
+    fun `without the voice the briefing goes on as text`() {
+        voice = false
+        val classToTest = briefed()
+
+        settle { classToTest.state.value.briefing?.finished == true }
+
+        val told = classToTest.state.value.briefing!!
+        assertThat(told.voiceFailed).isTrue()
+        assertThat(told.voiced).isFalse()
+        assertThat(player.played).isEmpty()
+        // The voice is asked once, not again for every step.
+        assertThat(spoken).containsExactly("One.")
+        assertThat(told.step).isEqualTo(2)
+    }
+
+    @Test
+    fun `the doctor pauses, steps, goes on and turns the voice off`() {
+        player.hold = true
+        val classToTest = briefed()
+        settle { classToTest.state.value.briefing?.speaking == true }
+
+        classToTest.pauseStory()
+        var now = classToTest.state.value.briefing!!
+        assertThat(now.playing).isFalse()
+        assertThat(now.speaking).isFalse()
+        assertThat(player.stops).isAtLeast(1)
+        // A clip stopped by the pause is not a voice that failed.
+        assertThat(now.voiceFailed).isFalse()
+
+        // Paused, a step is only shown.
+        classToTest.step(2)
+        classToTest.step(7)
+        now = classToTest.state.value.briefing!!
+        assertThat(now.step).isEqualTo(2)
+        assertThat(now.playing).isFalse()
+
+        // Play goes on from the step shown; playing, another step is told at once.
+        classToTest.playPause()
+        settle { classToTest.state.value.briefing?.speaking == true }
+        assertThat(classToTest.state.value.briefing?.step).isEqualTo(2)
+        classToTest.step(1)
+        settle { classToTest.state.value.briefing?.let { it.speaking && it.step == 1 } == true }
+        assertThat(player.played.last()).isEqualTo(8)
+
+        // The voice off: the story goes on in silence to its end.
+        val before = player.played.size
+        classToTest.sound(false)
+        settle { classToTest.state.value.briefing?.finished == true }
+        assertThat(player.played).hasSize(before)
+        assertThat(classToTest.state.value.briefing?.sound).isFalse()
+
+        // After the end, play starts again from the first step, and the next briefing keeps the choice of no voice.
+        classToTest.playPause()
+        assertThat(classToTest.state.value.briefing?.step).isEqualTo(0)
+        classToTest.closeBriefing()
+        assertThat(classToTest.state.value.briefing).isNull()
+    }
+
+    @Test
+    fun `a backend that sends no steps is told as one`() {
+        val classToTest = briefed("""{"briefing":"Tooth 46 was filled. It healed.","factCount":1}""")
+
+        settle { classToTest.state.value.briefing?.finished == true }
+
+        assertThat(classToTest.state.value.briefing?.steps?.map { it.text })
+            .containsExactly("Tooth 46 was filled. It healed.")
+        assertThat(PatientTwinViewModel.readingMs("Hi.")).isEqualTo(2_500L)
+        assertThat(PatientTwinViewModel.readingMs("x".repeat(100))).isEqualTo(5_500L)
+        assertThat(PatientTwinViewModel.readingMs("x".repeat(1_000))).isEqualTo(12_000L)
+    }
+
+    @Test
+    fun `the time row holds the days of the told entries, oldest first, each entry at its first step`() {
+        fun dated(
+            key: String,
+            day: Int,
+        ) = DatedEntry(TwinEntry(key = key), kotlinx.datetime.LocalDate(2026, 12, day))
+        val steps =
+            listOf(
+                TwinBriefingStep("Allergy.", listOf("c")),
+                TwinBriefingStep("Earlier.", listOf("a", "b", "gone")),
+                TwinBriefingStep("Again.", listOf("c", "d")),
+            )
+
+        val stops = storyStops(steps, listOf(dated("a", 1), dated("b", 5), dated("c", 5), dated("d", 9), dated("e", 3)))
+
+        assertThat(stops.map { it.date.dayOfMonth }).containsExactly(1, 5, 9).inOrder()
+        assertThat(stops[1].marks.map { it.entry.key to it.step }).containsExactly("c" to 0, "b" to 1).inOrder()
+        assertThat(stops.map { it.step }).containsExactly(1, 0, 2).inOrder()
+        assertThat(storyStops(listOf(TwinBriefingStep("Words only.")), emptyList())).isEmpty()
     }
 
     @Test

@@ -3023,6 +3023,17 @@
     <string name="twinSideBoth">ikki tomon</string>
     <string name="twinSideLeft">chap</string>
     <string name="twinSideRight">o'ng</string>
+    <string name="twinStoryAgain">Qaytadan tinglash</string>
+    <string name="twinStoryDone">Qisqacha xulosa tugadi</string>
+    <string name="twinStoryHideText">Matnni yashirish</string>
+    <string name="twinStoryNoVoice">Ovoz hozir ishlamayapti. Xulosa matn ko'rinishida davom etadi.</string>
+    <string name="twinStoryPause">Pauza</string>
+    <string name="twinStoryPaused">Pauza</string>
+    <string name="twinStoryPlay">Davom ettirish</string>
+    <string name="twinStoryShowText">Butun matnni ko'rsatish</string>
+    <string name="twinStorySpeaking">Sevara gapirmoqda</string>
+    <string name="twinStoryTelling">Sevara so'zlab bermoqda</string>
+    <string name="twinStoryVoice">Sevara ovozi</string>
     <string name="twinSubtitle">Bemorning yagona jonli modeli. U har bir tashrif va har bir hujjat bilan to'ldirib boriladi.</string>
     <string name="twinTab">Egizak</string>
     <string name="twinTimeline">Vaqt o'qi</string>

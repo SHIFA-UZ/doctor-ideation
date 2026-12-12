@@ -54,20 +54,49 @@ internal object DemoTwin {
             }
         if (facts.isEmpty()) return null
         val titles = facts.joinToString("; ") { it.getValue("title").jsonPrimitive.content }
-        val text =
+
+        fun step(
+            text: String,
+            vararg of: JsonObject,
+        ) = JsonObject(
+            mapOf(
+                "text" to JsonPrimitive(text),
+                "entries" to JsonArray(of.filter { it in facts }.map { it.getValue("key") }),
+            ),
+        )
+        // TWIN-10: the briefing as it is told, each step with the entries it is about.
+        val steps =
             when {
-                tooth != null -> "Tooth $tooth: $titles."
-                region != null -> "On file here: $titles."
+                tooth != null -> listOf(step("Tooth $tooth: $titles.", *facts.toTypedArray()))
+                region != null -> listOf(step("On file here: $titles.", *facts.toTypedArray()))
                 else ->
-                    "Allergic to penicillin and takes Enalapril 10 mg daily. On 7 December 2026 deep caries of " +
-                        "tooth 46 was treated with a composite filling; tooth 36 is healthy. A check-up is booked."
+                    listOf(
+                        step(
+                            "This patient is allergic to penicillin and takes Enalapril, 10 mg every day.",
+                            allergy,
+                            enalapril,
+                        ),
+                        step(
+                            "Earlier, the orthopaedist found a meniscus tear in the right knee and a strained biceps " +
+                                "in the left arm.",
+                            knee,
+                            biceps,
+                        ),
+                        step(
+                            "At the last dental visit, deep caries of tooth 46 was treated with a composite filling.",
+                            caries,
+                            filling,
+                        ),
+                        step("Tooth 36 is healthy. A check-up is booked.", healthy),
+                    )
             }
         return JsonObject(
             mapOf(
-                "briefing" to JsonPrimitive(text),
+                "briefing" to JsonPrimitive(steps.joinToString(" ") { it.getValue("text").jsonPrimitive.content }),
                 "factCount" to JsonPrimitive(facts.size),
                 "region" to (region?.let(::JsonPrimitive) ?: JsonNull),
                 "tooth" to (tooth?.let(::JsonPrimitive) ?: JsonNull),
+                "steps" to JsonArray(steps),
             ),
         )
     }

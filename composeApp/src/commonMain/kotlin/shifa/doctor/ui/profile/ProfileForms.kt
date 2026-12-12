@@ -153,7 +153,7 @@ internal fun ProfileSheet(
     // Asked before a drag or a scrim tap hides the sheet: false keeps it (a form saving, or asking to discard first).
     confirmHide: () -> Boolean = { true },
     content: @Composable () -> Unit,
-) = ShifaSheetHost(onDismiss, confirmHide, content)
+) = ShifaSheetHost(onDismiss, confirmHide, content = content)
 
 /** "Camera access is needed to take a photo" with Open settings, after the camera permission was refused. */
 @Composable

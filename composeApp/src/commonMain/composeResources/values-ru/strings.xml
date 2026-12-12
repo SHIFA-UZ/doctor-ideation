@@ -3023,6 +3023,17 @@
     <string name="twinSideBoth">с обеих сторон</string>
     <string name="twinSideLeft">слева</string>
     <string name="twinSideRight">справа</string>
+    <string name="twinStoryAgain">Прослушать снова</string>
+    <string name="twinStoryDone">Сводка окончена</string>
+    <string name="twinStoryHideText">Скрыть текст</string>
+    <string name="twinStoryNoVoice">Голос сейчас недоступен. Сводка продолжается текстом.</string>
+    <string name="twinStoryPause">Пауза</string>
+    <string name="twinStoryPaused">Пауза</string>
+    <string name="twinStoryPlay">Продолжить</string>
+    <string name="twinStoryShowText">Показать весь текст</string>
+    <string name="twinStorySpeaking">Sevara говорит</string>
+    <string name="twinStoryTelling">Sevara рассказывает</string>
+    <string name="twinStoryVoice">Голос Sevara</string>
     <string name="twinSubtitle">Единая живая модель пациента. Она пополняется с каждым визитом и каждым документом.</string>
     <string name="twinTab">Двойник</string>
     <string name="twinTimeline">Шкала времени</string>

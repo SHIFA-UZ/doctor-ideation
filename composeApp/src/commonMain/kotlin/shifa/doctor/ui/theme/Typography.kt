@@ -235,6 +235,10 @@ object ShifaTextStyles {
     @Composable
     fun navItem() = manrope(manropeFontFamily(), FontWeight.Medium, 14, 20)
 
+    // What Sevara says now in the told briefing (TWIN-10; not in the design).
+    @Composable
+    fun storyWords() = manrope(manropeFontFamily(), FontWeight.Medium, 18, 26)
+
     // running text: notes, legal pages
     @Composable
     fun bodyText() = manrope(manropeFontFamily(), FontWeight.Normal, 14, 20)
