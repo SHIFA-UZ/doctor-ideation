@@ -290,6 +290,33 @@ class PatientTwinViewModelTest {
     }
 
     @Test
+    fun `a twin opened again shows what was read last at once, and reads it again`() {
+        answers += HttpStatusCode.OK to twin(region("LUNGS", "ATTENTION"))
+        answers += HttpStatusCode.OK to twin(region("LUNGS", "ATTENTION"), region("LIVER", "INFO"))
+        val repo = TwinRepository { client }
+        val first = PatientTwinViewModel(11, repo, { AppLanguage.English }).also { created += it }
+        first.load()
+        settle { first.state.value.twin != null }
+
+        val classToTest = PatientTwinViewModel(11, repo, { AppLanguage.English }).also { created += it }
+        // Before anything is read: the last twin, opened on what needs attention.
+        assertThat(classToTest.state.value.twin?.regions).hasSize(1)
+        assertThat(classToTest.state.value.region).isEqualTo("LUNGS")
+
+        classToTest.load()
+        settle { classToTest.state.value.twin?.regions?.size == 2 }
+        assertThat(classToTest.state.value.region).isEqualTo("LUNGS")
+        // Another patient, and the same one after the session ended, start empty.
+        assertThat(
+            PatientTwinViewModel(12, repo, { AppLanguage.English }).also { created += it }.state.value.twin,
+        ).isNull()
+        repo.clear()
+        assertThat(
+            PatientTwinViewModel(11, repo, { AppLanguage.English }).also { created += it }.state.value.twin,
+        ).isNull()
+    }
+
+    @Test
     fun `every backend place is a group of one view and the pictured ones have their label`() {
         assertThat(BodyRegion.entries.map { it.key }).containsNoDuplicates()
         assertThat(BodyRegion.entries.filter { it.view == null }).containsExactly(BodyRegion.General)

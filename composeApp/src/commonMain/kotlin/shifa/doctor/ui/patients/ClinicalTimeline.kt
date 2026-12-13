@@ -70,7 +70,7 @@ class ClinicalTimelineViewModel(
     private val patientId: Long,
     private val repo: AiRepository = aiRepository,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ClinicalTimelineUiState())
+    private val _state = MutableStateFlow(ClinicalTimelineUiState(timeline = repo.rememberedTimeline(patientId)))
     val state: StateFlow<ClinicalTimelineUiState> = _state.asStateFlow()
 
     private var reading: Job? = null

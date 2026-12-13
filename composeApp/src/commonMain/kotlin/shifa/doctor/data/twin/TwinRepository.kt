@@ -7,6 +7,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import shifa.doctor.data.RecentReads
 import shifa.doctor.data.ai.aiCode
 import shifa.doctor.data.api.ApiConfig
 import shifa.doctor.data.api.apiCall
@@ -24,8 +25,16 @@ import shifa.doctor.data.storage.AppLanguage
 class TwinRepository(
     private val client: () -> HttpClient = { httpClient },
 ) {
+    private val recent = RecentReads<Long, PatientTwin>()
+
     suspend fun twin(patientId: Long): Result<PatientTwin> =
-        apiCall<PatientTwin> { client().get(ApiConfig.Endpoints.patientTwin(patientId)) }
+        recent.reading(patientId) { apiCall<PatientTwin> { client().get(ApiConfig.Endpoints.patientTwin(patientId)) } }
+
+    /** The twin as it was last read in this session, to show while it is read again. */
+    fun remembered(patientId: Long): PatientTwin? = recent[patientId]
+
+    /** The end of a session: nothing of its patients stays. */
+    fun clear() = recent.clear()
 
     /**
      * A few sentences from the confirmed facts of the whole patient, of [region] or of [tooth] (FDI), in the app's

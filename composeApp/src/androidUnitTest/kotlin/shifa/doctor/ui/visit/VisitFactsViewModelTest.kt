@@ -189,6 +189,20 @@ class VisitFactsViewModelTest {
     }
 
     @Test
+    fun `the timeline opened again shows what was read last at once`() {
+        answers += HttpStatusCode.OK to """{"timeline":[${fact(1, "MEDICATION", "COMMITTED")}],"patterns":[]}"""
+        val repo = AiRepository { client }
+        val first = ClinicalTimelineViewModel(11, repo).also { created += it }
+        first.load()
+        settle { first.state.value.timeline != null }
+
+        assertThat(ClinicalTimelineViewModel(11, repo).also { created += it }.state.value.timeline!!.facts).hasSize(1)
+        assertThat(ClinicalTimelineViewModel(12, repo).also { created += it }.state.value.timeline).isNull()
+        repo.clear()
+        assertThat(ClinicalTimelineViewModel(11, repo).also { created += it }.state.value.timeline).isNull()
+    }
+
+    @Test
     fun `documenting is tracked as ranges, a notes failure by its reason`() {
         answers += drafts
         answers += HttpStatusCode.OK to """{"committedFacts":[${fact(

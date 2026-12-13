@@ -106,3 +106,5 @@ private fun CoroutineScope.read(
 }
 
 internal actual val twinLiveWhenNarrow: Boolean = true
+
+internal actual fun warmTwinBody(paths: List<String>) = Unit

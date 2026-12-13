@@ -99,6 +99,8 @@ import shifa.doctor.ui.widgets.ShifaCarousel
 import shifa.doctor.ui.widgets.ShifaChip
 import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaSearchField
+import shifa.doctor.ui.widgets.ShifaSheetHost
+import shifa.doctor.ui.widgets.ShifaTray
 import shifa.doctor.ui.widgets.StatusBadge
 import shifa.doctor.ui.widgets.StatusTone
 import shifa.doctor.ui.widgets.TabItem
@@ -157,8 +159,35 @@ internal fun TwinHistoryPanel(
         }
     val listed = scoped.filter { state.year == null || it.date.year == state.year }
     val lines = timeline(found, today)
-    val years = entryYears(all.filter { scope == null || it.entry.region == scope })
-    TimelineBlock(lines, years, scoped, state, scope, today, actions, onSelect)
+    // The years of the whole patient, whatever place is chosen: the timeline shows every place's row, and a place
+    // with one year on file must not take the choice of the period away (the user's report, 2026-12-13).
+    val years = entryYears(all)
+    // A mark of the timeline also opens its entries in a pop-up: the list under the timeline is small beside the
+    // figure (the user's call, 2026-12-13).
+    var picked by remember { mutableStateOf<Pair<String, TimelineBubble>?>(null) }
+    TimelineBlock(lines, years, scoped, state, scope, today, actions, onSelect) { key, bubble ->
+        actions.bubble(key, bubble.year)
+        picked = key to bubble
+    }
+    picked?.let { (key, bubble) ->
+        val close = { picked = null }
+        val of =
+            found.filter {
+                it.entry.region == key && it.date.year == bubble.year && it.date.monthNumber == bubble.month
+            }
+        ShifaSheetHost(close, maxWidth = ShifaDimens.TwinStoryDialog) {
+            ShifaTray("${regionName(key)}: ${tr(shortMonth(bubble.month))} ${bubble.year}", close) {
+                EntryList(of, today, scrolls = true) { e ->
+                    open(e)?.let { go ->
+                        {
+                            close()
+                            go()
+                        }
+                    }
+                }
+            }
+        }
+    }
     CompositionLocalProvider(LocalCardOnSurface provides true) {
         ShifaCarousel {
             HistoryFilter.entries.forEach { f ->
@@ -254,6 +283,7 @@ private fun ColumnScope.TimelineBlock(
     today: LocalDate,
     actions: TwinHistoryActions,
     onSelect: (String) -> Unit,
+    onBubble: (String, TimelineBubble) -> Unit,
 ) {
     // One year on file shows its months at once; there is no longer view to choose.
     val year = state.year ?: lines.years.singleOrNull()
@@ -274,6 +304,9 @@ private fun ColumnScope.TimelineBlock(
                 Modifier.weight(1f, fill = false),
                 onSurface = true,
             )
+        } else if (year != null) {
+            // No period to choose: the months shown still say which year they are.
+            Text(year.toString(), style = ShifaTextStyles.contextName(), color = ShifaColors.Text.Secondary)
         }
     }
     val mark = lines.position(today, year)
@@ -304,7 +337,7 @@ private fun ColumnScope.TimelineBlock(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Lane(lane, lines, year, mark, actions.bubble)
+                Lane(lane, lines, year, mark, onBubble)
             }
         }
     }
@@ -381,7 +414,7 @@ private fun RowScope.Lane(
     lines: TwinTimeline,
     year: Int?,
     today: Float?,
-    onBubble: (String, Int) -> Unit,
+    onBubble: (String, TimelineBubble) -> Unit,
 ) {
     val rule = ShifaColors.Border.Default
     val now = ShifaColors.Text.BrandStrong
@@ -424,7 +457,7 @@ private fun RowScope.Lane(
                     .clip(ShifaRadius.Full)
                     .semantics { contentDescription = label }
                     .pointerHoverIcon(PointerIcon.Hand)
-                    .clickable(role = Role.Button) { onBubble(lane.key, b.year) },
+                    .clickable(role = Role.Button) { onBubble(lane.key, b) },
                 contentAlignment = Alignment.Center,
             ) {
                 val look =

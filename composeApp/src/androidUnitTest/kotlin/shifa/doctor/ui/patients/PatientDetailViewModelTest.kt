@@ -147,8 +147,10 @@ class PatientDetailViewModelTest {
     ).also {
         created += it
         it.load()
+        // The patient and the visits are read side by side: both have answered.
         settle {
-            it.state.value.visits != null || it.state.value.visitsError != null || it.state.value.notFound || it.state.value.error != null
+            !it.state.value.loading &&
+                (it.state.value.visits != null || it.state.value.visitsError != null || it.state.value.notFound || it.state.value.error != null)
         }
     }
 
@@ -362,6 +364,26 @@ class PatientDetailViewModelTest {
         classToTest.setGender(null)
         settle { !classToTest.state.value.saving }
         assertThat(classToTest.state.value.notFound).isTrue()
+    }
+
+    @Test
+    fun `a record opened again shows its last-read visits at once, the patient and the visits are read side by side`() {
+        opened()
+        // Both reads of the record are asked for before either has answered.
+        assertThat(calls.take(2)).containsExactly("GET patients/7", "GET patients/7/appointments")
+
+        val again =
+            PatientDetailViewModel(7, repo, favorites, flowOf(DetailDoctor(42, "Asia/Tashkent", true)), {
+                clock
+            }, warned, tracker = tracker)
+                .also { created += it }
+        // Nothing read yet for this screen: the visits of the last time show.
+        assertThat(again.state.value.visits!!.map { it.id }).containsExactly(3L, 4L, 5L, 2L, 1L).inOrder()
+        assertThat(again.state.value.lastVisit).isEqualTo(LocalDate(2026, 11, 4))
+
+        // The end of the session takes them.
+        repo.clear()
+        assertThat(repo.rememberedAppointments(7)).isNull()
     }
 
     @Test

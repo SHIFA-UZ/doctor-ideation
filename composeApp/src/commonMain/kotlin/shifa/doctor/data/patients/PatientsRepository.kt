@@ -23,6 +23,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
+import shifa.doctor.data.RecentReads
 import shifa.doctor.data.api.ApiConfig
 import shifa.doctor.data.api.apiCall
 import shifa.doctor.data.api.apiJson
@@ -173,6 +174,19 @@ class PatientsRepository(
     suspend fun appointments(
         id: Long,
         clinicId: Long? = null,
+    ): Result<List<PatientAppointment>> = visitsRead.reading(id to clinicId) { readAppointments(id, clinicId) }
+
+    private val visitsRead = RecentReads<Pair<Long, Long?>, List<PatientAppointment>>()
+
+    /** The appointments as they were last read in this session, to show while they are read again. */
+    fun rememberedAppointments(
+        id: Long,
+        clinicId: Long? = null,
+    ): List<PatientAppointment>? = visitsRead[id to clinicId]
+
+    private suspend fun readAppointments(
+        id: Long,
+        clinicId: Long?,
     ): Result<List<PatientAppointment>> {
         if (clinicId == null) return visits(ApiConfig.Endpoints.patientAppointments(id))
         return coroutineScope {
@@ -269,6 +283,7 @@ class PatientsRepository(
         generation.incrementAndGet()
         _patients.value = null
         readAt = null
+        visitsRead.clear()
     }
 
     /**

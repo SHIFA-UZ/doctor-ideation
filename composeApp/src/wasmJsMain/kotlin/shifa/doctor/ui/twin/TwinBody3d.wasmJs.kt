@@ -154,3 +154,20 @@ private fun disposeViewer(twin: JsAny) {
 }
 
 internal actual val twinLiveWhenNarrow: Boolean = false
+
+// Each address is asked for once a visit; the viewer's own read then finds the file in the browser's cache.
+internal actual fun warmTwinBody(paths: List<String>) {
+    loadViewer(address(TwinScene.VIEWER)) {}
+    paths.forEach { warm(address(it)) }
+}
+
+private fun warm(url: String) {
+    js(
+        """{
+        var asked = window.shifaTwin3dWarm = window.shifaTwin3dWarm || {};
+        if (asked[url]) return;
+        asked[url] = true;
+        fetch(url).then(function (r) { return r.arrayBuffer(); }).catch(function () { asked[url] = false; });
+    }""",
+    )
+}

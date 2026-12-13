@@ -22,6 +22,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import kotlinx.coroutines.delay
+import shifa.doctor.data.ai.aiRepository
 import shifa.doctor.data.applock.appLockRepository
 import shifa.doctor.data.auth.Invite
 import shifa.doctor.data.calendar.calendarRepository
@@ -41,6 +42,7 @@ import shifa.doctor.data.storage.languageStorage
 import shifa.doctor.data.tracking.TrackScreen
 import shifa.doctor.data.tracking.Tracking
 import shifa.doctor.data.tracking.trackingSession
+import shifa.doctor.data.twin.twinRepository
 import shifa.doctor.ui.applock.LockScreen
 import shifa.doctor.ui.auth.LanguageSwitch
 import shifa.doctor.ui.auth.LocalLanguageSwitch
@@ -188,6 +190,8 @@ private fun AppScreens() {
             calendarRepository.clear()
             locationsRepository.clear()
             patientsRepository.clear()
+            twinRepository.clear()
+            aiRepository.clear()
             chronicWarned.clear()
             formsRepository.clear()
             clinicalEngineRepository.clear()

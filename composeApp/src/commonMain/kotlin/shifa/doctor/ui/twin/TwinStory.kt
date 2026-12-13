@@ -44,6 +44,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
@@ -111,6 +114,7 @@ import shifa.doctor.ui.widgets.ShifaIconButtonVariant
 import shifa.doctor.ui.widgets.ShifaLink
 import shifa.doctor.ui.widgets.ShifaLoadError
 import shifa.doctor.ui.widgets.ShifaTray
+import shifa.doctor.ui.widgets.isPlainEnter
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.rememberReduceMotion
 import shifa.doctor.utils.tr
@@ -671,7 +675,14 @@ private fun AskRow(
             tr(Res.string.twinAskLabel),
             field = ASK_FIELD,
             append = actions.dictated,
-            modifier = Modifier.weight(1f),
+            // One line, so Enter sends at every width (the user's call, 2026-12-13); ask() itself refuses an empty
+            // question or a second one while the first is answered.
+            modifier =
+                Modifier.weight(1f).onPreviewKeyEvent { e ->
+                    if (!e.isPlainEnter) return@onPreviewKeyEvent false
+                    if (e.type == KeyEventType.KeyDown) actions.ask()
+                    true
+                },
         )
         ShifaIconButton(
             Res.drawable.ic_send_18,

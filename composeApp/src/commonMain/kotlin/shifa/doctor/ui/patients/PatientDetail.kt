@@ -209,6 +209,7 @@ import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.twin.LocalPinnedHeaderBottom
 import shifa.doctor.ui.twin.PatientTwinTab
+import shifa.doctor.ui.twin.TwinWarmup
 import shifa.doctor.ui.widgets.EmptyState
 import shifa.doctor.ui.widgets.PressVariant
 import shifa.doctor.ui.widgets.ShifaAvatar
@@ -379,7 +380,9 @@ class PatientDetailViewModel(
     private val tracker: Tracker = Tracking,
 ) : ViewModel() {
     private var clock = clockOf(profileRepository.me.value?.profile?.timeZone)
-    private var appointments: List<PatientAppointment>? = null
+
+    // What was read last in this session shows at once; load() reads it again.
+    private var appointments: List<PatientAppointment>? = repo.rememberedAppointments(id, clinicId)
     private val _state =
         MutableStateFlow(
             PatientDetailUiState(patient = repo.patients.value?.firstOrNull { it.id == id }, today = clock.today()),
@@ -406,7 +409,7 @@ class PatientDetailViewModel(
         viewModelScope.launch { favorites.ids.collect { ids -> _state.update { it.copy(favorite = id in ids) } } }
     }
 
-    /** On open and on pull / Retry: the patient, then the appointments for "Last visit". */
+    /** On open and on pull / Retry: the patient and, at the same time, the appointments for "Last visit". */
     fun load(refresh: Boolean = false) {
         _state.update {
             it.copy(
@@ -419,6 +422,7 @@ class PatientDetailViewModel(
             )
         }
         viewModelScope.launch {
+            val visits = launch { readVisits() }
             repo.patient(id, clinicId).fold(
                 onSuccess = { p ->
                     _state.update { it.copy(patient = if (it.saving) it.patient else p, loading = false) }
@@ -437,7 +441,7 @@ class PatientDetailViewModel(
                     }
                 },
             )
-            readVisits()
+            visits.join()
             _state.update { it.copy(refreshing = false) }
         }
     }
@@ -842,6 +846,8 @@ fun PatientDetailScreen(
     // Not for clinic staff: the forms routes are the doctor's alone, so the tab is hidden and nothing is read.
     val session by sessionRepository.session.collectAsStateWithLifecycle()
     val staff = session?.isClinicStaff == true
+    // The twin is read along with the record, so its tab opens without a wait (not for clinic staff: no twin).
+    if (!staff) TwinWarmup(id)
     LaunchedEffect(state.tab, staff) {
         if (state.tab == RecordTab.Documents) documents.load()
         if (!staff && (state.tab == RecordTab.Documents || state.tab == RecordTab.Forms)) forms.load()

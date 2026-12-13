@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import shifa.doctor.data.RecentReads
 import shifa.doctor.data.api.ApiConfig.Endpoints
 import shifa.doctor.data.api.SseEvent
 import shifa.doctor.data.api.apiCall
@@ -132,8 +133,18 @@ class AiRepository(
 
     /** Everything documented for [patientId] across visits. */
     suspend fun timeline(patientId: Long): Result<VisitFacts> =
-        apiCall<FactsWire> { client().get(Endpoints.visitFactsTimeline(patientId)) }
-            .map { VisitFacts(it.facts(it.timeline), it.patterns()) }
+        timelines.reading(patientId) {
+            apiCall<FactsWire> { client().get(Endpoints.visitFactsTimeline(patientId)) }
+                .map { VisitFacts(it.facts(it.timeline), it.patterns()) }
+        }
+
+    private val timelines = RecentReads<Long, VisitFacts>()
+
+    /** The timeline as it was last read in this session, to show while it is read again. */
+    fun rememberedTimeline(patientId: Long): VisitFacts? = timelines[patientId]
+
+    /** The end of a session: nothing of its patients stays. */
+    fun clear() = timelines.clear()
 
     /** "Document everything": the kept drafts (or the ones named) into the chart, medication facts into task drafts. */
     suspend fun commit(request: CommitVisitFactsRequest): Result<VisitFactsCommit> =

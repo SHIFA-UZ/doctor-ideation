@@ -21,7 +21,15 @@ fun main() {
     // for 60 days: each URL carries the build's resource hash (index.html's data-resources, written by the deploy), so a
     // deploy reaches every browser. Empty in local builds.
     val version = resourceVersion()
-    configureWebResources { resourcePathMapping { path -> if (version.isEmpty()) "./$path" else "./$path?v=$version" } }
+    // The twin's 3D files (several MB) carry the hash of their own folder instead (data-twin3d): a deploy that didn't
+    // change them leaves them in the browser.
+    val body = twinVersion().ifEmpty { version }
+    configureWebResources {
+        resourcePathMapping { path ->
+            val v = if ("/files/twin3d/" in path) body else version
+            if (v.isEmpty()) "./$path" else "./$path?v=$v"
+        }
+    }
     bridgeBrowserBack()
     // Product analytics (docs/posthog): only a build with the project key; Tracking decides whether anything is sent.
     if (WEB_POSTHOG_KEY.isNotEmpty()) {
@@ -40,6 +48,8 @@ fun main() {
 private const val BOOT_FRAME_LIMIT_MS = 10_000
 
 private fun resourceVersion(): String = js("document.documentElement.dataset.resources || ''")
+
+private fun twinVersion(): String = js("document.documentElement.dataset.twin3d || ''")
 
 /**
  * WEB-10: the browser's Back works as the app's Back. One history entry is kept armed; its Back reaches the app as

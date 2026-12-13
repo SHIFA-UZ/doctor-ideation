@@ -880,7 +880,7 @@ Left for now (the user's call, 2026-12-12): lips that follow the speech (today a
 
 ## TWIN-12 · Asking Sevara during the briefing (2026-12-12, the user's call "do this now"; not in docs/design)
 
-- Under the controls: a field "Ask Sevara about this patient" (`AskRow`: `SpeechOrPlainField` with dictation where the
+- Under the controls: a field "Ask Sevara about this patient" (Enter sends, the user's call 2026-12-13; `AskRow`: `SpeechOrPlainField` with dictation where the
   platform has it, and a send button). `PatientTwinViewModel.ask()` stops the story where it is, sends the question
   with the last 4 turns to `POST ai/twin-briefing/{id}/ask`, and shows the answer in the words' place ("Sevara
   answers", "You asked: ...", the answer's sources as chips) and says it aloud when the voice is on. "Go on with the
@@ -897,3 +897,21 @@ Left for now (the user's call, 2026-12-12): lips that follow the speech (today a
 Not checked: real answers, the real voice and the long-history rules with the real model (only on ideation); phones;
 iOS. Uzbek and Russian `twinAsk*` strings are a first wording.
 
+## TWIN-13 · Faster record and twin, and the timeline's pop-up (2026-12-13, the user's calls; not in docs/design)
+
+- The record and the twin show what was read last in this session at once and read it again behind it
+  (`data/RecentReads`: in memory only, the newest 12 patients, emptied at sign-out; used by
+  `PatientsRepository.appointments`, `AiRepository.timeline`, `TwinRepository.twin`). The patient and the appointments
+  are read side by side.
+- The twin is read with the record (`TwinWarmup`, not for clinic staff); on the web, where the live body will draw,
+  the viewer and the first view's files are fetched then too (`warmTwinBody`).
+- Web: the twin's 3D files carry the hash of their own folder (`data-twin3d`, written by the deploy; `main.kt`), so a
+  deploy that didn't change them leaves them in the browsers.
+- A mark of the timeline also opens its entries in a pop-up (`ShifaSheetHost` + `ShifaTray`, the place and the month
+  as its title): the list beside the figure is small. The mark still narrows the history as before.
+- The timeline's period tabs offer the years of the whole patient whatever place is chosen (a place with one year on
+  file used to take them away and leave the months without their year; the user's report, 2026-12-13); with one
+  year on file in all, the year stands beside "Timeline".
+- Tests: `RecentReadsTest`, `PatientDetailViewModelTest`, `PatientTwinViewModelTest`, `VisitFactsViewModelTest`.
+
+Not checked: the timings on the deployed site (measured after the deploy), phones, iOS.

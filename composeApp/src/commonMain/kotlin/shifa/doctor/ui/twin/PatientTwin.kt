@@ -15,11 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -204,7 +207,10 @@ class PatientTwinViewModel(
     player: () -> SpeechPlayer = ::createSpeechPlayer,
 ) : ViewModel() {
     private val player by lazy(player)
-    private val _state = MutableStateFlow(PatientTwinUiState())
+
+    // What was read last in this session shows at once; load() reads it again.
+    private val _state =
+        MutableStateFlow(PatientTwinUiState().let { s -> repo.remembered(patientId)?.let { opened(s, it) } ?: s })
     val state: StateFlow<PatientTwinUiState> = _state.asStateFlow()
 
     private var reading: Job? = null
@@ -215,17 +221,7 @@ class PatientTwinViewModel(
             viewModelScope.launch {
                 repo.twin(patientId).fold(
                     { twin ->
-                        _state.update {
-                            // The first read opens on what matters most, in a view that shows it (TWIN-03): the
-                            // organs' view when it offers the place (the teeth, TWIN-04), else the place's own.
-                            val first = if (it.twin == null && it.region == null) firstRegion(twin) else null
-                            it.copy(
-                                twin = twin,
-                                error = null,
-                                region = it.region ?: first,
-                                layer = first?.let { key -> BodyRegion.of(key)?.viewFrom(it.layer) } ?: it.layer,
-                            )
-                        }
+                        _state.update { opened(it, twin) }
                     },
                     { e ->
                         val banner = CodeBanner(e.toUserMessage(Res.string.twinLoadFailed), requestId = e.requestId)
@@ -522,6 +518,21 @@ class PatientTwinViewModel(
         private const val STEP_GAP_MS = 350L
     }
 
+    // The first read opens on what matters most, in a view that shows it (TWIN-03): the organs' view when it offers
+    // the place (the teeth, TWIN-04), else the place's own.
+    private fun opened(
+        s: PatientTwinUiState,
+        twin: PatientTwin,
+    ): PatientTwinUiState {
+        val first = if (s.twin == null && s.region == null) firstRegion(twin) else null
+        return s.copy(
+            twin = twin,
+            error = null,
+            region = s.region ?: first,
+            layer = first?.let { key -> BodyRegion.of(key)?.viewFrom(s.layer) } ?: s.layer,
+        )
+    }
+
     /** What opens first: a region that needs attention, else one that holds information (a body region first). */
     private fun firstRegion(twin: PatientTwin): String? =
         (
@@ -529,6 +540,22 @@ class PatientTwinViewModel(
                 ?: twin.regions.firstOrNull { it.hasInformation && it.region != TwinRegion.GENERAL }
                 ?: twin.regions.firstOrNull { it.hasInformation }
         )?.region
+}
+
+/**
+ * Read with the patient's record, before the Twin tab is opened: the twin itself (the tab then shows it at once) and,
+ * where the live body will draw, its files.
+ */
+@Composable
+internal fun TwinWarmup(
+    patientId: Long,
+    repo: TwinRepository = twinRepository,
+) {
+    val window = LocalWindowInfo.current.containerSize.width
+    val wide = with(LocalDensity.current) { window.toDp() } >= ShifaDimens.TwinStageMinWidth
+    LaunchedEffect(patientId) {
+        repo.twin(patientId).onSuccess { if (wide || twinLiveWhenNarrow) warmTwinBody(TwinScene.opening(it.female)) }
+    }
 }
 
 @Composable

@@ -39,6 +39,10 @@ internal class TwinScene(
     companion object {
         const val FOLDER = "files/twin3d"
         const val VIEWER = "$FOLDER/twin3d.js"
+
+        /** The files the twin opens with (the organs' view), for [warmTwinBody]. */
+        fun opening(female: Boolean): List<String> = TwinScene("organs", "", female).let { s -> s.files.map(s::path) }
+
         private const val SKIN = "skin"
         private const val SKELETON = "skeleton"
     }
@@ -173,6 +177,12 @@ internal expect fun TwinBody3d(
  * not under a pinned header, so the box cuts itself there. Read when the body is placed, never in composition.
  */
 internal val LocalPinnedHeaderBottom = compositionLocalOf<() -> Float> { { 0f } }
+
+/**
+ * Starts reading the viewer and the model files at [paths] before the Twin tab opens, so the body is there when it
+ * does. Only the web has something to fetch; in the apps the files are part of the app.
+ */
+internal expect fun warmTwinBody(paths: List<String>)
 
 /**
  * Whether the live body also draws in the narrow layout (the figure alone, under [ShifaDimens.TwinStageMinWidth]).
