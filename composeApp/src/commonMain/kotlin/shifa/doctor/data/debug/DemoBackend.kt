@@ -175,6 +175,7 @@ class DemoBackend(
 
     private val chat = DemoChat()
     private val notifications = DemoNotifications()
+    private val briefingTrial = DemoBriefingTrial()
     private val tasks = DemoTasks()
 
     // CARE-01…03: the demo care partnerships.
@@ -299,6 +300,12 @@ class DemoBackend(
             request.url.parameters.names().associateWith { request.url.parameters[it].orEmpty() },
             body,
         )?.let { (status, json) -> return Reply(status, apiJson.encodeToString(JsonElement.serializer(), json)) }
+        // TRIAL-01: the briefing trial: one demo patient is in it, any other is a 404 (the usual briefing follows).
+        Regex("ai/briefing-trial/patients/(\\d+)/open").matchEntire(path)?.let { m ->
+            return briefingTrial.forPatient(m.groupValues[1].toLong())?.let { ok(it) }
+                ?: fail(HttpStatusCode.NotFound, "NOT_FOUND")
+        }
+        briefingTrial.score(request.method.value, path, body)?.let { return ok(it) }
         // TP-04: the wizard's plans (create, lines, payments, schedule, status, detail).
         newPlans.handle(request.method.value, path, body)?.let { return ok(it) }
         // A chat, inbox or task path the demo doesn't know (an id it never made): a local 404. Forwarding it would show

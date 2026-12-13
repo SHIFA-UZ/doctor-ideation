@@ -915,3 +915,16 @@ iOS. Uzbek and Russian `twinAsk*` strings are a first wording.
 - Tests: `RecentReadsTest`, `PatientDetailViewModelTest`, `PatientTwinViewModelTest`, `VisitFactsViewModelTest`.
 
 Not checked: the timings on the deployed site (measured after the deploy), phones, iOS.
+
+## Briefing trial (TRIAL-01, 2026-12-13, ideation only)
+
+On the ideation site "Brief me" on the whole patient first asks the briefing trial (D-40). For one of its made-up
+patients a dialog shows both models' briefings as A and B (side by side on wide screens), ten score chips and an
+optional note for each, the confirmed facts they were written from (folded until asked for) and "Save the scores".
+Any other patient (404) is briefed by Sevara as before; so are a region and a tooth. Not in the design boards: built
+from the kit (`ShifaTray`, `ShifaSection`, `ShifaChip`, `ShifaInputField`, `ShifaBanner`).
+
+- The first "Brief me" on a patient writes the briefings on the backend and can take minutes; a model that can't be
+  reached leaves one briefing and a warning, and the missing one is written at the next opening.
+- The app never learns which model wrote a briefing. Results are the backend's admin route.
+- Tests: `BriefingTrialViewModelTest` (5), `DemoBackendTest`, `BriefingTrialScreenshotTest` (3 pictures).

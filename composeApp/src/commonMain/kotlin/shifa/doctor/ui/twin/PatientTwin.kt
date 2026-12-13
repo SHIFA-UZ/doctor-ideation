@@ -18,6 +18,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -74,6 +77,7 @@ import shifa.doctor.generated.resources.twinSubtitle
 import shifa.doctor.generated.resources.twinTitle
 import shifa.doctor.generated.resources.twinToothNumber
 import shifa.doctor.generated.resources.twinVisitPlannedOn
+import shifa.doctor.ui.briefingtrial.BriefingTrialSheet
 import shifa.doctor.ui.calendar.longDate
 import shifa.doctor.ui.emailcode.CodeBanner
 import shifa.doctor.ui.speech.LocalDictation
@@ -98,6 +102,7 @@ import shifa.doctor.ui.widgets.TabItem
 import shifa.doctor.utils.PracticeClock
 import shifa.doctor.utils.SpeechPlayer
 import shifa.doctor.utils.createSpeechPlayer
+import shifa.doctor.utils.isIdeationSite
 import shifa.doctor.utils.tr
 
 @Stable
@@ -575,7 +580,23 @@ internal fun PatientTwinTab(
     val pictures = rememberTwinPictures(neededPictures(state::statusOf, state.region, state.layer))
     // TWIN-02: the briefing comes with the patient briefing's plan.
     val briefingAllowed = rememberAllowed(DoctorFeature.PatientBriefing)
-    val briefing = TwinBriefingActions(viewModel::brief, viewModel::tooth).takeIf { briefingAllowed }
+    // TRIAL-01: on the ideation site "Brief me" on the whole patient first asks the briefing trial; a patient who is
+    // not one of its made-up patients is briefed as usual.
+    var comparing by rememberSaveable(patientId) { mutableStateOf(false) }
+    val brief = { region: String?, tooth: Int? ->
+        if (isIdeationSite && region == null && tooth == null) comparing = true else viewModel.brief(region, tooth)
+    }
+    val briefing = TwinBriefingActions(brief, viewModel::tooth).takeIf { briefingAllowed }
+    if (comparing) {
+        BriefingTrialSheet(
+            patientId,
+            onClose = { comparing = false },
+            onNotInTrial = {
+                comparing = false
+                viewModel.brief(null, null)
+            },
+        )
+    }
     PatientTwinContent(
         state,
         pictures,

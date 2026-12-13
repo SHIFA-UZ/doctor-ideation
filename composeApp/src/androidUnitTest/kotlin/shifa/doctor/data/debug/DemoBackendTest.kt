@@ -1063,6 +1063,16 @@ class DemoBackendTest {
             assertThat(twins.briefing(11, "TEETH_MOUTH", 46, english).getOrThrow().factCount).isEqualTo(2)
             assertThat(twins.briefing(11, null, null, english).getOrThrow().briefing).contains("Enalapril")
             assertThat(twins.briefing(11, "LUNGS", null, english).isFailure).isTrue()
+            // TRIAL-01: the twin demo patient is in the briefing trial (a score is kept and shown again), one
+            // patient lacks a briefing, anyone else is a 404.
+            val trial = shifa.doctor.data.briefingtrial.BriefingTrialRepository({ client })
+            val first = trial.open(11).getOrThrow()
+            assertThat(first.briefings.orEmpty().map { it.label }).containsExactly("A", "B").inOrder()
+            assertThat(first.facts).hasSize(3)
+            trial.score(101, 8, "clear").getOrThrow()
+            assertThat(trial.open(11).getOrThrow().briefings?.first()?.score).isEqualTo(8)
+            assertThat(trial.open(13).exceptionOrNull())
+                .isInstanceOf(shifa.doctor.data.model.ApiException.NotFound::class.java)
             // SEVARA-01: a recording without an appointment goes to the patient's in-person demo visit.
             val consultations = shifa.doctor.data.consultation.ConsultationRepository({ client })
             val walkIn = consultations.walkIn(12).getOrThrow()

@@ -222,6 +222,11 @@ object ApiConfig {
 
         fun twinBriefingAsk(patientId: Long) = "ai/twin-briefing/$patientId/ask"
 
+        // TRIAL-01 (ideation): two models' briefings of a made-up patient, scored blind.
+        fun briefingTrialOpen(patientId: Long) = "ai/briefing-trial/patients/$patientId/open"
+
+        fun briefingTrialScore(briefingId: Long) = "ai/briefing-trial/briefings/$briefingId/score"
+
         // INTEL-11: the doctor's Intelligence chats as the backend keeps them, a rating per answer, and the
         // training consent.
         const val AI_CHATS = "ai/chats"

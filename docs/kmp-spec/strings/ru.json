@@ -3267,5 +3267,19 @@
   "twinHistoryNoMatch": "По этому выбору ничего не записано.",
   "twinBubbleLabel": "{name}, {date}, записей: {count}",
   "twinBodyHint": "Проведите, чтобы повернуть тело. Сведите пальцы или прокрутите, чтобы приблизить. Нажмите на часть, чтобы выбрать её.",
-  "twinResetView": "Сбросить вид"
+  "twinResetView": "Сбросить вид",
+  "briefingTrial": "Два брифинга для сравнения",
+  "briefingTrialIntro": "Эти брифинги написали две разные модели по одним и тем же подтверждённым фактам. Какая модель написала какой брифинг, не показано. Прочитайте оба и оцените каждый от 1 до 10. Этот пациент вымышленный.",
+  "briefingTrialOpenFailed": "Не удалось загрузить брифинги",
+  "briefingTrialSaveFailed": "Не удалось сохранить оценки",
+  "briefingTrialWriting": "Брифинги пишутся. В первый раз это может занять несколько минут.",
+  "briefingTrialFacts": "Подтверждённые факты: {count}",
+  "briefingTrialShowFacts": "Показать факты",
+  "briefingTrialHideFacts": "Скрыть факты",
+  "briefingTrialBriefing": "Брифинг {label}",
+  "briefingTrialYourScore": "Ваша оценка: 1 плохо, 10 отлично",
+  "briefingTrialScoreOf": "Брифинг {label}, оценка {score}",
+  "briefingTrialNote": "Заметка (необязательно)",
+  "briefingTrialMissing": "Одного брифинга нет: не удалось связаться с одной из моделей. Откройте этого пациента позже.",
+  "briefingTrialSave": "Сохранить оценки"
 }

@@ -3267,5 +3267,19 @@
   "twinHistoryNoMatch": "Bu tanlov bo'yicha hech narsa qayd etilmagan.",
   "twinBubbleLabel": "{name}, {date}, yozuvlar: {count}",
   "twinBodyHint": "Tanani burish uchun suring. Kattalashtirish uchun ikki barmoq yoki gʻildirakdan foydalaning. Tanlash uchun qismga bosing.",
-  "twinResetView": "Koʻrinishni tiklash"
+  "twinResetView": "Koʻrinishni tiklash",
+  "briefingTrial": "Solishtirish uchun ikki brifing",
+  "briefingTrialIntro": "Bu brifinglarni ikki xil model bir xil tasdiqlangan faktlardan yozgan. Qaysi model qaysi brifingni yozgani ko‘rsatilmaydi. Ikkalasini o‘qing va har birini 1 dan 10 gacha baholang. Bu bemor o‘ylab topilgan.",
+  "briefingTrialOpenFailed": "Brifinglarni yuklab bo‘lmadi",
+  "briefingTrialSaveFailed": "Baholarni saqlab bo‘lmadi",
+  "briefingTrialWriting": "Brifinglar yozilmoqda. Birinchi marta bu bir necha daqiqa olishi mumkin.",
+  "briefingTrialFacts": "Tasdiqlangan faktlar: {count}",
+  "briefingTrialShowFacts": "Faktlarni ko‘rsatish",
+  "briefingTrialHideFacts": "Faktlarni yashirish",
+  "briefingTrialBriefing": "Brifing {label}",
+  "briefingTrialYourScore": "Bahoingiz: 1 yomon, 10 a’lo",
+  "briefingTrialScoreOf": "Brifing {label}, baho {score}",
+  "briefingTrialNote": "Izoh (ixtiyoriy)",
+  "briefingTrialMissing": "Bitta brifing yo‘q, chunki modellardan biriga ulanib bo‘lmadi. Bu bemorni keyinroq qayta oching.",
+  "briefingTrialSave": "Baholarni saqlash"
 }

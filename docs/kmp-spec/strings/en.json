@@ -3267,5 +3267,19 @@
   "twinHistoryNoMatch": "Nothing on file for this choice.",
   "twinBubbleLabel": "{name}, {date}, entries: {count}",
   "twinBodyHint": "Drag to turn the body. Pinch or scroll to zoom. Tap a part to choose it.",
-  "twinResetView": "Reset view"
+  "twinResetView": "Reset view",
+  "briefingTrial": "Two briefings to compare",
+  "briefingTrialIntro": "Two different models wrote these briefings from the same confirmed facts. You don't see which model wrote which. Read both and score each from 1 to 10. This patient is made up.",
+  "briefingTrialOpenFailed": "The briefings could not be loaded",
+  "briefingTrialSaveFailed": "The scores could not be saved",
+  "briefingTrialWriting": "The briefings are being written. The first time this can take a few minutes.",
+  "briefingTrialFacts": "Confirmed facts: {count}",
+  "briefingTrialShowFacts": "Show the facts",
+  "briefingTrialHideFacts": "Hide the facts",
+  "briefingTrialBriefing": "Briefing {label}",
+  "briefingTrialYourScore": "Your score: 1 is poor, 10 is excellent",
+  "briefingTrialScoreOf": "Briefing {label}, score {score}",
+  "briefingTrialNote": "Note (optional)",
+  "briefingTrialMissing": "A briefing is missing because one model could not be reached. Open this patient again later.",
+  "briefingTrialSave": "Save the scores"
 }
