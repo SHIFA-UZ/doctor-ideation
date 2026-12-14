@@ -62,6 +62,7 @@ import shifa.doctor.generated.resources.ic_sparkles_16
 import shifa.doctor.generated.resources.twinAlwaysRelevant
 import shifa.doctor.generated.resources.twinAlwaysRelevantEmpty
 import shifa.doctor.generated.resources.twinAskFailed
+import shifa.doctor.generated.resources.twinAskTitle
 import shifa.doctor.generated.resources.twinBriefOn
 import shifa.doctor.generated.resources.twinBriefPatient
 import shifa.doctor.generated.resources.twinBriefingFailed
@@ -180,6 +181,8 @@ data class TwinBriefingUi(
     val answer: TwinAnswerUi? = null,
     val askError: CodeBanner? = null,
     val asked: List<TwinAnswerUi> = emptyList(),
+    // TWIN-14: Sevara asked outside a briefing: no story, only her, the question and her answers.
+    val askOnly: Boolean = false,
 ) {
     val writing: Boolean get() = text == null && error == null
 
@@ -315,6 +318,19 @@ class PatientTwinViewModel(
                     },
                 )
             }
+    }
+
+    /**
+     * TWIN-14: Sevara asked from anywhere in the record, without a briefing: the same dialog with only her, the
+     * question and her answers. The twin is read if it isn't yet, for the answers' sources.
+     */
+    fun openAsk() {
+        hush()
+        briefing?.cancel()
+        _state.update {
+            it.copy(briefing = TwinBriefingUi(text = "", askOnly = true, sound = it.briefing?.sound ?: true))
+        }
+        if (_state.value.twin == null) load()
     }
 
     fun retryBriefing() {
@@ -574,8 +590,7 @@ internal fun PatientTwinTab(
     val me by profileRepository.me.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.load()
-        // TWIN-10: Sevara stops talking when the tab or the app is left; the briefing waits where it was.
-        onPauseOrDispose { viewModel.pauseStory() }
+        onPauseOrDispose {}
     }
     val pictures = rememberTwinPictures(neededPictures(state::statusOf, state.region, state.layer))
     // TWIN-02: the briefing comes with the patient briefing's plan.
@@ -586,7 +601,7 @@ internal fun PatientTwinTab(
     val brief = { region: String?, tooth: Int? ->
         if (isIdeationSite && region == null && tooth == null) comparing = true else viewModel.brief(region, tooth)
     }
-    val briefing = TwinBriefingActions(brief, viewModel::tooth).takeIf { briefingAllowed }
+    val briefing = TwinBriefingActions(brief, viewModel::tooth, viewModel::openAsk).takeIf { briefingAllowed }
     if (comparing) {
         BriefingTrialSheet(
             patientId,
@@ -616,6 +631,22 @@ internal fun PatientTwinTab(
                 bubble = viewModel::month,
             ),
     )
+}
+
+/**
+ * TWIN-14: Sevara for one patient, wherever in the record the doctor is: the dialog of a briefing asked for on the
+ * Twin tab, or of a question asked from the record's header. One per record; it shares the twin's ViewModel.
+ */
+@Composable
+internal fun SevaraDialog(
+    patientId: Long,
+    onOpenVisit: ((Long) -> Unit)? = null,
+    viewModel: PatientTwinViewModel = viewModel(key = "patient-twin-$patientId") { PatientTwinViewModel(patientId) },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val me by profileRepository.me.collectAsStateWithLifecycle()
+    // TWIN-10: Sevara stops talking when the record or the app is left; the briefing waits where it was.
+    LifecycleResumeEffect(viewModel) { onPauseOrDispose { viewModel.pauseStory() } }
     state.briefing?.let { asked ->
         // TWIN-10: the told briefing's time row needs more room than a form's dialog.
         // TWIN-12: the question can be dictated (the field shows the mic when the plan has speech to text).
@@ -656,6 +687,8 @@ internal fun PatientTwinTab(
 class TwinBriefingActions(
     val brief: (String?, Int?) -> Unit = { _, _ -> },
     val tooth: (Int?) -> Unit = {},
+    // TWIN-14: a question to Sevara without a briefing; null leaves the button out.
+    val ask: (() -> Unit)? = null,
 )
 
 /**
@@ -703,7 +736,12 @@ internal fun PatientTwinContent(
                 Heading(tr(Res.string.twinTitle), tr(Res.string.twinSubtitle))
                 AlwaysRelevant(twin.alwaysRelevant)
                 if (briefing != null && state.briefable(null)) {
-                    BriefButton(tr(Res.string.twinBriefPatient)) { briefing.brief(null, null) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8)) {
+                        BriefButton(tr(Res.string.twinBriefPatient)) { briefing.brief(null, null) }
+                        briefing.ask?.let {
+                            ShifaSecondaryButton(tr(Res.string.twinAskTitle), it, size = ShifaButtonSize.Compact)
+                        }
+                    }
                 }
                 SegmentedTabs(
                     TwinLayer.entries.map { TabItem(tr(it.label), state.count(it).takeIf { n -> n > 0 }) },

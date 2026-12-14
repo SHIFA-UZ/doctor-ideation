@@ -7,6 +7,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,8 +25,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import org.jetbrains.compose.resources.painterResource
 import shifa.doctor.generated.resources.Res
@@ -130,3 +135,24 @@ private const val PHRASE_WAVES = 3f
 private const val STILL_TALK = 0f
 private const val BLINK_FROM = 0.9f
 private const val BLINK_TO = 0.96f
+
+/**
+ * Sevara's face as a round button of an icon button's size: asking her something, wherever she isn't on show herself
+ * (TWIN-14; not in docs/design). [label] is what a screen reader says.
+ */
+@Composable
+fun SevaraButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) = Image(
+    painterResource(Res.drawable.img_sevara),
+    label,
+    modifier
+        .size(ShifaSize.Touch)
+        .clip(CircleShape)
+        .border(ShifaSize.S2, ShifaColors.Border.Brand, CircleShape)
+        .pointerHoverIcon(PointerIcon.Hand)
+        .clickable(role = Role.Button, onClick = onClick),
+    contentScale = ContentScale.Crop,
+)

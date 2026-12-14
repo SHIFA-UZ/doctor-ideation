@@ -177,6 +177,7 @@ import shifa.doctor.generated.resources.smsServiceUnavailable
 import shifa.doctor.generated.resources.smsTestSent
 import shifa.doctor.generated.resources.tabComesLater
 import shifa.doctor.generated.resources.takeExtraCareForChronicDiseasePatient
+import shifa.doctor.generated.resources.twinAskTitle
 import shifa.doctor.generated.resources.twinTab
 import shifa.doctor.generated.resources.username
 import shifa.doctor.ui.calendar.SlotPickSheet
@@ -201,6 +202,7 @@ import shifa.doctor.ui.forms.formRows
 import shifa.doctor.ui.profile.DiscardChangesSheet
 import shifa.doctor.ui.profile.ProfileChip
 import shifa.doctor.ui.profile.ProfileSheet
+import shifa.doctor.ui.sevara.SevaraButton
 import shifa.doctor.ui.speech.rememberAllowed
 import shifa.doctor.ui.theme.ShifaColors
 import shifa.doctor.ui.theme.ShifaRadius
@@ -209,6 +211,8 @@ import shifa.doctor.ui.theme.ShifaSpacing
 import shifa.doctor.ui.theme.ShifaTextStyles
 import shifa.doctor.ui.twin.LocalPinnedHeaderBottom
 import shifa.doctor.ui.twin.PatientTwinTab
+import shifa.doctor.ui.twin.PatientTwinViewModel
+import shifa.doctor.ui.twin.SevaraDialog
 import shifa.doctor.ui.twin.TwinWarmup
 import shifa.doctor.ui.widgets.EmptyState
 import shifa.doctor.ui.widgets.PressVariant
@@ -794,6 +798,8 @@ data class PatientDetailActions(
     val partnerships: (() -> Unit)? = null,
     // AI-09: "AI summary" in the header; null hides it (below PRO, or clinic staff).
     val briefing: (() -> Unit)? = null,
+    // TWIN-14: a question to Sevara about this patient, from every tab; null hides it (no plan for it, clinic staff).
+    val askSevara: (() -> Unit)? = null,
     val retryVisits: () -> Unit = {},
     // VISIT-REC-01: a finished visit's notes, facts and transcript; null leaves the visit rows as they were.
     val openVisitRecord: ((Long) -> Unit)? = null,
@@ -858,6 +864,13 @@ fun PatientDetailScreen(
     // AI-09: the patient briefing (PRO, doctors only; hidden until the plan is known).
     val briefingAllowed = rememberAllowed(DoctorFeature.PatientBriefing) && session?.isClinicStaff == false
     var briefingOpen by rememberSaveable { mutableStateOf(false) }
+    // TWIN-14: the question goes to the twin's ViewModel, which the Twin tab and Sevara's dialog share.
+    val askSevara: (() -> Unit)? =
+        if (briefingAllowed) {
+            viewModel<PatientTwinViewModel>(key = "patient-twin-$id") { PatientTwinViewModel(id) }::openAsk
+        } else {
+            null
+        }
     val timelineAllowed = rememberAllowed(DoctorFeature.AiNotes) && session?.isClinicStaff == false
     // The viewer's title is resolved here, in the app's language, as the card shows it.
     var opening by remember { mutableStateOf<PatientDocument?>(null) }
@@ -898,6 +911,7 @@ fun PatientDetailScreen(
                     { state.patient?.let(go) }
                 },
             briefing = { briefingOpen = true }.takeIf { briefingAllowed },
+            askSevara = askSevara,
             retryVisits = viewModel::retryVisits,
             // The doctor's own record of the patient lists his own visits; a clinic's lists every doctor's.
             openVisitRecord = onOpenVisitRecord.takeIf { !staff && clinicId == null },
@@ -947,6 +961,8 @@ fun PatientDetailScreen(
         tabs = recordTabs(staff),
         twin = if (staff) null else ({ PatientTwinTab(id, onOpenVisitRecord) }),
     )
+    // TWIN-14: Sevara's dialog belongs to the record, so a question can be asked from every tab.
+    if (!staff) SevaraDialog(id, onOpenVisitRecord)
     UploadSheets(upload, uploads, sources)
     DocumentEditSheets(docs.edit, documents)
     if (briefingOpen && briefingAllowed) {
@@ -1170,6 +1186,7 @@ private fun Header(
                 variant = ShifaIconButtonVariant.Secondary,
             )
         }
+        actions.askSevara?.let { SevaraButton(tr(Res.string.twinAskTitle), it) }
     }
 }
 

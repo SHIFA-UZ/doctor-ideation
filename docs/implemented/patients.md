@@ -928,3 +928,18 @@ from the kit (`ShifaTray`, `ShifaSection`, `ShifaChip`, `ShifaInputField`, `Shif
   reached leaves one briefing and a warning, and the missing one is written at the next opening.
 - The app never learns which model wrote a briefing. Results are the backend's admin route.
 - Tests: `BriefingTrialViewModelTest` (5), `DemoBackendTest`, `BriefingTrialScreenshotTest` (3 pictures).
+## TWIN-14 · Asking Sevara from anywhere in the record (2026-12-14, the user's call; not in docs/design)
+
+- Sevara's face is a round button in the record's header (`SevaraButton`, under the favourite and the AI summary),
+  and "Ask Sevara" stands beside "Brief me on this patient" on the Twin tab. Both open her dialog without a briefing
+  (`PatientTwinViewModel.openAsk`, `TwinBriefingUi.askOnly`): her figure, the question field (Enter sends, dictation
+  where the platform has it), the voice's switch, the answer with its sources, and the earlier questions of this
+  dialog under it. Same plan as the briefing; not for clinic staff.
+- Her dialog is hosted once per record (`SevaraDialog` in `PatientDetail`), no longer by the Twin tab, so it opens
+  over every tab; it shares the twin's ViewModel (`viewModel(key = "patient-twin-<id>")`).
+- No backend change: the answers come from `POST ai/twin-briefing/{id}/ask` (TWIN-12).
+- Tests: `PatientTwinViewModelTest` (asked without a briefing: nothing told, the twin read for the sources).
+
+Not checked: the header's button in the running app (the test page shows the twin only), phones, iOS. Uzbek and
+Russian `twinAskTitle`, `twinAskIntro`, `twinAskHint`, `twinAskEarlier` are a first wording.
+

@@ -517,6 +517,39 @@ class PatientTwinViewModelTest {
     }
 
     @Test
+    fun `Sevara is asked without a briefing, the twin is read for her sources and nothing is told`() {
+        answers += HttpStatusCode.OK to twin(region("LUNGS", "INFO"))
+        answers += HttpStatusCode.OK to """{"answer":"Penicillin.","entries":["fact-2"]}"""
+        val classToTest = classToTest()
+
+        classToTest.openAsk()
+        settle { classToTest.state.value.twin != null }
+
+        var now = classToTest.state.value.briefing!!
+        assertThat(now.askOnly).isTrue()
+        // No briefing was asked for and nothing is being written or told.
+        assertThat(asked).containsExactly("patients/11/twin")
+        assertThat(now.writing).isFalse()
+        assertThat(now.playing).isFalse()
+        assertThat(spoken).isEmpty()
+
+        classToTest.question("Any allergy?")
+        classToTest.ask()
+        settle { classToTest.state.value.briefing?.answer != null }
+        now = classToTest.state.value.briefing!!
+        assertThat(asked.last()).isEqualTo("ai/twin-briefing/11/ask")
+        assertThat(now.answer?.text).isEqualTo("Penicillin.")
+        assertThat(now.askOnly).isTrue()
+        assertThat(spoken).containsExactly("Penicillin.")
+
+        // Play has no story to go on with: the answer stays.
+        classToTest.playPause()
+        assertThat(classToTest.state.value.briefing?.answer).isNotNull()
+        classToTest.closeBriefing()
+        assertThat(classToTest.state.value.briefing).isNull()
+    }
+
+    @Test
     fun `a question that fails stays in the field and says so`() {
         voice = false
         val classToTest = briefed()
