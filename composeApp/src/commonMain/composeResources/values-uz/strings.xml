@@ -2896,11 +2896,15 @@
     <string name="twinAlwaysRelevantEmpty">Hali allergiya yoki doimiy dori qayd etilmagan.</string>
     <string name="twinAlwaysRelevantHint">Har bir tashrif oldidan ko'rsatiladi</string>
     <string name="twinAskAnswer">Sevara javob bermoqda</string>
+    <string name="twinAskEarlier">Oldingi savollar</string>
     <string name="twinAskFailed">Savolga javob berib bo'lmadi. Qayta urinib ko'ring.</string>
     <string name="twinAskGoOn">Brifingni davom ettirish</string>
+    <string name="twinAskHint">Men faqat tasdiqlangan ma'lumotlar asosida javob beraman va har bir javobning manbasini ko'rsataman.</string>
+    <string name="twinAskIntro">Bu bemor haqida mendan so'rang</string>
     <string name="twinAskLabel">Sevaradan bu bemor haqida so'rang</string>
     <string name="twinAskSend">So'rash</string>
     <string name="twinAskThinking">Sevara qidirmoqda</string>
+    <string name="twinAskTitle">Sevaradan so'rash</string>
     <string name="twinAskYou">Siz so'radingiz: %1$s</string>
     <string name="twinBodyHint">Tanani burish uchun suring. Kattalashtirish uchun ikki barmoq yoki gʻildirakdan foydalaning. Tanlash uchun qismga bosing.</string>
     <string name="twinBriefOn">Qisqacha: %1$s</string>

@@ -2896,11 +2896,15 @@
     <string name="twinAlwaysRelevantEmpty">Аллергии и постоянные лекарства пока не задокументированы.</string>
     <string name="twinAlwaysRelevantHint">Показывается перед каждым визитом</string>
     <string name="twinAskAnswer">Севара отвечает</string>
+    <string name="twinAskEarlier">Предыдущие вопросы</string>
     <string name="twinAskFailed">Не удалось ответить на вопрос. Попробуйте ещё раз.</string>
     <string name="twinAskGoOn">Продолжить брифинг</string>
+    <string name="twinAskHint">Я отвечаю только по подтверждённым данным и показываю, откуда каждый ответ.</string>
+    <string name="twinAskIntro">Спросите меня об этом пациенте</string>
     <string name="twinAskLabel">Спросите Севару об этом пациенте</string>
     <string name="twinAskSend">Спросить</string>
     <string name="twinAskThinking">Севара ищет ответ</string>
+    <string name="twinAskTitle">Спросить Севару</string>
     <string name="twinAskYou">Вы спросили: %1$s</string>
     <string name="twinBodyHint">Проведите, чтобы повернуть тело. Сведите пальцы или прокрутите, чтобы приблизить. Нажмите на часть, чтобы выбрать её.</string>
     <string name="twinBriefOn">Кратко: %1$s</string>

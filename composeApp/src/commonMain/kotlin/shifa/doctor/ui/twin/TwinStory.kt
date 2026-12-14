@@ -76,10 +76,14 @@ import shifa.doctor.generated.resources.previous
 import shifa.doctor.generated.resources.stepOfTotal
 import shifa.doctor.generated.resources.today
 import shifa.doctor.generated.resources.twinAskAnswer
+import shifa.doctor.generated.resources.twinAskEarlier
 import shifa.doctor.generated.resources.twinAskGoOn
+import shifa.doctor.generated.resources.twinAskHint
+import shifa.doctor.generated.resources.twinAskIntro
 import shifa.doctor.generated.resources.twinAskLabel
 import shifa.doctor.generated.resources.twinAskSend
 import shifa.doctor.generated.resources.twinAskThinking
+import shifa.doctor.generated.resources.twinAskTitle
 import shifa.doctor.generated.resources.twinAskYou
 import shifa.doctor.generated.resources.twinBriefingSource
 import shifa.doctor.generated.resources.twinBriefingTitle
@@ -162,7 +166,13 @@ internal fun TwinBriefingSheet(
             briefing.region != null -> regionName(briefing.region)
             else -> null
         }
-    ShifaTray(listOfNotNull(tr(Res.string.twinBriefingTitle), about).joinToString(": "), close) {
+    val title =
+        if (briefing.askOnly) {
+            tr(Res.string.twinAskTitle)
+        } else {
+            listOfNotNull(tr(Res.string.twinBriefingTitle), about).joinToString(": ")
+        }
+    ShifaTray(title, close) {
         if (briefing.error != null) {
             ShifaLoadError(tr(briefing.error.text), retry, requestId = briefing.error.requestId, compact = true)
             return@ShifaTray
@@ -195,6 +205,12 @@ internal fun TwinBriefingSheet(
                     it,
                     actions.visit(it.entry),
                 ) { source = null }
+            }
+            if (briefing.askOnly) {
+                // TWIN-14: no story to steer: the question, the voice, and what was asked before.
+                AskRow(briefing, actions, voice = true)
+                Earlier(briefing)
+                return@Column
             }
             Controls(briefing, actions)
             AskRow(briefing, actions)
@@ -235,6 +251,7 @@ private fun Stage(
             briefing.writing -> tr(Res.string.twinBriefingWriting)
             briefing.asking -> tr(Res.string.twinAskThinking)
             answer != null -> tr(Res.string.twinAskAnswer)
+            briefing.askOnly -> tr(Res.string.twinAskIntro)
             briefing.finished -> tr(Res.string.twinStoryDone)
             !briefing.playing -> tr(Res.string.twinStoryPaused)
             briefing.speaking -> tr(Res.string.twinStorySpeaking)
@@ -252,7 +269,7 @@ private fun Stage(
                 )
             }
             Crossfade(
-                answer?.text ?: briefing.step,
+                answer?.text ?: if (briefing.askOnly) tr(Res.string.twinAskHint) else briefing.step,
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             ) { shown ->
                 Text(
@@ -264,7 +281,9 @@ private fun Stage(
                 )
             }
             if (sources.isNotEmpty()) SourceChips(sources, source, onSource)
-            if (answer != null) {
+            if (briefing.askOnly) {
+                // No story to go on with and no steps to count.
+            } else if (answer != null) {
                 ShifaLink(tr(Res.string.twinAskGoOn), goOn)
             } else {
                 Text(
@@ -667,8 +686,19 @@ private fun Controls(
 private fun AskRow(
     briefing: TwinBriefingUi,
     actions: TwinStoryActions,
+    // The voice's switch beside the field, where the story's controls (which hold it) aren't shown.
+    voice: Boolean = false,
 ) = Column(verticalArrangement = Arrangement.spacedBy(ShifaSize.S6)) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(ShifaSize.S8)) {
+        if (voice) {
+            ShifaIconButton(
+                Res.drawable.ic_volume_18,
+                tr(Res.string.twinStoryVoice),
+                { actions.sound(!briefing.sound) },
+                variant = ShifaIconButtonVariant.Secondary,
+                selected = briefing.voiced,
+            )
+        }
         SpeechOrPlainField(
             briefing.question,
             actions.question,
@@ -693,6 +723,23 @@ private fun AskRow(
     }
     briefing.askError?.let {
         ShifaLoadError(tr(it.text), actions.ask, requestId = it.requestId, compact = true)
+    }
+}
+
+/** TWIN-14: what was asked before the answer on show, newest first, each with its answer. */
+@Composable
+private fun Earlier(briefing: TwinBriefingUi) {
+    val before = briefing.asked.filter { it != briefing.answer }.reversed()
+    if (before.isEmpty()) return
+    Text(tr(Res.string.twinAskEarlier), style = ShifaTextStyles.legend(), color = ShifaColors.Text.Secondary)
+    before.forEach { turn ->
+        Column(
+            Modifier.fillMaxWidth().background(ShifaColors.Bg.Canvas, ShifaRadius.ControlMd).padding(ShifaSize.S12),
+            verticalArrangement = Arrangement.spacedBy(ShifaSize.S4),
+        ) {
+            Text(turn.question, style = ShifaTextStyles.metaSmall(), color = ShifaColors.Text.Secondary)
+            Text(turn.text, style = ShifaTextStyles.bodyText(), color = ShifaColors.Text.Primary)
+        }
     }
 }
 

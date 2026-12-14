@@ -2896,11 +2896,15 @@
     <string name="twinAlwaysRelevantEmpty">No allergy or regular medication documented yet.</string>
     <string name="twinAlwaysRelevantHint">Shown before every visit</string>
     <string name="twinAskAnswer">Sevara answers</string>
+    <string name="twinAskEarlier">Earlier questions</string>
     <string name="twinAskFailed">The question could not be answered. Try again.</string>
     <string name="twinAskGoOn">Go on with the briefing</string>
+    <string name="twinAskHint">I answer only from the confirmed facts, and I show where each answer comes from.</string>
+    <string name="twinAskIntro">Ask me about this patient</string>
     <string name="twinAskLabel">Ask Sevara about this patient</string>
     <string name="twinAskSend">Ask</string>
     <string name="twinAskThinking">Sevara is looking it up</string>
+    <string name="twinAskTitle">Ask Sevara</string>
     <string name="twinAskYou">You asked: %1$s</string>
     <string name="twinBodyHint">Drag to turn the body. Pinch or scroll to zoom. Tap a part to choose it.</string>
     <string name="twinBriefOn">Brief me on: %1$s</string>
